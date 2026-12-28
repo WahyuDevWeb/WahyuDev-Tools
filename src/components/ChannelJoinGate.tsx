@@ -105,7 +105,7 @@ export function ChannelJoinGate({
             animate={{ scale: 1 }}
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
             src={ASSETS.mangaChannelBanner}
-            alt="Komunitas Vortex Motion"
+            alt="Komunitas WahyuDev Tools"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
           />
@@ -113,7 +113,7 @@ export function ChannelJoinGate({
           <div className="relative z-10 h-full px-5 pt-3.5 pb-6 flex flex-col">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <span className="font-mono text-[10px] font-bold tracking-wide text-[#FAF8F3] bg-[#0A0A0A]/80 border border-white/30 px-2 py-0.5">
-                Vortex Motion
+                WahyuDev Tools
               </span>
               <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-[#D61F26] text-white border border-white/25 shrink-0">
                 WAJIB
@@ -171,7 +171,7 @@ export function ChannelJoinGate({
         {/* Clean Action Body */}
         <div className="px-5 pt-4 pb-5 space-y-4">
           <p className="text-xs sm:text-[13px] text-[#52504A] leading-relaxed font-medium">
-            Halo <strong className="text-[#0A0A0A]">{userName}</strong>, ikuti saluran WhatsApp resmi untuk info update template CapCut &amp; preset Alight Motion terbaru sekaligus membuka akses penuh studio.
+            Halo <strong className="text-[#0A0A0A]">{userName}</strong>, ikuti saluran WhatsApp resmi untuk info update tools web terbaru sekaligus membuka akses penuh WahyuDev Tools.
           </p>
 
           {/* Compact 2-Step Visual Progress */}

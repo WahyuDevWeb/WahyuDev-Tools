@@ -1433,11 +1433,11 @@ function getGmailSmtpConfig(): {
   // Strip spaces because Google displays 16-char App Passwords in groups of 4
   const appPassword = cleanEnvSecret(process.env.GMAIL_APP_PASSWORD).replace(/\s+/g, '');
   if (!rawUser || !isValidEmail(rawUser) || appPassword.length < 12) return null;
-  const senderName = (cleanEnvSecret(process.env.GMAIL_SENDER_NAME) || 'Vortex Motion')
+  const senderName = (cleanEnvSecret(process.env.GMAIL_SENDER_NAME) || 'WahyuDev Tools')
     .replace(/[\r\n<>"]/g, '')
     .trim()
     .slice(0, 60);
-  return { user: rawUser, appPassword, senderName: senderName || 'Vortex Motion' };
+  return { user: rawUser, appPassword, senderName: senderName || 'WahyuDev Tools' };
 }
 
 // Email provider check (Gmail SMTP via Google App Password — no custom domain required)
@@ -1808,17 +1808,17 @@ async function sendVerificationEmail(
     .replace(/'/g, '&#39;')
     .slice(0, 60);
   const titleText =
-    purpose === 'reset' ? 'Reset Password Akun Vortex Motion' : 'Kode Verifikasi Vortex Motion';
+    purpose === 'reset' ? 'Reset Password Akun WahyuDev Tools' : 'Kode Verifikasi WahyuDev Tools';
   const subject = `${code} — ${titleText}`;
   const intro =
     purpose === 'reset'
-      ? `Halo ${safeName}, masukkan kode 6 digit ini untuk membuat password baru akun Vortex Motion Anda.`
+      ? `Halo ${safeName}, masukkan kode 6 digit ini untuk membuat password baru akun WahyuDev Tools Anda.`
       : `Halo ${safeName}, masukkan kode 6 digit berikut untuk memverifikasi alamat email Anda.`;
-  const textBody = `${intro}\n\nKode: ${code}\n\nBerlaku selama 10 menit. Jangan bagikan kode ini ke siapa pun.\n\nSalam hangat,\nWahyu Ramadhan — Vortex Motion`;
+  const textBody = `${intro}\n\nKode: ${code}\n\nBerlaku selama 10 menit. Jangan bagikan kode ini ke siapa pun.\n\nSalam hangat,\nWahyu Ramadhan — WahyuDev Tools`;
   const htmlBody = `
     <div style="background:#FAF8F3;color:#0A0A0A;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:36px 20px;">
       <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:3px solid #0A0A0A;box-shadow:6px 6px 0 #0A0A0A;padding:32px;">
-        <div style="display:inline-block;background:#0A0A0A;color:#FAF8F3;padding:6px 12px;font-size:16px;font-weight:800;margin-bottom:16px;">VORTEX MOTION</div>
+        <div style="display:inline-block;background:#0A0A0A;color:#FAF8F3;padding:6px 12px;font-size:16px;font-weight:800;margin-bottom:16px;">WAHYUDEV TOOLS</div>
         <h2 style="font-size:20px;margin:0 0 10px 0;">${titleText}</h2>
         <p style="font-size:14px;color:#35332E;margin:0 0 24px 0;">${intro}</p>
         <div style="background:#FAF8F3;border:2px solid #0A0A0A;padding:20px;text-align:center;margin-bottom:24px;">
@@ -3637,15 +3637,15 @@ export function createApp() {
         aiReply = addChatMessage(
           targetEmail,
           'ai',
-          'ai@vortexmotion.local',
-          'AI Vortex Motion',
+          'ai@wahyudevtools.local',
+          'AI WahyuDev Tools',
           replyText
         );
       }
     } else {
       addNotification(
         targetEmail,
-        'Balasan Admin Vortex Motion',
+        'Balasan Admin WahyuDev Tools',
         previewText.slice(0, 180),
         'chat'
       );
@@ -3885,14 +3885,14 @@ export function createApp() {
       addNotification(
         email,
         'Status VIP Dinonaktifkan',
-        'Status VIP pada akun Vortex Motion Anda telah diubah kembali ke paket Gratis (540p) oleh Admin.',
+        'Status VIP pada akun WahyuDev Tools Anda telah diubah kembali ke paket Gratis (540p) oleh Admin.',
         'system'
       );
     } else {
       addNotification(
         email,
         `${vip.vipLabel} Diaktifkan Admin`,
-        `Akun Vortex Motion Anda kini aktif ${vip.vipLabel} (7 Hari). Ekspor 720p, 1080p, dan 1440p hingga 120fps siap digunakan.`,
+        `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Ekspor 720p, 1080p, dan 1440p hingga 120fps siap digunakan.`,
         'topup'
       );
     }
@@ -4267,7 +4267,7 @@ export function createApp() {
     addNotification(
       acc.email,
       'Password Akun Diperbarui Admin',
-      'Password login akun Vortex Motion Anda telah diperbarui oleh Admin/Pemilik. Gunakan password baru tersebut saat login berikutnya.',
+      'Password login akun WahyuDev Tools Anda telah diperbarui oleh Admin/Pemilik. Gunakan password baru tersebut saat login berikutnya.',
       'system'
     );
     flushStoreSync();
@@ -4473,7 +4473,7 @@ export function createApp() {
     const author =
       typeof body.author === 'string' && body.author.trim()
         ? body.author.trim().slice(0, 40)
-        : 'Admin Vortex Motion';
+        : 'Admin WahyuDev Tools';
     const sourceUrl = sanitizeHttpsUrl(body.sourceUrl);
     const previewRaw = typeof body.previewImage === 'string' ? body.previewImage.trim() : '';
     const previewImage = previewRaw.startsWith('/src/assets/images/')
@@ -4488,7 +4488,7 @@ export function createApp() {
     const defaultOverlaySubtitle =
       typeof body.defaultOverlaySubtitle === 'string' && body.defaultOverlaySubtitle.trim()
         ? body.defaultOverlaySubtitle.trim().slice(0, 48)
-        : 'VORTEX MOTION';
+        : 'WAHYUDEV TOOLS';
 
     const item: StoredCustomTemplate = {
       id: `tpl_custom_${crypto.randomBytes(6).toString('hex')}`,
@@ -5101,7 +5101,7 @@ export function createApp() {
         durationSec: clampDur(14),
         aspectRatio,
         defaultOverlayTitle: 'Cerita Kita',
-        defaultOverlaySubtitle: 'VORTEX MOTION',
+        defaultOverlaySubtitle: 'WAHYUDEV TOOLS',
         beatIntensity: 0.75,
       };
     } else if (/transisi|zoom|swipe|glitch/.test(low)) {
@@ -6625,5 +6625,275 @@ export function createApp() {
     }
   );
 
+  // ---------------------------------------------------------------------------
+  // WahyuDev Tools — Server-side NexaDev REST API Proxy
+  // ---------------------------------------------------------------------------
+  const NEXA_ORIGIN = 'https://api.nexadev.my.id';
+  const NEXA_KEYED_PATHS = new Set<string>([
+    '/api/bypass',
+    '/api/bypassv2/',
+    '/api/stalkml/',
+    '/api/buildml/',
+    '/api/suno/',
+    '/api/sunotask/',
+    '/api/text2music/',
+    '/api/text2musicget/',
+    '/api/cekprime/',
+  ]);
+
+  const NEXA_ALLOWED_PATHS = new Set<string>([
+    // Generator
+    '/fakeffduo',
+    '/fakeff',
+    '/api/fakeffold/',
+    '/api/fakeff4/',
+    '/api/fakeff5/',
+    '/api/fakeml/',
+    '/api/canvas/brat',
+    '/api/canvas/bratvid',
+    '/api/bratvid2',
+    '/api/ttp',
+    '/api/canvas/iqc',
+    '/iqc-dark',
+    '/ttqc',
+    '/qcwa',
+    '/wmp1',
+    '/wmp2',
+    '/nokia',
+    '/igstory-img',
+    '/fakecall',
+    '/api/musiccard/',
+    '/tools/toqr',
+    '/drakmeme',
+    '/smeme',
+    // Downloader
+    '/api/snaptik/',
+    '/api/sanapsave',
+    '/api/capcut',
+    '/api/spotify',
+    '/api/spotifyplay',
+    '/api/applemusic',
+    '/api/soundcloud/',
+    '/tools/ytsearch',
+    '/api/ytplay',
+    '/api/ytvideo',
+    '/api/ytmp4',
+    '/api/aio',
+    '/api/mediafire',
+    '/api/pin',
+    '/api/fb',
+    // Stalker
+    '/api/ff',
+    '/api/roblox',
+    '/api/instagramstalker',
+    '/api/tiktokstalker',
+    '/api/githubstalker',
+    '/api/ml',
+    '/api/pubg',
+    '/api/supersusstalk',
+    '/api/coc/',
+    '/api/stalkertwiter',
+    // AI
+    '/ai/chatgptpro',
+    '/ai/chatgptpro/',
+    '/ai/deepsek',
+    '/ai/gpt4',
+    '/ai/llama',
+    '/ai/cai',
+    '/ai/felo',
+    '/ai/imgtopromt',
+    // Islami
+    '/api/quranaudio/',
+    '/api/quran/',
+    '/api/doa',
+    '/jadwalsholat/provinsi',
+    '/jadwalsholat/kabkota',
+    '/jadwalsholat/jadwal',
+    // Komik
+    '/komiku/home',
+    '/komiku/latest',
+    '/komiku/search',
+    '/komiku/details',
+    '/komiku/chapter',
+    // Hiburan
+    '/api/lahelu',
+    '/api/soundeffect',
+    '/api/soundeffect/detail',
+    '/api/random/anime',
+    '/api/random/pap',
+    '/api/random/quotebucin',
+    '/api/lyric',
+    // Info & Tools
+    '/api/detiknews',
+    '/api/detik',
+    '/api/kompasnews',
+    '/berita/ffnews/',
+    '/tools/infogempa/',
+    '/tools/remove/',
+    '/api/removebgv2/',
+    '/api/autotrace/',
+    '/api/pngtojpg/',
+    '/api/pngtoascli/',
+    '/api/toascli/',
+    '/api/fotolive/',
+    '/api/ampreset',
+    '/api/wink',
+    '/api/remini',
+    '/api/ss',
+    // Keyed endpoints
+    ...Array.from(NEXA_KEYED_PATHS),
+  ]);
+
+  const resolveAllowedNexaPath = (rawPath: string): string | null => {
+    const trimmed = rawPath.trim();
+    if (
+      !trimmed ||
+      !trimmed.startsWith('/') ||
+      trimmed.startsWith('//') ||
+      trimmed.includes('..') ||
+      trimmed.includes('\\') ||
+      trimmed.includes('?') ||
+      trimmed.includes('#')
+    ) {
+      return null;
+    }
+    if (NEXA_ALLOWED_PATHS.has(trimmed)) return trimmed;
+    const withSlash = trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+    if (NEXA_ALLOWED_PATHS.has(withSlash)) return withSlash;
+    const withoutSlash = trimmed.length > 1 && trimmed.endsWith('/') ? trimmed.slice(0, -1) : trimmed;
+    if (NEXA_ALLOWED_PATHS.has(withoutSlash)) return withoutSlash;
+    return null;
+  };
+
+  app.get('/api/nexa/health', async (_req: Request, res: Response) => {
+    const apiKeyConfigured = Boolean((process.env.NEXA_API_KEY || '').trim());
+    let upstreamReachable = false;
+    try {
+      const probe = await fetch(`${NEXA_ORIGIN}/api/doa`, {
+        method: 'GET',
+        redirect: 'follow',
+        signal: AbortSignal.timeout(8000),
+      });
+      upstreamReachable = probe.ok;
+    } catch {
+      upstreamReachable = false;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      upstream: NEXA_ORIGIN,
+      upstreamReachable,
+      apiKeyConfigured,
+    });
+  });
+
+  app.get('/api/nexa', async (req: Request, res: Response) => {
+    const rawPath = typeof req.query.path === 'string' ? req.query.path : '';
+    const allowedPath = resolveAllowedNexaPath(rawPath);
+    if (!allowedPath) {
+      res.status(400).json({
+        ok: false,
+        error: 'Endpoint tools tidak valid atau tidak diizinkan.',
+      });
+      return;
+    }
+
+    const isKeyed = NEXA_KEYED_PATHS.has(allowedPath);
+    const nexaKey = (process.env.NEXA_API_KEY || '').trim();
+    if (isKeyed && !nexaKey) {
+      res.status(401).json({
+        ok: false,
+        error:
+          'Fitur ini memerlukan API Key NexaDev di server. Atur NEXA_API_KEY dari https://api.nexadev.my.id/home/dashboard.php di pengaturan server.',
+      });
+      return;
+    }
+
+    const targetUrl = new URL(`${NEXA_ORIGIN}${allowedPath}`);
+    for (const [k, v] of Object.entries(req.query)) {
+      if (k === 'path' || k === 'key' || k === 'apikey') continue;
+      if (typeof v === 'string' && v.trim() !== '') {
+        targetUrl.searchParams.set(k, v);
+      } else if (Array.isArray(v) && typeof v[0] === 'string' && v[0].trim() !== '') {
+        targetUrl.searchParams.set(k, v[0]);
+      }
+    }
+
+    if (targetUrl.origin !== NEXA_ORIGIN) {
+      res.status(400).json({ ok: false, error: 'Origin tujuan tidak diizinkan.' });
+      return;
+    }
+
+    if (isKeyed && nexaKey) {
+      targetUrl.searchParams.set('key', nexaKey);
+    }
+
+    try {
+      const upstreamRes = await fetch(targetUrl.toString(), {
+        method: 'GET',
+        redirect: 'follow',
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          Accept: 'application/json, image/*, video/*, audio/*, text/plain, */*',
+          'User-Agent': 'WahyuDevTools/1.0 (+https://api.nexadev.my.id)',
+        },
+      });
+
+      const contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+
+      const isBinary =
+        contentType.startsWith('image/') ||
+        contentType.startsWith('video/') ||
+        contentType.startsWith('audio/') ||
+        contentType.includes('application/octet-stream');
+
+      if (isBinary && upstreamRes.ok) {
+        const arrayBuf = await upstreamRes.arrayBuffer();
+        const buf = Buffer.from(arrayBuf);
+        res.status(upstreamRes.status);
+        res.setHeader('Content-Type', contentType || 'application/octet-stream');
+        res.setHeader('Content-Length', String(buf.length));
+        res.send(buf);
+        return;
+      }
+
+      const rawText = await upstreamRes.text();
+      if (contentType.includes('application/json') || rawText.trim().startsWith('{') || rawText.trim().startsWith('[')) {
+        try {
+          const parsed = JSON.parse(rawText);
+          res.status(upstreamRes.status).json(parsed);
+          return;
+        } catch {
+          // Fall through to text handling
+        }
+      }
+
+      if (!upstreamRes.ok) {
+        res.status(upstreamRes.status).json({
+          ok: false,
+          error: `Server layanan mengembalikan status ${upstreamRes.status}. Coba beberapa saat lagi.`,
+        });
+        return;
+      }
+
+      res.status(upstreamRes.status).json({
+        ok: true,
+        raw: rawText,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const isTimeout = msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('abort');
+      res.status(isTimeout ? 504 : 502).json({
+        ok: false,
+        error: isTimeout
+          ? 'Permintaan ke layanan tools melebihi batas waktu. Coba lagi sebentar.'
+          : 'Tidak dapat terhubung ke layanan tools saat ini. Coba lagi nanti.',
+      });
+    }
+  });
+
   return app;
 }
+

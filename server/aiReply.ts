@@ -1,6 +1,6 @@
 /**
- * Zero-API-Key rule-based AI Auto-Reply engine for Vortex Motion.
- * Strictly answers ONLY questions about Vortex Motion (CapCut templates,
+ * Zero-API-Key rule-based AI Auto-Reply engine for WahyuDev Tools.
+ * Strictly answers ONLY questions about WahyuDev Tools (CapCut templates,
  * Alight Motion presets, TikTok/YouTube link paste, photo replacement, MP4 export,
  * account/OTP/Google login), refuses personal/private queries, and points users
  * to menu Tentang -> Telegram @WahyuDevWeb (24 Jam) for direct Admin support.
@@ -30,7 +30,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   ];
   if (personalPatterns.some((re) => re.test(q))) {
     return (
-      'Maaf ya, saya AI asisten khusus panduan **Vortex Motion** dan tidak dapat menjawab informasi pribadi pemilik website maupun kredensial rahasia server.\n\n' +
+      'Maaf ya, saya AI asisten khusus panduan **WahyuDev Tools** dan tidak dapat menjawab informasi pribadi pemilik website maupun kredensial rahasia server.\n\n' +
       'Silakan tanyakan seputar cara pakai **template CapCut**, **preset Alight Motion**, **tempel link TikTok/YouTube**, **ekspor video MP4**, atau **Upgrade VIP**.' +
       TELEGRAM_TIP
     );
@@ -94,7 +94,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   // 7. Account / Login / Register / OTP / Delete account
   if (/\b(daftar|register|login|masuk|logout|keluar|hapus akun|reset password|lupa password|otp|google|akun|apk|install|instal)\b/.test(q)) {
     return (
-      '**Bantuan Akun & Aplikasi Vortex Motion:**\n' +
+      '**Bantuan Akun & Aplikasi WahyuDev Tools:**\n' +
       '• **Daftar / Masuk**: Wajib verifikasi **OTP Email** atau bisa memakai **Lanjutkan dengan Google**.\n' +
       '• **Ganti / Lupa Password**: Password lama otomatis tergantikan dengan password baru yang tersimpan aman di database.\n' +
       '• **Instal Aplikasi (APK/PWA)**: Buka menu titik tiga (`⋮`) di kanan atas → **Instal Aplikasi (APK)** agar selalu otomatis ikut update dari web.\n' +
@@ -107,10 +107,10 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   if (/\b(halo|hai|hi|hello|p|assalamualaikum|selamat|pagi|siang|sore|malam|admin|min|bang|kak|tanya|bantuan|help|info)\b/.test(q)) {
     const statusLine = adminOnline
       ? 'Saat ini status Admin: **ONLINE 24 JAM** — pesan Anda juga sudah masuk ke inbox Admin.'
-      : 'Saat ini Admin sedang **OFFLINE**, jadi saya (AI Auto-Reply Vortex Motion) membantu menjawab terlebih dahulu.';
+      : 'Saat ini Admin sedang **OFFLINE**, jadi saya (AI Auto-Reply WahyuDev Tools) membantu menjawab terlebih dahulu.';
     return (
       `Halo! ${statusLine}\n\n` +
-      'Saya bisa membantu seputar **Vortex Motion**:\n' +
+      'Saya bisa membantu seputar **WahyuDev Tools**:\n' +
       '• Pilih **template CapCut** & **preset Alight Motion** dari Creator pilihan\n' +
       '• **Tempel link TikTok / YouTube** jadi preset siap pakai\n' +
       '• Cara ganti foto, filter, teks, & **musik MP3 sendiri**\n' +
@@ -125,7 +125,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
     : 'Pesan Anda sudah dicatat di inbox Admin dan akan dibaca begitu Admin online.';
   return (
     `Terima kasih atas pesannya! ${statusNote}\n\n` +
-    'Sebagai **AI Auto-Reply Vortex Motion**, saya menjawab pertanyaan seputar template CapCut, preset Alight Motion, tempel link TikTok/YouTube, ekspor MP4, Upgrade VIP, dan akun.' +
+    'Sebagai **AI Auto-Reply WahyuDev Tools**, saya menjawab pertanyaan seputar template CapCut, preset Alight Motion, tempel link TikTok/YouTube, ekspor MP4, Upgrade VIP, dan akun.' +
     TELEGRAM_TIP
   );
 }

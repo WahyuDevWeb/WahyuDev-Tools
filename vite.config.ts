@@ -51,10 +51,10 @@ export default defineConfig(({mode}) => {
         ],
         manifest: {
           id: '/',
-          name: 'Vortex Motion',
-          short_name: 'Vortex Motion',
+          name: 'WahyuDev Tools',
+          short_name: 'WahyuDev Tools',
           description:
-            'Pilih template CapCut dan preset Alight Motion viral, atau tempel link TikTok & YouTube. Ganti fotomu sendiri dan simpan jadi video MP4.',
+            'Koleksi tools web siap pakai tanpa bot WA: Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Komiku Reader, dan utilitas harian.',
           theme_color: '#FAF8F3',
           background_color: '#070707',
           display: 'standalone',

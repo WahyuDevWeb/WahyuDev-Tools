@@ -227,7 +227,7 @@ export function PullToRefresh() {
 
               <div className="p-5 space-y-4">
                 <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium">
-                  Muat ulang halaman <strong className="text-[#0A0A0A]">Vortex Motion</strong> sekarang untuk memperbarui data terbaru?
+                  Muat ulang halaman <strong className="text-[#0A0A0A]">WahyuDev Tools</strong> sekarang untuk memperbarui data terbaru?
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5">

@@ -158,7 +158,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Memuat Vortex Motion"
+      aria-label="Memuat WahyuDev Tools"
       data-gh-splash="true"
       className="fixed inset-0 w-full h-full z-[120] overflow-hidden overscroll-none touch-none select-none"
     >
@@ -340,7 +340,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
           {/* Masked Display Wordmark with Champagne Foil Sheen */}
           <div className="overflow-hidden max-w-full px-2">
             <h1 className="font-display text-[clamp(1.2rem,5.4vw,2.65rem)] leading-[1.15] tracking-[0.03em] whitespace-nowrap gh-splash-foil-text gh-splash-wordmark-rise">
-              VORTEX MOTION
+              WAHYUDEV TOOLS
             </h1>
           </div>
 
@@ -352,7 +352,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
           {/* Single-line Editorial Subtitle */}
           <p className="text-[12px] sm:text-[13px] font-medium tracking-[0.14em] text-[#C8C1B4]/85 whitespace-nowrap gh-splash-fade-up">
-            CapCut &amp; Alight Motion <span className="mx-1.5 text-[#D6C29B]/50">·</span> Wahyu Ramadhan
+            Tools Web Siap Pakai <span className="mx-1.5 text-[#D6C29B]/50">·</span> Wahyu Ramadhan
           </p>
 
           {/* Silky 60fps Calibrated Progress Bar */}
@@ -380,7 +380,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         }`}
       >
         <span className="font-mono text-[10px] tracking-[0.26em] text-[#D6C29B]/35">
-          © VORTEX MOTION
+          © WAHYUDEV TOOLS
         </span>
       </div>
     </div>

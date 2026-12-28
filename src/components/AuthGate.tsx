@@ -872,7 +872,7 @@ export function AuthGate({
           />
         ) : (
           <div className="w-full h-full screentone-light bg-[#F2EFE8] flex items-center justify-center p-12">
-            <div className="font-display text-4xl text-[#0A0A0A] text-center">VORTEX MOTION</div>
+            <div className="font-display text-4xl text-[#0A0A0A] text-center">WAHYUDEV TOOLS</div>
           </div>
         )}
 
@@ -883,7 +883,7 @@ export function AuthGate({
         {/* Top Tankobon Spine Stamps */}
         <div className="absolute top-7 left-7 right-7 flex items-center justify-between pointer-events-none">
           <div className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#FAF8F3] shadow-[5px_5px_0px_#D61F26] px-4 py-1.5 font-display text-lg tracking-wider">
-            VORTEX MOTION
+            WAHYUDEV TOOLS
           </div>
           <div className="manga-stamp px-3 py-1 text-xs shadow-[4px_4px_0px_#0A0A0A] -rotate-2">
             STUDIO VIDEO MP4
@@ -920,7 +920,7 @@ export function AuthGate({
             onClick={() => navigateScreen('intro')}
             className="font-display text-[13px] min-[360px]:text-[14px] min-[400px]:text-[15.5px] sm:text-xl leading-none tracking-tight bg-[#0A0A0A] text-[#FAF8F3] px-2.5 sm:px-3 py-2 sm:py-1 border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap truncate max-w-full shrink cursor-pointer"
           >
-            VORTEX MOTION
+            WAHYUDEV TOOLS
           </motion.button>
           <a
             href={DEVELOPER.telegram}
@@ -1076,7 +1076,7 @@ export function AuthGate({
               >
                 <div className="space-y-2.5">
                   <div className="inline-flex items-center gap-2">
-                    <span className="manga-stamp px-2 py-0.5 text-[10px]">VORTEX MOTION</span>
+                    <span className="manga-stamp px-2 py-0.5 text-[10px]">WAHYUDEV TOOLS</span>
                     <span className="font-mono text-[11px] font-bold text-[#52504A]">
                       CAPCUT &amp; AM
                     </span>
@@ -1358,7 +1358,7 @@ export function AuthGate({
                     Login Admin / Pemilik
                   </h2>
                   <p className="text-xs text-[#52504A] font-medium leading-relaxed">
-                    Akses terbatas khusus pemilik website Vortex Motion untuk kelola user, sandi, status VIP, creator, dan notifikasi.
+                    Akses terbatas khusus pemilik website WahyuDev Tools untuk kelola user, sandi, status VIP, creator, dan notifikasi.
                   </p>
                 </div>
 
@@ -1787,7 +1787,7 @@ export function AuthGate({
         {/* Bold Manga Footer Strip */}
         <footer className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#0A0A0A] shadow-[4px_4px_0px_#D61F26] px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-[11px] font-bold">
           <span>© 2026 {DEVELOPER.name}</span>
-          <span className="text-[#FF6B6B]">VORTEX MOTION</span>
+          <span className="text-[#FF6B6B]">WAHYUDEV TOOLS</span>
         </footer>
       </div>
     </div>

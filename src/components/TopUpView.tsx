@@ -505,7 +505,7 @@ export function TopUpView({
               </span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] leading-[1.08]">
-              Upgrade VIP Vortex Motion
+              Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium max-w-2xl">
               Buka ekspor video <strong>720p (HD)</strong>, <strong>1080p (FHD)</strong>, dan <strong>1440p (QHD)</strong> hingga <strong>120 FPS</strong> di semua HP. Paket <strong>Alight Motion</strong> hanya untuk preset Alight Motion, paket <strong>Template CapCut</strong> hanya untuk template CapCut, atau pilih <strong>Paket VIP Combo</strong> untuk membuka keduanya sekaligus!

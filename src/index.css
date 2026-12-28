@@ -5,6 +5,7 @@
   --font-display: "Dela Gothic One", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-arabic: "Amiri", Georgia, serif;
 
   --color-ink: #0a0a0a;
   --color-paper: #faf8f3;
@@ -38,6 +39,12 @@
     font-family: var(--font-display);
     text-wrap: balance;
     letter-spacing: -0.015em;
+  }
+
+  .font-arabic {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    line-height: 2.1;
   }
 
   h1, h2, h3, h4 {

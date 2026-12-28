@@ -26,7 +26,7 @@ import { AdminCreatorsPanel } from './AdminCreatorsPanel';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import type { TopUpOrderItem } from './TopUpView';
 
-const PERMANENT_BROADCAST_TITLE = 'Pengumuman Vortex Motion';
+const PERMANENT_BROADCAST_TITLE = 'Pengumuman WahyuDev Tools';
 
 interface AdminStats {
   totalUsers: number;
@@ -637,7 +637,7 @@ export function AdminDashboardView({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 manga-stamp px-2.5 py-0.5 text-[10px]">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>PANEL PEMILIK · VORTEX MOTION</span>
+            <span>PANEL PEMILIK · WAHYUDEV TOOLS</span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
             Manajemen User, Creator, VIP &amp; Notif
@@ -675,7 +675,7 @@ export function AdminDashboardView({
               <p className="text-xs text-[#52504A] font-medium max-w-2xl leading-relaxed">
                 {adminOnline
                   ? 'Admin aktif di Live Chat semua user dan AI Auto-Reply otomatis nonaktif. Klik tombol ke OFF jika Admin sedang istirahat agar AI otomatis membalas chat user.'
-                  : 'Admin sedang offline — AI Auto-Reply otomatis aktif membalas pertanyaan seputar Vortex Motion (dan mengarahkan ke Telegram @WahyuDevWeb). Klik ke ON saat Admin kembali online.'}
+                  : 'Admin sedang offline — AI Auto-Reply otomatis aktif membalas pertanyaan seputar WahyuDev Tools (dan mengarahkan ke Telegram @WahyuDevWeb). Klik ke ON saat Admin kembali online.'}
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <span
@@ -915,7 +915,7 @@ export function AdminDashboardView({
                                 type="button"
                                 onClick={() => {
                                   setNotifTarget(u.email);
-                                  setNotifTitle('Info dari Admin Vortex Motion');
+                                  setNotifTitle('Info dari Admin WahyuDev Tools');
                                   setNotifBody(`Halo ${u.name}, `);
                                   setNotifOpen(true);
                                 }}

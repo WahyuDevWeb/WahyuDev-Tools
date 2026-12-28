@@ -268,11 +268,11 @@ export function LiveChatDrawer({
     : undefined;
   const chatHeaderTitle = isAdmin
     ? activeThread?.name || activeEmail || 'Inbox Live Chat'
-    : 'ADMIN VORTEX MOTION';
+    : 'ADMIN WAHYUDEV TOOLS';
   const headerInitial = (
     chatHeaderTitle.trim().match(/[A-Za-z0-9]/)?.[0] ||
     chatHeaderTitle.trim().charAt(0) ||
-    'V'
+    'W'
   ).toUpperCase();
   const mobileSwitchThreads = isAdmin
     ? activeEmail
@@ -291,7 +291,7 @@ export function LiveChatDrawer({
           className="fixed inset-0 z-50 bg-[#0A0A0A]/78 flex items-end sm:items-center justify-end sm:p-5"
           role="dialog"
           aria-modal="true"
-          aria-label="Live Chat Vortex Motion"
+          aria-label="Live Chat WahyuDev Tools"
           onClick={onClose}
         >
           <motion.div
@@ -495,9 +495,9 @@ export function LiveChatDrawer({
                               {isAi && <Bot className="w-3 h-3 shrink-0" />}
                               <span>
                                 {isAi
-                                  ? 'AI VORTEX MOTION (AUTO-REPLY)'
+                                  ? 'AI WAHYUDEV TOOLS (AUTO-REPLY)'
                                   : m.senderRole === 'admin'
-                                  ? 'ADMIN VORTEX MOTION'
+                                  ? 'ADMIN WAHYUDEV TOOLS'
                                   : m.senderName}
                               </span>
                             </div>

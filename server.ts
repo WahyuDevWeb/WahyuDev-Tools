@@ -32,7 +32,7 @@ async function bootstrap() {
   }
 
   httpServer.listen(port, '0.0.0.0', () => {
-    console.log(`Vortex Motion server listening on http://localhost:${port}`);
+    console.log(`WahyuDev Tools server listening on http://localhost:${port}`);
   });
 }
 

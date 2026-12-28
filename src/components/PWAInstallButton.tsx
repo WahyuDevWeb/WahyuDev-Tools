@@ -52,7 +52,7 @@ export function PWAInstallButton({
         className="w-full manga-btn-paper text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
       >
         <Download className="w-4 h-4 text-[#D61F26]" />
-        <span>Instal Aplikasi Vortex Motion</span>
+        <span>Instal Aplikasi WahyuDev Tools</span>
       </motion.button>
     );
   }

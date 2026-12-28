@@ -61,13 +61,13 @@ export function AboutDeveloperSection({
   const pillars = [
     {
       index: '01',
-      title: `${totalTemplates}+ Template CapCut & Alight Motion`,
-      desc: `Koleksi template viral dalam ${totalCategories} kategori siap pakai — cukup pilih template favorit atau tempel link TikTok & YouTube.`,
+      title: `${totalTemplates}+ Tools Web Siap Pakai`,
+      desc: `Koleksi utilitas dalam ${totalCategories} kategori lengkap — Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, hingga Komiku Reader.`,
     },
     {
       index: '02',
-      title: 'Ganti Foto & Ekspor MP4 Privat',
-      desc: 'Seluruh proses ganti foto, efek beat, teks, musik MP3, hingga render video MP4 540p hingga 1440p QHD (30–120 FPS) berjalan langsung di browser Anda.',
+      title: 'Langsung Jalan Tanpa Bot WA',
+      desc: 'Seluruh tools langsung bisa dijalankan dari browser dengan antarmuka responsif dan cepat, tanpa perlu memasang bot WhatsApp terlebih dahulu.',
     },
     {
       index: '03',
@@ -108,7 +108,7 @@ export function AboutDeveloperSection({
               AUTHOR PROFILE
             </span>
             <span className="bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#FAF8F3] px-2.5 py-1 font-mono text-[10px] font-bold">
-              VORTEX MOTION
+              WAHYUDEV TOOLS
             </span>
           </div>
         </div>
@@ -148,7 +148,7 @@ export function AboutDeveloperSection({
                   <BlueVerifiedBadge size="sm" />
                 </div>
                 <p className="text-xs sm:text-sm text-[#35332E] font-semibold">
-                  {DEVELOPER.role} &amp; Founder Vortex Motion · {DEVELOPER.location}
+                  {DEVELOPER.role} &amp; Founder WahyuDev Tools · {DEVELOPER.location}
                 </p>
               </div>
             </div>
@@ -190,7 +190,7 @@ export function AboutDeveloperSection({
               <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] tabular-nums">
                 {totalTemplates}+
               </div>
-              <div className="font-mono text-[10px] font-bold text-[#52504A]">TEMPLATE VIRAL</div>
+              <div className="font-mono text-[10px] font-bold text-[#52504A]">TOOLS AKTIF</div>
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -214,9 +214,9 @@ export function AboutDeveloperSection({
               className="bg-[#FFFFFF] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] p-3 text-center cursor-default"
             >
               <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] tabular-nums">
-                MP4
+                {totalCategories}
               </div>
-              <div className="font-mono text-[10px] font-bold text-[#52504A]">EKSPOR HD</div>
+              <div className="font-mono text-[10px] font-bold text-[#52504A]">CHAPTER</div>
             </motion.div>
           </div>
         </div>
@@ -234,10 +234,10 @@ export function AboutDeveloperSection({
             <span>CATATAN PEMBUAT</span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl text-[#FAF8F3] leading-[1.12]">
-            Bikin video viral secepat satu klik, langsung dari foto &amp; link favoritmu.
+            Semua kebutuhan web harian dalam satu tempat, langsung jalan tanpa ribet.
           </h2>
           <p className="text-xs sm:text-sm text-[#DCDAD2] leading-[1.7]">
-            {DEVELOPER.bio} Vortex Motion dirancang agar siapa saja bisa memakai template CapCut dan preset Alight Motion tanpa ribet lalu menyimpannya menjadi video MP4 berkualitas hingga 1440p QHD.
+            {DEVELOPER.bio} WahyuDev Tools dirancang agar siapa saja bisa menjalankan puluhan tools praktis mulai dari generator, downloader, stalker, AI chat, Al-Quran audio, hingga baca komik tanpa perlu bot WhatsApp.
           </p>
         </motion.div>
 
