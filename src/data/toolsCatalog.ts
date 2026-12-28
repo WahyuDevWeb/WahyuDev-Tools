@@ -34,7 +34,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     label: 'AI & Kreatif',
     shortLabel: 'AI',
     chapterCode: '04',
-    icon: 'Sparkles',
+    icon: 'Bot',
     description: 'ChatGPT Pro, DeepSeek, GPT-4, Llama, Character AI, Image to Prompt, dan musik AI.',
     accent: '#0A0A0A',
   },
@@ -691,7 +691,7 @@ export const TOOLS: ToolDefinition[] = [
     category: 'ai',
     endpoint: '/ai/cai',
     kind: 'ai',
-    icon: 'Sparkles',
+    icon: 'MessageSquare',
     fields: [
       { key: 'q', label: 'Pesan', type: 'textarea', placeholder: 'Sapa karakter AI...', required: true },
     ],
@@ -1198,7 +1198,7 @@ export const TOOLS: ToolDefinition[] = [
     category: 'hiburan',
     endpoint: '/animasu',
     kind: 'json',
-    icon: 'Sparkles',
+    icon: 'Flame',
     fields: [
       { key: 'popular', label: 'Mode', type: 'text', defaultValue: '1', required: true },
       { key: 'page', label: 'Halaman', type: 'text', defaultValue: '1', required: true },

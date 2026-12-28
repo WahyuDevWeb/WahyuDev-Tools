@@ -58,7 +58,17 @@ Dilengkapi sistem **login & auto-login**, **verifikasi OTP 6 digit via Gmail SMT
 | **Auth, Auto-Login & OTP** | Pendaftaran wajib `@gmail.com` asli + **OTP 6 digit Gmail SMTP**, **Google Sign-In (Firebase)**, auto-login sesi tersimpan, dan hapus akun permanen. |
 | **PWA Installable & Auto-Update** | Build produksi otomatis menghasilkan `sw.js` dan `site.webmanifest` (`vite-plugin-pwa`, `registerType: 'autoUpdate'`), *maskable icon*, indikator offline, serta **Pull-to-Refresh**. *(Catatan: `devOptions.enabled` dimatikan agar tidak bentrok dengan lingkungan HMR non-aktif.)* |
 | **Live Chat & AI Auto-Reply** | Chat 24 jam ke Admin dengan balasan otomatis AI khusus panduan **WahyuDev Tools** (`server/aiReply.ts`) ketika Admin offline. |
-| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 73 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, broadcast notifikasi, **Auto-Login & Monitor Limit Real-Time NexaDev (`login.php` → `dashboard.php`)** terenkripsi `AES-256-GCM`, serta **Scanner Update Real-Time (`Chek Update` & `Salin Update`)** untuk `https://api.nexadev.my.id`. |
+| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 96 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, broadcast notifikasi, **Auto-Login & Monitor Limit Real-Time NexaDev (`login.php` → `dashboard.php`)** terenkripsi `AES-256-GCM`, serta **Scanner Update Manual (`Chek Update` & `Salin Update`)** untuk `https://api.nexadev.my.id`. |
+
+---
+
+## Standar Desain Permanen: Anti-AI Slop & Tema Manga
+
+Seluruh pengembangan dan pembaruan UI pada proyek ini **selalu** mengikuti standar berikut tanpa perlu diminta ulang:
+
+- **Tema Manga Jepang Penuh (Terang & Gelap):** Washi paper `#FAF8F3` / tinta `#0A0A0A` / crimson `#D61F26` (Terang) dan tinta `#111110` / panel `#1A1A18` / kertas `#F3EFE6` / crimson `#E02B32` (Gelap), tanpa trik `!important` inversion dan tanpa warna pastel/ungu klise AI.
+- **Anti-AI Slop Ketat:** Tanpa garis tepi kiri tebal (`border-l-4`/`border-l-2`), tanpa titik berkedip dekoratif (`animate-pulse`), tanpa tumpukan badge/pill statis (gunakan teks rapi berpemisah `·`), tanpa ikon klise `Sparkles`, tanpa prefix komentar mekanis (`//`, `>_`), tanpa skor/telemetri palsu, dan selalu gunakan `tabular-nums` pada angka metrik.
+- **Header & Kontrol Konsisten:** Logo `WAHYUDEV TOOLS` proporsional, seluruh tombol ikon header berukuran sama dan berjarak lega, serta fitur pemindaian update NexaDev berjalan manual (hanya saat diklik).
 
 ---
 
