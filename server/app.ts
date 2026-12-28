@@ -7343,6 +7343,8 @@ export function createApp() {
           lastSyncError: null,
           lastChangedAt: existing?.lastChangedAt || null,
           recentChanges: existing?.recentChanges || [],
+          limitHistory: existing?.limitHistory || [],
+          requestHistory: existing?.requestHistory || [],
           profile: existing?.profile || null,
         };
 

@@ -13,6 +13,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Gauge,
   KeyRound,
   Loader2,
   Lock,
@@ -23,6 +24,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Timer,
   Trash2,
   Users,
   X,
@@ -154,9 +156,9 @@ interface NexaUpdateScanResult {
   copyPayload: string;
 }
 
-interface NexaDashboardDetailItem {
-  label: string;
-  value: string;
+interface NexaHistoryPoint {
+  ts: number;
+  value: number;
 }
 
 interface NexaAccountStatusView {
@@ -174,6 +176,8 @@ interface NexaAccountStatusView {
   lastSyncError: string | null;
   lastChangedAt: string | null;
   recentChanges: string[];
+  limitHistory: NexaHistoryPoint[];
+  requestHistory: NexaHistoryPoint[];
   apiKeyConfigured: boolean;
   apiKeySource: 'dashboard-auto' | 'env-fallback' | 'none';
   apiKeyMasked: string;
@@ -190,13 +194,78 @@ interface NexaAccountStatusView {
     limitRemaining: number | null;
     limitTotal: number | null;
     limitUsed: number | null;
+    limitPercent: number | null;
     limitText: string;
     resetInfo: string;
     expiresAt: string;
     totalRequests: string;
     todayRequests: string;
-    details: NexaDashboardDetailItem[];
+    todayRequestsCount: number | null;
+    totalRequestsCount: number | null;
+    successRequestsCount: number | null;
   } | null;
+}
+
+function buildSparklineGeometry(
+  points: NexaHistoryPoint[],
+  width: number,
+  height: number,
+  padY = 6
+): { linePath: string; areaPath: string; hasTrend: boolean } {
+  const safeValues = points
+    .map((p) => Number(p.value))
+    .filter((v) => Number.isFinite(v));
+
+  if (safeValues.length === 0) {
+    const y = height - padY;
+    return {
+      linePath: `M 0 ${y.toFixed(1)} L ${width} ${y.toFixed(1)}`,
+      areaPath: `M 0 ${y.toFixed(1)} L ${width} ${y.toFixed(1)} L ${width} ${height} L 0 ${height} Z`,
+      hasTrend: false,
+    };
+  }
+
+  const series = safeValues.length === 1 ? [safeValues[0], safeValues[0]] : safeValues;
+  const minVal = Math.min(...series);
+  const maxVal = Math.max(...series);
+  const range = maxVal - minVal;
+  const usableH = Math.max(4, height - padY * 2);
+
+  const coords = series.map((val, idx) => {
+    const x = (idx / (series.length - 1)) * width;
+    const y =
+      range <= 0
+        ? height - padY - usableH * 0.2
+        : padY + usableH - ((val - minVal) / range) * usableH;
+    return { x, y };
+  });
+
+  const linePath = coords
+    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+  const last = coords[coords.length - 1];
+  const areaPath = `${linePath} L ${last.x.toFixed(1)} ${height} L 0 ${height} Z`;
+
+  return { linePath, areaPath, hasTrend: range > 0 };
+}
+
+function getWibResetClock(nowMs: number): {
+  countdown: string;
+  elapsedPct: number;
+} {
+  const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+  const MS_IN_DAY = 86_400_000;
+  const wibMs = nowMs + WIB_OFFSET_MS;
+  const elapsedMs = ((wibMs % MS_IN_DAY) + MS_IN_DAY) % MS_IN_DAY;
+  const remainingMs = Math.max(0, MS_IN_DAY - elapsedMs);
+
+  const totalSec = Math.floor(remainingMs / 1000);
+  const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+  const ss = String(totalSec % 60).padStart(2, '0');
+  const elapsedPct = Math.min(100, Math.max(0, Math.round((elapsedMs / MS_IN_DAY) * 100)));
+
+  return { countdown: `${hh}:${mm}:${ss}`, elapsedPct };
 }
 
 interface AdminDashboardViewProps {
@@ -254,6 +323,7 @@ export function AdminDashboardView({
   const [nexaRevealingKey, setNexaRevealingKey] = useState(false);
   const [nexaCopiedApiKey, setNexaCopiedApiKey] = useState(false);
   const [nexaConfirmReset, setNexaConfirmReset] = useState(false);
+  const [wibNowMs, setWibNowMs] = useState(() => Date.now());
   const nexaAccountInFlightRef = useRef(false);
   const [updatingVipEmail, setUpdatingVipEmail] = useState<string | null>(null);
 
@@ -784,11 +854,15 @@ export function AdminDashboardView({
       if (document.visibilityState === 'visible') {
         void loadNexaAccountStatus(true, true);
       }
-    }, 20_000);
+    }, 5_000);
+    const wibTimer = window.setInterval(() => {
+      setWibNowMs(Date.now());
+    }, 1_000);
     return () => {
       window.clearInterval(timer);
       window.clearInterval(nexaTimer);
       window.clearInterval(nexaAccountTimer);
+      window.clearInterval(wibTimer);
     };
   }, [loadOverview, loadVipOrders, handleCheckNexaUpdates, loadNexaAccountStatus]);
 
@@ -1726,167 +1800,271 @@ export function AdminDashboardView({
               </div>
             </form>
 
-            {/* Real-Time Dashboard Telemetry & API Key Display */}
-            {nexaAccount?.profile && (
-              <div className="space-y-4">
-                {/* Highlighted Metrics Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {/* API Key Card */}
-                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-2">
-                    <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase flex items-center justify-between">
-                      <span>API KEY TERDETEKSI</span>
-                      <span className="text-[#0F7B53]">OTOMATIS</span>
-                    </div>
-                    <div className="font-mono text-xs font-bold text-[#0A0A0A] break-all bg-white border border-[#0A0A0A] px-2.5 py-1.5">
-                      {nexaRevealedApiKey || nexaAccount.apiKeyMasked || 'Belum terdeteksi'}
-                    </div>
-                    {nexaAccount.apiKeyConfigured && (
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          disabled={nexaRevealingKey}
-                          onClick={() =>
-                            nexaRevealedApiKey
-                              ? setNexaRevealedApiKey('')
-                              : void handleRevealOrCopyNexaKey(false)
-                          }
-                          className="px-2 py-1 bg-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3]"
-                        >
-                          {nexaRevealedApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                          <span>{nexaRevealedApiKey ? 'Tutup' : 'Lihat'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={nexaRevealingKey}
-                          onClick={() => void handleRevealOrCopyNexaKey(true)}
-                          className="px-2 py-1 bg-[#0A0A0A] text-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          {nexaCopiedApiKey ? <Check className="w-3 h-3 text-[#4ADE80]" /> : <Copy className="w-3 h-3" />}
-                          <span>{nexaCopiedApiKey ? 'Tersalin' : 'Salin Key'}</span>
-                        </button>
+            {/* Compact Auto-Detected API Key Bar */}
+            {nexaAccount?.apiKeyConfigured && (
+              <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase flex items-center gap-2">
+                    <span>API KEY AKTIF</span>
+                    <span className="text-[#0F7B53]">OTOMATIS</span>
+                  </div>
+                  <div className="font-mono text-xs font-bold text-[#0A0A0A] break-all">
+                    {nexaRevealedApiKey || nexaAccount.apiKeyMasked}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={nexaRevealingKey}
+                    onClick={() =>
+                      nexaRevealedApiKey
+                        ? setNexaRevealedApiKey('')
+                        : void handleRevealOrCopyNexaKey(false)
+                    }
+                    className="px-2.5 py-1.5 bg-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3]"
+                  >
+                    {nexaRevealedApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    <span>{nexaRevealedApiKey ? 'Tutup' : 'Lihat'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={nexaRevealingKey}
+                    onClick={() => void handleRevealOrCopyNexaKey(true)}
+                    className="px-2.5 py-1.5 bg-[#0A0A0A] text-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {nexaCopiedApiKey ? <Check className="w-3 h-3 text-[#4ADE80]" /> : <Copy className="w-3 h-3" />}
+                    <span>{nexaCopiedApiKey ? 'Tersalin' : 'Salin Key'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 3 Real-Time Dashboard Cards: LIMIT TERSISA, REQUESTS, RESET TIMER */}
+            {(nexaAccount?.profile || nexaAccount?.configured) && (() => {
+              const p = nexaAccount?.profile;
+              const limitRem = p?.limitRemaining ?? null;
+              const limitTot = p?.limitTotal ?? null;
+              const computedPct =
+                p?.limitPercent !== null && p?.limitPercent !== undefined
+                  ? p.limitPercent
+                  : limitRem !== null && limitTot !== null && limitTot > 0
+                    ? Math.round((limitRem / limitTot) * 100)
+                    : null;
+              const limitBarWidth =
+                computedPct !== null ? Math.min(100, Math.max(0, computedPct)) : 0;
+
+              const limitPoints =
+                nexaAccount?.limitHistory && nexaAccount.limitHistory.length > 0
+                  ? nexaAccount.limitHistory
+                  : limitRem !== null
+                    ? [{ ts: Date.now(), value: limitRem }]
+                    : [];
+              const limitSpark = buildSparklineGeometry(limitPoints, 280, 62, 6);
+
+              const todayNum =
+                p?.todayRequestsCount ??
+                (p?.todayRequests ? Number.parseInt(p.todayRequests.replace(/[^\d]/g, ''), 10) : NaN);
+              const totalNum =
+                p?.totalRequestsCount ??
+                (p?.totalRequests ? Number.parseInt(p.totalRequests.replace(/[^\d]/g, ''), 10) : NaN);
+              const successNum = p?.successRequestsCount ?? null;
+              const hasToday = Number.isFinite(todayNum);
+              const hasTotal = Number.isFinite(totalNum);
+
+              const requestPoints =
+                nexaAccount?.requestHistory && nexaAccount.requestHistory.length > 0
+                  ? nexaAccount.requestHistory
+                  : hasToday
+                    ? [{ ts: Date.now(), value: todayNum }]
+                    : [];
+              const reqSpark = buildSparklineGeometry(requestPoints, 280, 48, 5);
+
+              const { countdown, elapsedPct } = getWibResetClock(wibNowMs);
+
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
+                  {/* Card 1: LIMIT TERSISA */}
+                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#6366F1] via-[#818CF8] to-[#38BDF8]"
+                    />
+                    <div className="space-y-2.5 pl-1.5">
+                      <div className="flex items-center gap-2 text-[#9AA4C7]">
+                        <Gauge className="w-4 h-4 text-[#818CF8]" />
+                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase">
+                          LIMIT TERSISA
+                        </span>
                       </div>
-                    )}
+                      <div className="flex items-baseline gap-1 font-sans tabular-nums">
+                        <span className="text-[38px] leading-none font-extrabold text-[#8B98FF] tracking-tight">
+                          {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
+                        </span>
+                        {limitTot !== null && (
+                          <span className="text-lg font-bold text-[#60A5FA]">
+                            /{limitTot.toLocaleString('id-ID')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono text-xs text-[#9AA4C7]">
+                        {computedPct !== null
+                          ? `${computedPct.toLocaleString('id-ID')}% tersisa dari limit harian`
+                          : p?.limitText || 'Menunggu sinkron dashboard.php...'}
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-[#1C213B] overflow-hidden">
+                        <motion.div
+                          className="h-full rounded-full bg-gradient-to-r from-[#6366F1] to-[#8B98FF]"
+                          initial={false}
+                          animate={{ width: `${limitBarWidth}%` }}
+                          transition={{ duration: 0.45, ease: 'easeOut' }}
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-4 pl-1.5">
+                      <svg
+                        viewBox="0 0 280 62"
+                        className="w-full h-[54px] overflow-visible"
+                        preserveAspectRatio="none"
+                        role="img"
+                        aria-label="Grafik limit tersisa real-time"
+                      >
+                        <defs>
+                          <linearGradient id="nexaLimitGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.34" />
+                            <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <path d={limitSpark.areaPath} fill="url(#nexaLimitGrad)" />
+                        <path
+                          d={limitSpark.linePath}
+                          fill="none"
+                          stroke="#8B98FF"
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
                   </div>
 
-                  {/* Limit Card */}
-                  <div className="border-2 border-[#0A0A0A] bg-[#E9F7F1] p-3.5 space-y-2">
-                    <div className="font-mono text-[10px] font-bold text-[#0F7B53] uppercase flex items-center justify-between">
-                      <span>LIMIT API REAL-TIME</span>
-                      <Activity className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="font-display text-lg text-[#0A0A0A] leading-tight">
-                      {nexaAccount.profile.limitText || 'Terhubung'}
-                    </div>
-                    {nexaAccount.profile.limitTotal !== null &&
-                      nexaAccount.profile.limitRemaining !== null &&
-                      nexaAccount.profile.limitTotal > 0 && (
-                        <div className="w-full h-2 bg-white border border-[#0A0A0A] overflow-hidden">
-                          <div
-                            className="h-full bg-[#0F7B53] transition-all"
-                            style={{
-                              width: `${Math.min(
-                                100,
-                                Math.max(
-                                  0,
-                                  Math.round(
-                                    (nexaAccount.profile.limitRemaining /
-                                      nexaAccount.profile.limitTotal) *
-                                      100
-                                  )
-                                )
-                              )}%`,
-                            }}
-                          />
+                  {/* Card 2: REQUESTS (REALTIME · 5S) */}
+                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#10B981] to-[#34D399]"
+                    />
+                    <div className="space-y-2.5 pl-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Activity className="w-4 h-4 text-[#10B981]" />
+                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase text-[#9AA4C7]">
+                          REQUESTS
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#092C25] border border-[#10B981]/35 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] text-[#10B981]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                          REALTIME · 5S
+                        </span>
+                      </div>
+                      <div className="text-[38px] leading-none font-extrabold text-[#10B981] tabular-nums tracking-tight">
+                        {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
+                      </div>
+                      <div className="font-mono text-xs text-[#9AA4C7]">
+                        {hasToday
+                          ? `${todayNum.toLocaleString('id-ID')} hari ini · Total ${
+                              hasTotal ? totalNum.toLocaleString('id-ID') : '—'
+                            }`
+                          : hasTotal
+                            ? `Total ${totalNum.toLocaleString('id-ID')} request`
+                            : 'Menunggu data request real-time...'}
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 pt-1 max-w-[260px]">
+                        <div>
+                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
+                            TODAY
+                          </div>
+                          <div className="font-mono text-base font-extrabold text-[#10B981] tabular-nums">
+                            {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
+                          </div>
                         </div>
-                      )}
-                    <div className="font-mono text-[10px] text-[#35332E]">
-                      {nexaAccount.profile.limitUsed !== null
-                        ? `Terpakai: ${nexaAccount.profile.limitUsed.toLocaleString('id-ID')}`
-                        : nexaAccount.profile.resetInfo || 'Dipantau otomatis'}
+                        <div>
+                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
+                            TOTAL
+                          </div>
+                          <div className="font-mono text-base font-extrabold text-[#8B98FF] tabular-nums">
+                            {hasTotal ? totalNum.toLocaleString('id-ID') : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
+                            SUCCESS
+                          </div>
+                          <div className="font-mono text-base font-extrabold text-[#10B981] tabular-nums">
+                            {successNum !== null ? successNum.toLocaleString('id-ID') : '—'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 pl-1.5">
+                      <svg
+                        viewBox="0 0 280 48"
+                        className="w-full h-[38px] overflow-visible"
+                        preserveAspectRatio="none"
+                        role="img"
+                        aria-label="Grafik requests real-time 5 detik"
+                      >
+                        <defs>
+                          <linearGradient id="nexaReqGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <path d={reqSpark.areaPath} fill="url(#nexaReqGrad)" />
+                        <path
+                          d={reqSpark.linePath}
+                          fill="none"
+                          stroke="#10B981"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
                     </div>
                   </div>
 
-                  {/* Plan & Status Card */}
-                  <div className="border-2 border-[#0A0A0A] bg-[#FFF9E6] p-3.5 space-y-1.5">
-                    <div className="font-mono text-[10px] font-bold text-[#92400E] uppercase">
-                      PAKET &amp; STATUS AKUN
+                  {/* Card 3: RESET TIMER */}
+                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#F59E0B] to-[#FBBF24]"
+                    />
+                    <div className="space-y-3 pl-1.5">
+                      <div className="flex items-center gap-2 text-[#9AA4C7]">
+                        <Timer className="w-4 h-4 text-[#F59E0B]" />
+                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase">
+                          RESET TIMER
+                        </span>
+                      </div>
+                      <div className="text-[38px] leading-none font-extrabold text-[#F59E0B] font-mono tabular-nums tracking-tight">
+                        {countdown}
+                      </div>
+                      <div className="font-mono text-xs text-[#9AA4C7]">
+                        {p?.resetInfo || 'Reset otomatis jam 00:00 WIB'}
+                      </div>
                     </div>
-                    <div className="font-display text-lg text-[#0A0A0A] leading-tight">
-                      {nexaAccount.profile.plan || 'Standar'}
-                    </div>
-                    <div className="font-mono text-[11px] font-bold text-[#0F7B53]">
-                      Status: {nexaAccount.profile.status || 'Aktif'}
-                    </div>
-                    <div className="font-mono text-[10px] text-[#52504A] break-all">
-                      Akun: {nexaAccount.profile.accountUsername || nexaAccount.username}
-                    </div>
-                  </div>
-
-                  {/* Requests & Expiry Card */}
-                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-1.5">
-                    <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase">
-                      AKTIVITAS &amp; MASA AKTIF
-                    </div>
-                    <div className="font-mono text-xs font-bold text-[#0A0A0A]">
-                      Total Req: {nexaAccount.profile.totalRequests || '—'}
-                    </div>
-                    <div className="font-mono text-xs text-[#35332E]">
-                      Hari Ini: {nexaAccount.profile.todayRequests || '—'}
-                    </div>
-                    <div className="font-mono text-[10px] text-[#52504A]">
-                      {nexaAccount.profile.expiresAt
-                        ? `Expired: ${nexaAccount.profile.expiresAt}`
-                        : nexaAccount.profile.resetInfo
-                          ? `Reset: ${nexaAccount.profile.resetInfo}`
-                          : 'Dashboard hash: ' + nexaAccount.profile.dashboardHash.slice(0, 10)}
+                    <div className="space-y-2.5 pl-1.5 mt-6">
+                      <div className="w-full h-1.5 rounded-full bg-[#1C213B] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#D97706] to-[#FBBF24] transition-all duration-700"
+                          style={{ width: `${elapsedPct}%` }}
+                        />
+                      </div>
+                      <div className="font-mono text-xs text-[#9AA4C7] tabular-nums">
+                        {elapsedPct}% hari ini berlalu
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {/* All Detected Details from dashboard.php */}
-                {nexaAccount.profile.details.length > 0 && (
-                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-2.5">
-                    <div className="font-mono text-[10px] font-bold text-[#0A0A0A] uppercase">
-                      DETAIL LENGKAP TERDETEKSI DARI DASHBOARD.PHP ({nexaAccount.profile.details.length} ITEM)
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {nexaAccount.profile.details.map((item) => (
-                        <div
-                          key={`${item.label}-${item.value}`}
-                          className="bg-white border border-[#0A0A0A] px-2.5 py-2 flex flex-col gap-0.5"
-                        >
-                          <span className="font-mono text-[10px] font-bold text-[#52504A] uppercase">
-                            {item.label}
-                          </span>
-                          <span className="font-mono text-xs font-bold text-[#0A0A0A] break-words">
-                            {item.value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Real-Time Change Log */}
-                {nexaAccount.recentChanges.length > 0 && (
-                  <div className="border-2 border-[#0A0A0A] bg-[#FFFBEB] p-3.5 space-y-1.5">
-                    <div className="font-mono text-[10px] font-bold text-[#92400E] uppercase flex items-center justify-between">
-                      <span>RIWAYAT PERUBAHAN LIMIT / KEY REAL-TIME</span>
-                      {nexaAccount.lastChangedAt && (
-                        <span>
-                          {new Date(nexaAccount.lastChangedAt).toLocaleString('id-ID')}
-                        </span>
-                      )}
-                    </div>
-                    <ul className="space-y-1 font-mono text-[11px] text-[#0A0A0A]">
-                      {nexaAccount.recentChanges.map((chg, idx) => (
-                        <li key={`${chg}-${idx}`}>• {chg}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </div>
         </section>
 

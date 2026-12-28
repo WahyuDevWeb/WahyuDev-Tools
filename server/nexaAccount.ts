@@ -10,6 +10,11 @@ export interface NexaDashboardDetailItem {
   value: string;
 }
 
+export interface NexaHistoryPoint {
+  ts: number;
+  value: number;
+}
+
 export interface NexaDashboardProfile {
   fetchedAt: string;
   latencyMs: number;
@@ -23,11 +28,15 @@ export interface NexaDashboardProfile {
   limitRemaining: number | null;
   limitTotal: number | null;
   limitUsed: number | null;
+  limitPercent: number | null;
   limitText: string;
   resetInfo: string;
   expiresAt: string;
   totalRequests: string;
   todayRequests: string;
+  todayRequestsCount: number | null;
+  totalRequestsCount: number | null;
+  successRequestsCount: number | null;
   details: NexaDashboardDetailItem[];
 }
 
@@ -45,6 +54,8 @@ export interface NexaAccountStoredState {
   lastSyncError: string | null;
   lastChangedAt: string | null;
   recentChanges: string[];
+  limitHistory: NexaHistoryPoint[];
+  requestHistory: NexaHistoryPoint[];
   profile: NexaDashboardProfile | null;
 }
 
@@ -71,6 +82,8 @@ export interface NexaAdminAccountView {
   lastSyncError: string | null;
   lastChangedAt: string | null;
   recentChanges: string[];
+  limitHistory: NexaHistoryPoint[];
+  requestHistory: NexaHistoryPoint[];
   apiKeyConfigured: boolean;
   apiKeySource: 'dashboard-auto' | 'env-fallback' | 'none';
   apiKeyMasked: string;
@@ -87,11 +100,15 @@ export interface NexaAdminAccountView {
     limitRemaining: number | null;
     limitTotal: number | null;
     limitUsed: number | null;
+    limitPercent: number | null;
     limitText: string;
     resetInfo: string;
     expiresAt: string;
     totalRequests: string;
     todayRequests: string;
+    todayRequestsCount: number | null;
+    totalRequestsCount: number | null;
+    successRequestsCount: number | null;
     details: NexaDashboardDetailItem[];
   } | null;
 }
@@ -171,6 +188,30 @@ export function decryptNexaAccountState(
       lastChangedAt: typeof state.lastChangedAt === 'string' ? state.lastChangedAt : null,
       recentChanges: Array.isArray(state.recentChanges)
         ? state.recentChanges.filter((item): item is string => typeof item === 'string').slice(0, 12)
+        : [],
+      limitHistory: Array.isArray(state.limitHistory)
+        ? state.limitHistory
+            .filter(
+              (pt): pt is NexaHistoryPoint =>
+                Boolean(pt) &&
+                typeof pt.ts === 'number' &&
+                Number.isFinite(pt.ts) &&
+                typeof pt.value === 'number' &&
+                Number.isFinite(pt.value)
+            )
+            .slice(-24)
+        : [],
+      requestHistory: Array.isArray(state.requestHistory)
+        ? state.requestHistory
+            .filter(
+              (pt): pt is NexaHistoryPoint =>
+                Boolean(pt) &&
+                typeof pt.ts === 'number' &&
+                Number.isFinite(pt.ts) &&
+                typeof pt.value === 'number' &&
+                Number.isFinite(pt.value)
+            )
+            .slice(-24)
         : [],
       profile: state.profile && typeof state.profile === 'object' ? state.profile : null,
     };
@@ -440,7 +481,7 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     .replace(/<\/(?:p|div|li|tr|h1|h2|h3|h4|h5|label|span|strong|td|th|dt|dd|br|code|pre|small|em|b)[^>]*>/gi, '\n')
     .split('\n')
     .map((line) => stripTags(line))
-    .filter((line) => line.length >= 2 && line.length <= 220);
+    .filter((line) => line.length >= 1 && line.length <= 220);
 
   for (const line of plainLines) {
     const colonMatch = line.match(/^([A-Za-z0-9\s/_().-]{2,40})\s*[:：]\s*(.{1,140})$/);
@@ -548,19 +589,79 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
   const email = findDetail(/email/i) || (joinedPlain.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)?.[0] || '');
   const plan = findDetail(/^(plan|paket|tier|role|level|membership)$/i, /paket|plan|tier/i);
   const status = findDetail(/^(status|status\s*akun|account\s*status)$/i, /status/i) || 'Aktif';
-  const resetInfo = findDetail(/reset/i) || (joinedPlain.match(/reset[^\n:]{0,25}[:\s]+([^\n]{3,60})/i)?.[1]?.trim() || '');
+  const resetInfo =
+    joinedPlain.match(/reset\s+otomatis[^\n]{0,40}/i)?.[0]?.trim() ||
+    findDetail(/reset/i) ||
+    (joinedPlain.match(/reset[^\n:]{0,25}[:\s]+([^\n]{3,60})/i)?.[1]?.trim() || '') ||
+    'Reset otomatis jam 00:00 WIB';
   const expiresAt = findDetail(/expir|kadaluarsa|masa\s*aktif|berlaku/i);
-  const totalRequests = findDetail(/total\s*req|total\s*hit|semua\s*req/i);
-  const todayRequests = findDetail(/hari\s*ini|today\s*req|req\s*today|hit\s*hari/i);
 
-  // Limit parsing: look for "sisa / total", "used / limit", "unlimited", or numeric limit fields
-  const remainingDetail = findLimitDetail(/sisa\s*limit|remaining\s*limit|sisa\s*kuota|remaining/i);
+  // Extract REQUESTS card directly matching NexaDev dashboard:
+  // e.g. "10 hari ini · Total 17", "TODAY 10 TOTAL 17 SUCCESS 7"
+  const parseFirstInt = (text: string): number | null => {
+    const m = text.match(/[\d.,]+/);
+    return m ? parseNumericToken(m[0]) : null;
+  };
+
+  let todayRequestsCount: number | null = null;
+  let totalRequestsCount: number | null = null;
+  let successRequestsCount: number | null = null;
+
+  const hariIniTotalMatch = joinedPlain.match(
+    /([\d.,]+)\s*hari\s*ini\s*[·•|\-–]\s*total\s*([\d.,]+)/i
+  );
+  if (hariIniTotalMatch) {
+    todayRequestsCount = parseNumericToken(hariIniTotalMatch[1]);
+    totalRequestsCount = parseNumericToken(hariIniTotalMatch[2]);
+  }
+
+  // Also check explicit "TODAY", "TOTAL", "SUCCESS" labels (either "TODAY\n10" or "TODAY 10")
+  const flatText = joinedPlain.replace(/\s+/g, ' ');
+  if (todayRequestsCount === null) {
+    const m = flatText.match(/\btoday\b\s*[:\-]?\s*([\d.,]+)/i);
+    if (m) todayRequestsCount = parseNumericToken(m[1]);
+  }
+  if (totalRequestsCount === null) {
+    const m = flatText.match(/\btotal\b\s*[:\-]?\s*([\d.,]+)/i);
+    if (m) totalRequestsCount = parseNumericToken(m[1]);
+  }
+  const successMatch = flatText.match(/\bsuccess\b\s*[:\-]?\s*([\d.,]+)/i);
+  if (successMatch) {
+    successRequestsCount = parseNumericToken(successMatch[1]);
+  }
+
+  // Fallback to detail rows or script variables
+  const totalRequestsDetail = findDetail(/total\s*req|total\s*hit|semua\s*req/i);
+  const todayRequestsDetail = findDetail(/hari\s*ini|today\s*req|req\s*today|hit\s*hari/i);
+  if (todayRequestsCount === null && todayRequestsDetail) {
+    todayRequestsCount = parseFirstInt(todayRequestsDetail);
+  }
+  if (totalRequestsCount === null && totalRequestsDetail) {
+    totalRequestsCount = parseFirstInt(totalRequestsDetail);
+  }
+
+  // Also check inline JS objects for today/total/success/limit keys
+  const reqScriptToday = scriptsOnly.match(/["']?(?:today|today_requests|req_today|requests_today)["']?\s*[:=]\s*["']?(\d+)/i);
+  const reqScriptTotal = scriptsOnly.match(/["']?(?:total_requests|total_req|requests_total|total_hit)["']?\s*[:=]\s*["']?(\d+)/i);
+  const reqScriptSuccess = scriptsOnly.match(/["']?(?:success|success_requests|req_success|ok_count)["']?\s*[:=]\s*["']?(\d+)/i);
+  if (todayRequestsCount === null && reqScriptToday) todayRequestsCount = Number(reqScriptToday[1]);
+  if (totalRequestsCount === null && reqScriptTotal) totalRequestsCount = Number(reqScriptTotal[1]);
+  if (successRequestsCount === null && reqScriptSuccess) successRequestsCount = Number(reqScriptSuccess[1]);
+
+  const totalRequests =
+    totalRequestsCount !== null ? totalRequestsCount.toLocaleString('id-ID') : totalRequestsDetail;
+  const todayRequests =
+    todayRequestsCount !== null ? todayRequestsCount.toLocaleString('id-ID') : todayRequestsDetail;
+
+  // Limit parsing: look for "LIMIT TERSISA\n1693 / 5" or "1693/5" and "33860% tersisa dari limit harian"
+  const remainingDetail = findLimitDetail(/limit\s*tersisa|sisa\s*limit|remaining\s*limit|sisa\s*kuota|remaining/i);
   const usedDetail = findLimitDetail(/terpakai|limit\s*used|used\s*limit|digunakan|pemakaian/i);
   const totalDetail = findLimitDetail(/^(limit|limit\s*harian|daily\s*limit|total\s*limit|kuota|quota|max\s*limit)$/i, /limit|kuota|quota/i);
 
   let limitRemaining: number | null = null;
   let limitTotal: number | null = null;
   let limitUsed: number | null = null;
+  let limitPercent: number | null = null;
   let limitText = '';
 
   const parsePair = (text: string): [number, number] | null => {
@@ -572,14 +673,34 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     return [a, b];
   };
 
+  // Explicit NexaDev dashboard layout: "LIMIT TERSISA ... 1693 / 5"
+  const nexaLimitMatch = flatText.match(/limit\s*tersisa[^0-9]{0,24}([\d.,]+)\s*\/\s*([\d.,]+)/i);
+  const nexaPctMatch = flatText.match(/([\d.,]+)\s*%\s*tersisa\s*dari\s*limit/i);
+  if (nexaPctMatch) {
+    limitPercent = parseNumericToken(nexaPctMatch[1]);
+  }
+
   // Check if any limit text indicates Unlimited
   const unlimitedMatch =
     /unlimited|tanpa\s*batas|∞/i.test(totalDetail) ||
     /unlimited|tanpa\s*batas|∞/i.test(remainingDetail) ||
     joinedPlain.match(/limit[^\n]{0,30}(unlimited|tanpa\s*batas|∞)/i);
 
-  if (unlimitedMatch) {
+  if (unlimitedMatch && !nexaLimitMatch) {
     limitText = 'Unlimited';
+  } else if (nexaLimitMatch) {
+    // IMPORTANT: NexaDev shows <remaining> / <daily_limit> directly, even when remaining > daily_limit (e.g. 1693 / 5 = 33860%)
+    const rem = parseNumericToken(nexaLimitMatch[1]);
+    const tot = parseNumericToken(nexaLimitMatch[2]);
+    limitRemaining = rem;
+    limitTotal = tot;
+    if (rem !== null && tot !== null) {
+      limitUsed = tot >= rem ? tot - rem : 0;
+      if (limitPercent === null && tot > 0) {
+        limitPercent = Math.round((rem / tot) * 100);
+      }
+      limitText = `${rem.toLocaleString('id-ID')} / ${tot.toLocaleString('id-ID')}`;
+    }
   } else {
     const pairCandidate =
       parsePair(remainingDetail) ||
@@ -589,13 +710,18 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
 
     if (pairCandidate) {
       const [firstNum, secondNum] = pairCandidate;
-      limitTotal = Math.max(firstNum, secondNum);
       if (usedDetail && parsePair(usedDetail)) {
         limitUsed = firstNum;
+        limitTotal = secondNum;
         limitRemaining = Math.max(0, secondNum - firstNum);
       } else {
+        // Keep exact order (<remaining> / <total>) even when remaining exceeds total
         limitRemaining = firstNum;
-        limitUsed = Math.max(0, secondNum - firstNum);
+        limitTotal = secondNum;
+        limitUsed = secondNum >= firstNum ? secondNum - firstNum : 0;
+      }
+      if (limitPercent === null && limitTotal && limitTotal > 0 && limitRemaining !== null) {
+        limitPercent = Math.round((limitRemaining / limitTotal) * 100);
       }
       limitText = `${limitRemaining.toLocaleString('id-ID')} / ${limitTotal.toLocaleString('id-ID')}`;
     } else {
@@ -610,7 +736,11 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
       if (limitRemaining === null && limitTotal !== null && limitUsed !== null) {
         limitRemaining = Math.max(0, limitTotal - limitUsed);
       } else if (limitUsed === null && limitTotal !== null && limitRemaining !== null) {
-        limitUsed = Math.max(0, limitTotal - limitRemaining);
+        limitUsed = limitTotal >= limitRemaining ? limitTotal - limitRemaining : 0;
+      }
+
+      if (limitPercent === null && limitTotal && limitTotal > 0 && limitRemaining !== null) {
+        limitPercent = Math.round((limitRemaining / limitTotal) * 100);
       }
 
       if (limitRemaining !== null && limitTotal !== null) {
@@ -620,8 +750,28 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
       } else if (limitTotal !== null) {
         limitText = `Limit ${limitTotal.toLocaleString('id-ID')}`;
       } else {
-        limitText = remainingDetail || totalDetail || usedDetail || 'Terhubung (Cek detail)';
+        limitText = remainingDetail || totalDetail || usedDetail || '—';
       }
+    }
+  }
+
+  // Fallback JS numbers for limit if HTML was dynamically hydrated
+  if (limitRemaining === null) {
+    const sRem = scriptsOnly.match(/["']?(?:limit_remaining|sisa_limit|remaining|limit_sisa)["']?\s*[:=]\s*["']?(\d+)/i);
+    if (sRem) limitRemaining = Number(sRem[1]);
+  }
+  if (limitTotal === null) {
+    const sTot = scriptsOnly.match(/["']?(?:daily_limit|limit_harian|max_limit|limit_total)["']?\s*[:=]\s*["']?(\d+)/i);
+    if (sTot) limitTotal = Number(sTot[1]);
+  }
+  if (limitPercent === null && limitRemaining !== null && limitTotal !== null && limitTotal > 0) {
+    limitPercent = Math.round((limitRemaining / limitTotal) * 100);
+  }
+  if (!limitText || limitText === '—') {
+    if (limitRemaining !== null && limitTotal !== null) {
+      limitText = `${limitRemaining.toLocaleString('id-ID')} / ${limitTotal.toLocaleString('id-ID')}`;
+    } else if (limitRemaining !== null) {
+      limitText = String(limitRemaining);
     }
   }
 
@@ -643,12 +793,15 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     limitRemaining,
     limitTotal,
     limitUsed,
+    limitPercent,
     limitText,
     resetInfo,
     expiresAt,
     totalRequests,
     todayRequests,
-    details: sanitizedDetails,
+    todayRequestsCount,
+    totalRequestsCount,
+    successRequestsCount,
   };
 
   return {
@@ -664,11 +817,15 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     limitRemaining,
     limitTotal,
     limitUsed,
+    limitPercent,
     limitText,
     resetInfo,
     expiresAt,
     totalRequests,
     todayRequests,
+    todayRequestsCount,
+    totalRequestsCount,
+    successRequestsCount,
     details: sanitizedDetails,
   };
 }
@@ -988,6 +1145,23 @@ export async function syncNexaAccountSession(
 
   const changes = diffNexaDashboardProfiles(state.profile, parsedProfile);
   const refreshedCookie = serializeCookieMap(cookieJar);
+  const nowTs = Date.now();
+
+  const prevLimitHistory = Array.isArray(state.limitHistory) ? state.limitHistory : [];
+  const nextLimitHistory =
+    parsedProfile.limitRemaining !== null
+      ? [...prevLimitHistory, { ts: nowTs, value: parsedProfile.limitRemaining }].slice(-24)
+      : prevLimitHistory;
+
+  const prevReqHistory = Array.isArray(state.requestHistory) ? state.requestHistory : [];
+  const reqSampleVal =
+    parsedProfile.todayRequestsCount !== null
+      ? parsedProfile.todayRequestsCount
+      : parsedProfile.totalRequestsCount;
+  const nextReqHistory =
+    reqSampleVal !== null
+      ? [...prevReqHistory, { ts: nowTs, value: reqSampleVal }].slice(-24)
+      : prevReqHistory;
 
   return {
     ...state,
@@ -1000,6 +1174,8 @@ export async function syncNexaAccountSession(
     lastChangedAt: changes.length > 0 ? nowIso : state.lastChangedAt,
     recentChanges:
       changes.length > 0 ? [...changes, ...state.recentChanges].slice(0, 10) : state.recentChanges,
+    limitHistory: nextLimitHistory,
+    requestHistory: nextReqHistory,
     profile: parsedProfile,
   };
 }
@@ -1033,6 +1209,8 @@ export function buildAdminNexaAccountView(
       lastSyncError: null,
       lastChangedAt: null,
       recentChanges: [],
+      limitHistory: [],
+      requestHistory: [],
       apiKeyConfigured: Boolean(effectiveKey),
       apiKeySource,
       apiKeyMasked: effectiveKey ? maskApiKey(effectiveKey) : '',
@@ -1057,6 +1235,8 @@ export function buildAdminNexaAccountView(
     lastSyncError: state.lastSyncError,
     lastChangedAt: state.lastChangedAt,
     recentChanges: state.recentChanges,
+    limitHistory: Array.isArray(state.limitHistory) ? state.limitHistory.slice(-24) : [],
+    requestHistory: Array.isArray(state.requestHistory) ? state.requestHistory.slice(-24) : [],
     apiKeyConfigured: Boolean(effectiveKey),
     apiKeySource,
     apiKeyMasked: effectiveKey ? maskApiKey(effectiveKey) : '',
@@ -1074,11 +1254,19 @@ export function buildAdminNexaAccountView(
           limitRemaining: profile.limitRemaining,
           limitTotal: profile.limitTotal,
           limitUsed: profile.limitUsed,
+          limitPercent:
+            profile.limitPercent ??
+            (profile.limitRemaining !== null && profile.limitTotal !== null && profile.limitTotal > 0
+              ? Math.round((profile.limitRemaining / profile.limitTotal) * 100)
+              : null),
           limitText: profile.limitText,
           resetInfo: profile.resetInfo,
           expiresAt: profile.expiresAt,
           totalRequests: profile.totalRequests,
           todayRequests: profile.todayRequests,
+          todayRequestsCount: profile.todayRequestsCount ?? null,
+          totalRequestsCount: profile.totalRequestsCount ?? null,
+          successRequestsCount: profile.successRequestsCount ?? null,
           details: profile.details,
         }
       : null,
