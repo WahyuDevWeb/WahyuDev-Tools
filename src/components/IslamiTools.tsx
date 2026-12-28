@@ -184,17 +184,19 @@ export function QuranView() {
           <div className="manga-panel-ink p-6 sm:p-7">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold">
-                  <span className="bg-[#D61F26] text-white px-2 py-0.5">SURAH {data.nomor}</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#ECEAE3] tabular-nums">
+                  <span className="text-[#FF6B6B]">Surah {data.nomor}</span>
                   {data.tempatTurun && (
-                    <span className="border border-white/30 px-2 py-0.5 text-[#ECEAE3]">
-                      {data.tempatTurun.toUpperCase()}
-                    </span>
+                    <>
+                      <span aria-hidden="true" className="text-white/40">·</span>
+                      <span>{data.tempatTurun}</span>
+                    </>
                   )}
                   {data.jumlahAyat && (
-                    <span className="border border-white/30 px-2 py-0.5 text-[#ECEAE3]">
-                      {data.jumlahAyat} AYAT
-                    </span>
+                    <>
+                      <span aria-hidden="true" className="text-white/40">·</span>
+                      <span>{data.jumlahAyat} ayat</span>
+                    </>
                   )}
                 </div>
                 <h4 className="font-display text-2xl sm:text-3xl text-[#FAF8F3]">
@@ -233,8 +235,8 @@ export function QuranView() {
                   className="manga-panel p-5 bg-[#FFFFFF] space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#ECEAE3] pb-2">
-                    <span className="manga-stamp px-2.5 py-0.5 text-[11px]">
-                      AYAT {no}
+                    <span className="font-mono text-xs font-semibold text-[#D61F26] tabular-nums">
+                      Ayat {no}
                     </span>
                     {hasAudio && (
                       <button
@@ -605,8 +607,8 @@ export function DoaView() {
                 <h4 className="font-display text-base sm:text-lg text-[#0A0A0A]">
                   {doa.title || doa.judul || `Doa #${idx + 1}`}
                 </h4>
-                <span className="manga-stamp px-2 py-0.5 text-[10px] shrink-0">
-                  #{idx + 1}
+                <span className="font-mono text-xs font-semibold text-[#52504A] tabular-nums shrink-0">
+                  {String(idx + 1).padStart(2, '0')}.
                 </span>
               </div>
               {(doa.arabic || doa.arab) && (
@@ -623,7 +625,7 @@ export function DoaView() {
                 </p>
               )}
               {(doa.fawaid || doa.faedah || doa.source || doa.sumber) && (
-                <div className="bg-[#FAF8F3] border-l-4 border-[#0F7B53] px-3 py-2 text-[11px] text-[#35332E] font-medium">
+                <div className="bg-[#FAF8F3] border border-[#0A0A0A]/20 px-3 py-2 text-[11px] text-[#35332E] font-medium">
                   {doa.fawaid || doa.faedah}
                   {(doa.source || doa.sumber) && (
                     <span className="block mt-1 font-mono text-[10px] text-[#52504A] font-bold">

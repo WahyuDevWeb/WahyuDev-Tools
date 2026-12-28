@@ -275,8 +275,8 @@ export function KomikuView() {
                     </div>
                   )}
                   {(item.type || item.tipe) && (
-                    <span className="absolute top-2 left-2 manga-stamp px-2 py-0.5 text-[10px]">
-                      {String(item.type || item.tipe).toUpperCase()}
+                    <span className="absolute top-2 left-2 bg-[#0A0A0A]/85 text-white px-2 py-0.5 font-mono text-[10px] font-semibold">
+                      {String(item.type || item.tipe)}
                     </span>
                   )}
                 </div>
@@ -313,15 +313,19 @@ export function KomikuView() {
               </div>
             </div>
             <div className="md:col-span-8 lg:col-span-9 space-y-3">
-              <div className="flex flex-wrap gap-2 font-mono text-[10px] font-bold">
-                {detail.type && <span className="manga-stamp px-2 py-0.5">{detail.type}</span>}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A]">
+                {detail.type && <span className="text-[#D61F26]">{detail.type}</span>}
                 {detail.status && (
-                  <span className="bg-[#0A0A0A] text-white px-2 py-0.5">{detail.status}</span>
+                  <>
+                    {detail.type && <span aria-hidden="true">·</span>}
+                    <span className="text-[#0A0A0A]">{detail.status}</span>
+                  </>
                 )}
                 {detail.author && (
-                  <span className="border-2 border-[#0A0A0A] px-2 py-0.5 bg-[#FAF8F3]">
-                    {detail.author}
-                  </span>
+                  <>
+                    {(detail.type || detail.status) && <span aria-hidden="true">·</span>}
+                    <span>{detail.author}</span>
+                  </>
                 )}
               </div>
               <h4 className="font-display text-2xl sm:text-3xl text-[#0A0A0A]">

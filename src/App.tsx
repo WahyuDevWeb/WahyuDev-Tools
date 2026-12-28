@@ -14,7 +14,6 @@ import {
   Play,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -1156,9 +1155,8 @@ export default function App() {
           {/* Compact Ink Status Bar with Online Counter */}
           <div className="bg-[#0A0A0A] text-[#FAF8F3] border-b border-white/15">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
-              <div className="inline-flex items-center gap-2 font-bold">
-                <span className="w-2 h-2 rounded-full bg-[#19C37D] shrink-0" aria-hidden="true" />
-                <Users className="w-3.5 h-3.5 text-[#19C37D] shrink-0" />
+              <div className="inline-flex items-center gap-1.5 font-bold">
+                <Users className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
                 <span className="tabular-nums">
                   {presence ? presence.onlineCount : 1} Online
                 </span>
@@ -1393,12 +1391,11 @@ export default function App() {
                   <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch min-w-0">
                     <div className="lg:col-span-7 manga-panel bg-[#FFFFFF] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
                       <div className="space-y-3.5 sm:space-y-4">
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] sm:text-[11px] font-bold">
-                          <span className="manga-stamp px-2.5 py-0.5 text-[10px] whitespace-nowrap shrink-0">
-                            SIAP PAKAI · TANPA BOT WA
-                          </span>
-                          <span className="text-[#0A0A0A] whitespace-nowrap">
-                            {TOOLS.length}+ TOOLS · {TOOL_CATEGORIES.length} KATEGORI
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] tabular-nums">
+                          <span className="text-[#D61F26]">Siap pakai tanpa bot WA</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#0A0A0A]">
+                            {TOOLS.length} tools · {TOOL_CATEGORIES.length} kategori
                           </span>
                         </div>
                         <h1 className="font-display text-[1.7rem] min-[380px]:text-3xl sm:text-5xl text-[#0A0A0A] leading-[1.08] tracking-tight">
@@ -1455,12 +1452,9 @@ export default function App() {
                         className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent" />
-                      <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <span className="manga-stamp px-2.5 py-0.5 text-[10px]">
-                          EDISI WEB
-                        </span>
-                        <span className="bg-[#0A0A0A]/90 text-white border border-white/40 px-2 py-0.5 font-mono text-[10px] font-bold">
-                          VOL. 01
+                      <div className="absolute top-4 left-4">
+                        <span className="bg-[#0A0A0A]/85 text-white px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+                          Edisi Web · 01
                         </span>
                       </div>
                       <div className="relative z-10 p-5 space-y-2">
@@ -1556,8 +1550,8 @@ export default function App() {
                             className="manga-card p-4 text-left space-y-2 cursor-pointer group"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] font-bold bg-[#0A0A0A] text-[#FAF8F3] px-1.5 py-0.5">
-                                {cat.chapterCode}
+                              <span className="font-mono text-xs font-bold text-[#52504A] tabular-nums">
+                                {cat.chapterCode}.
                               </span>
                               <ToolIcon name={cat.icon} className="w-4 h-4 text-[#D61F26]" />
                             </div>
@@ -1576,8 +1570,7 @@ export default function App() {
                   {/* Featured Tools Grid */}
                   <section className="space-y-4">
                     <div className="flex items-end justify-between gap-4 border-b-[3px] border-[#0A0A0A] pb-3">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-[#D61F26]" />
+                      <div>
                         <h2 className="font-display text-2xl text-[#0A0A0A]">
                           Tools Unggulan
                         </h2>
@@ -1717,16 +1710,16 @@ export default function App() {
                         return (
                           <section key={cat.id} className="space-y-4">
                             <div className="flex items-end justify-between gap-3 border-b-2 border-[#0A0A0A] pb-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="manga-stamp px-2 py-0.5 text-[10px]">
-                                  {cat.chapterCode}
+                              <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-sm font-bold text-[#D61F26] tabular-nums">
+                                  {cat.chapterCode}.
                                 </span>
                                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A]">
                                   {cat.label}
                                 </h2>
                               </div>
-                              <span className="font-mono text-[10px] font-bold text-[#52504A]">
-                                {group.length} TOOLS
+                              <span className="font-mono text-[11px] font-semibold text-[#52504A] tabular-nums whitespace-nowrap">
+                                {group.length} tools
                               </span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1996,15 +1989,16 @@ const ToolCard = memo(function ToolCard({
               <ToolIcon name={tool.icon} className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] font-bold">
-                <span className="bg-[#ECEAE3] text-[#0A0A0A] px-1.5 py-0.5 border border-[#0A0A0A]/25">
-                  {cat?.shortLabel.toUpperCase()}
-                </span>
+              <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[10px] font-semibold text-[#52504A]">
+                <span>{cat?.shortLabel}</span>
                 {tool.badge && (
-                  <span className="manga-stamp px-1.5 py-0.5">{tool.badge}</span>
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#D61F26]">{tool.badge}</span>
+                  </>
                 )}
               </div>
-              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] leading-snug mt-1 group-hover:text-[#D61F26] transition-colors">
+              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] leading-snug mt-0.5 group-hover:text-[#D61F26] transition-colors">
                 {tool.title}
               </h3>
             </div>

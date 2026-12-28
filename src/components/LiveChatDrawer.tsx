@@ -318,15 +318,10 @@ export function LiveChatDrawer({
                     {chatHeaderTitle}
                   </div>
                   <div
-                    className={`font-mono text-[10px] truncate flex items-center gap-1.5 ${
-                      adminOnline24h ? 'text-[#19C37D]' : 'text-[#FFD166]'
+                    className={`font-mono text-[10px] truncate ${
+                      adminOnline24h ? 'text-[#4ADE80]' : 'text-[#FFD166]'
                     }`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        adminOnline24h ? 'bg-[#19C37D] manga-pulse-dot' : 'bg-[#FFD166]'
-                      }`}
-                    />
                     <span className="truncate">
                       {isAdmin
                         ? activeEmail ||

@@ -1171,9 +1171,8 @@ export function AdminDashboardView({
       {/* Header */}
       <div className="border-b-[3px] border-[#0A0A0A] pb-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 manga-stamp px-2.5 py-0.5 text-[10px]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>PANEL PEMILIK · WAHYUDEV TOOLS</span>
+          <div className="font-mono text-xs font-semibold text-[#52504A]">
+            Panel Pemilik · WahyuDev Tools
           </div>
           <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
             Manajemen User, VIP &amp; Notif
@@ -1213,21 +1212,10 @@ export function AdminDashboardView({
                   ? 'Admin aktif di Live Chat semua user dan AI Auto-Reply otomatis nonaktif. Klik tombol ke OFF jika Admin sedang istirahat agar AI otomatis membalas chat user.'
                   : 'Admin sedang offline — AI Auto-Reply otomatis aktif membalas pertanyaan seputar WahyuDev Tools (dan mengarahkan ke Telegram @WahyuDevWeb). Klik ke ON saat Admin kembali online.'}
               </p>
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <span
-                  className={`px-2 py-0.5 border-2 border-[#0A0A0A] font-mono text-[10px] font-bold ${
-                    adminOnline ? 'bg-[#0F7B53] text-white' : 'bg-[#D61F26] text-white'
-                  }`}
-                >
-                  ADMIN: {adminOnline ? 'ON' : 'OFF'}
-                </span>
-                <span
-                  className={`px-2 py-0.5 border-2 border-[#0A0A0A] font-mono text-[10px] font-bold ${
-                    aiAutoReply ? 'bg-[#1D9BF0] text-white' : 'bg-[#ECEAE3] text-[#52504A]'
-                  }`}
-                >
-                  AI AUTO-REPLY: {aiAutoReply ? 'ON' : 'OFF'}
-                </span>
+              <div className="font-mono text-xs font-semibold text-[#52504A]">
+                Admin: <strong className={adminOnline ? 'text-[#0F7B53]' : 'text-[#D61F26]'}>{adminOnline ? 'Aktif' : 'Offline'}</strong>
+                <span aria-hidden="true" className="mx-2 text-[#52504A]/60">·</span>
+                AI Auto-Reply: <strong className={aiAutoReply ? 'text-[#0F7B53]' : 'text-[#52504A]'}>{aiAutoReply ? 'Aktif' : 'Nonaktif'}</strong>
               </div>
             </div>
 
@@ -1291,14 +1279,10 @@ export function AdminDashboardView({
           <div className="manga-panel bg-[#FFFFFF] p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] pb-4">
               <div className="space-y-1.5 min-w-0">
-                <div className="inline-flex flex-wrap items-center gap-2">
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px] inline-flex items-center gap-1">
-                    <Radar className="w-3 h-3" />
-                    <span>SCANNER REAL-TIME</span>
-                  </span>
-                  <span className="font-mono text-[10px] font-bold text-[#52504A] break-all">
-                    https://api.nexadev.my.id
-                  </span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A]">
+                  <span className="font-semibold text-[#D61F26]">Pemantau Pembaruan</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="break-all">https://api.nexadev.my.id</span>
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A]">
                   Cek Update &amp; Penambahan Tools NexaDev
@@ -1411,22 +1395,21 @@ export function AdminDashboardView({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {/* Counters */}
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono">
-                      <div className="border-2 border-[#0A0A0A] bg-[#E9F7F1] p-2.5">
-                        <div className="text-[10px] font-bold text-[#0F7B53]">BARU</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono tabular-nums">
+                      <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#0F7B53]">Baru</div>
                         <div className="text-xl font-bold text-[#0A0A0A]">
                           +{nexaScan.summary.added}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] bg-[#FFF9E6] p-2.5">
-                        <div className="text-[10px] font-bold text-[#B45309]">FIX / UBAH</div>
+                      <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#B45309]">Fix / Ubah</div>
                         <div className="text-xl font-bold text-[#0A0A0A]">
                           ~{nexaScan.summary.modified}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] bg-[#FEE2E2] p-2.5">
-                        <div className="text-[10px] font-bold text-[#D61F26]">DIHAPUS</div>
+                      <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#D61F26]">Dihapus</div>
                         <div className="text-xl font-bold text-[#0A0A0A]">
                           -{nexaScan.summary.removed}
                         </div>
@@ -1584,14 +1567,10 @@ export function AdminDashboardView({
           <div className="manga-panel bg-[#FFFFFF] p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] pb-4">
               <div className="space-y-1.5 min-w-0">
-                <div className="inline-flex flex-wrap items-center gap-2">
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px] inline-flex items-center gap-1">
-                    <KeyRound className="w-3 h-3" />
-                    <span>AUTO-LOGIN · REAL-TIME DASHBOARD</span>
-                  </span>
-                  <span className="font-mono text-[10px] font-bold text-[#52504A] break-all">
-                    login.php → dashboard.php
-                  </span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A]">
+                  <span className="font-semibold text-[#D61F26]">Auto-Login &amp; Monitor</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="break-all">login.php → dashboard.php</span>
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A]">
                   Auto-Login API Key &amp; Limit Real-Time NexaDev
@@ -1869,91 +1848,90 @@ export function AdminDashboardView({
               return (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   {/* LIMIT TERSISA */}
-                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#4F46E5] bg-[#F5F5FF] px-3 py-2.5 space-y-1.5">
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#4F46E5]">
-                        <Gauge className="w-3.5 h-3.5" />
-                        LIMIT TERSISA
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A]">
+                        <Gauge className="w-3.5 h-3.5 text-[#52504A]" />
+                        Limit Tersisa
                       </span>
                       {computedPct !== null && (
-                        <span className="font-mono text-[10px] font-bold text-[#35332E] tabular-nums">
+                        <span className="font-mono text-[11px] font-semibold text-[#52504A] tabular-nums">
                           {computedPct.toLocaleString('id-ID')}%
                         </span>
                       )}
                     </div>
                     <div className="flex items-baseline gap-1 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A]">
                         {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
                       </span>
                       {limitTot !== null && (
-                        <span className="text-xs font-bold text-[#4F46E5]">
-                          /{limitTot.toLocaleString('id-ID')}
+                        <span className="text-xs font-semibold text-[#52504A]">
+                          / {limitTot.toLocaleString('id-ID')}
                         </span>
                       )}
                     </div>
-                    <div className="w-full h-1.5 bg-white border border-[#0A0A0A] overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#ECEAE3] border border-[#0A0A0A] overflow-hidden">
                       <div
-                        className="h-full bg-[#4F46E5] transition-all duration-300"
+                        className="h-full bg-[#0A0A0A] transition-all duration-300"
                         style={{ width: `${limitBarWidth}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* REQUESTS (REALTIME · 5S) */}
-                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#0F7B53] bg-[#E9F7F1] px-3 py-2.5 space-y-1.5">
+                  {/* REQUESTS */}
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#0F7B53]">
-                        <Activity className="w-3.5 h-3.5" />
-                        REQUESTS
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A]">
+                        <Activity className="w-3.5 h-3.5 text-[#0F7B53]" />
+                        Requests
                       </span>
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border border-[#0F7B53] font-mono text-[9px] font-bold text-[#0F7B53]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                        LIVE · 5S
+                      <span className="font-mono text-[10px] font-semibold text-[#0F7B53]">
+                        Live · 5d
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A]">
                         {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
                       </span>
-                      <span className="text-[10px] text-[#35332E]">
+                      <span className="text-[11px] text-[#52504A]">
                         hari ini
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[#0A0A0A]/15 font-mono text-[10px] tabular-nums">
-                      <span className="text-[#35332E]">
-                        TODAY <strong className="text-[#0F7B53]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#0A0A0A]/15 font-mono text-[10px] tabular-nums text-[#52504A]">
+                      <span>
+                        Hari ini <strong className="text-[#0F7B53]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
-                      <span className="text-[#35332E]">
-                        TOTAL <strong className="text-[#4F46E5]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
+                      <span>
+                        Total <strong className="text-[#0A0A0A]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
-                      <span className="text-[#35332E]">
-                        OK <strong className="text-[#0F7B53]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
+                      <span>
+                        Sukses <strong className="text-[#0F7B53]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
                     </div>
                   </div>
 
                   {/* RESET TIMER */}
-                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#D97706] bg-[#FFFBEB] px-3 py-2.5 space-y-1.5">
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#92400E]">
-                        <Timer className="w-3.5 h-3.5" />
-                        RESET TIMER
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A]">
+                        <Timer className="w-3.5 h-3.5 text-[#B45309]" />
+                        Reset Timer
                       </span>
-                      <span className="font-mono text-[10px] font-bold text-[#92400E] tabular-nums">
+                      <span className="font-mono text-[11px] font-semibold text-[#B45309] tabular-nums">
                         {elapsedPct}%
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A]">
                         {countdown}
                       </span>
-                      <span className="text-[10px] text-[#52504A] truncate">
+                      <span className="text-[11px] text-[#52504A] truncate">
                         00:00 WIB
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-white border border-[#0A0A0A] overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#ECEAE3] border border-[#0A0A0A] overflow-hidden">
                       <div
-                        className="h-full bg-[#F59E0B] transition-all duration-700"
+                        className="h-full bg-[#B45309] transition-all duration-300"
                         style={{ width: `${elapsedPct}%` }}
                       />
                     </div>
@@ -2000,22 +1978,16 @@ export function AdminDashboardView({
                   {filteredUsers.map((u) => (
                     <tr key={u.email} className="hover:bg-[#FAF8F3]">
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#0A0A0A] bg-[#19C37D]"
-                            title="Akun aktif"
-                          />
-                          <div>
-                            <div className="font-bold text-[#0A0A0A] flex items-center gap-1.5">
-                              <span>{u.name}</span>
-                              {u.isAdmin && (
-                                <span className="px-1.5 py-0.5 bg-[#D61F26] text-white font-mono text-[9px]">
-                                  OWNER
-                                </span>
-                              )}
-                            </div>
-                            <div className="font-mono text-[11px] text-[#52504A]">{u.email}</div>
+                        <div>
+                          <div className="font-bold text-[#0A0A0A] flex items-center gap-1.5">
+                            <span>{u.name}</span>
+                            {u.isAdmin && (
+                              <span className="font-mono text-[10px] font-semibold text-[#D61F26]">
+                                · Owner
+                              </span>
+                            )}
                           </div>
+                          <div className="font-mono text-[11px] text-[#52504A]">{u.email}</div>
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] font-bold">
@@ -2329,14 +2301,14 @@ export function AdminDashboardView({
                       className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF8F3]"
                     >
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <span className="font-display text-sm text-[#0A0A0A]">{n.title}</span>
                           <span
-                            className={`px-1.5 py-0.5 border border-[#0A0A0A] font-mono text-[9px] font-bold uppercase ${
-                              isBroadcast ? 'bg-[#D61F26] text-white' : 'bg-[#ECEAE3] text-[#0A0A0A]'
+                            className={`font-mono text-[11px] font-semibold ${
+                              isBroadcast ? 'text-[#D61F26]' : 'text-[#52504A]'
                             }`}
                           >
-                            {isBroadcast ? 'BROADCAST SEMUA USER' : n.recipient}
+                            · {isBroadcast ? 'Broadcast semua user' : n.recipient}
                           </span>
                         </div>
                         <p className="text-xs text-[#35332E] leading-relaxed">{n.body}</p>

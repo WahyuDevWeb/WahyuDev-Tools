@@ -163,8 +163,8 @@ export function NotificationBell({
                   <Bell className="w-4 h-4 text-[#FF6B6B] shrink-0" />
                   <span className="font-display text-sm truncate">Notifikasi</span>
                   {unreadCount > 0 && (
-                    <span className="manga-stamp px-1.5 py-0.5 text-[10px] shrink-0">
-                      {unreadCount} baru
+                    <span className="font-mono text-[11px] font-semibold text-[#FF6B6B] tabular-nums shrink-0">
+                      · {unreadCount} baru
                     </span>
                   )}
                 </div>

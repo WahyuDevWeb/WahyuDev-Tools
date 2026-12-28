@@ -270,26 +270,30 @@ export function ToolRunnerView({
           </button>
 
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A]">
               {category && (
-                <span className="bg-[#0A0A0A] text-[#FAF8F3] px-2 py-0.5">
-                  {category.chapterCode} · {category.shortLabel.toUpperCase()}
+                <span className="text-[#0A0A0A]">
+                  {category.chapterCode}. {category.shortLabel}
                 </span>
               )}
               {tool.badge && (
-                <span className="manga-stamp px-2 py-0.5">{tool.badge}</span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="text-[#D61F26]">{tool.badge}</span>
+                </>
               )}
               {tool.requiresKey && (
-                <span
-                  className={`px-2 py-0.5 border border-[#0A0A0A] inline-flex items-center gap-1 ${
-                    apiKeyConfigured
-                      ? 'bg-[#ECFDF5] text-[#0F7B53]'
-                      : 'bg-[#FFFBEB] text-[#92400E]'
-                  }`}
-                >
-                  <KeyRound className="w-3 h-3" />
-                  <span>{apiKeyConfigured ? 'Key Aktif' : 'Perlu Server Key'}</span>
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className={`inline-flex items-center gap-1 ${
+                      apiKeyConfigured ? 'text-[#0F7B53]' : 'text-[#B45309]'
+                    }`}
+                  >
+                    <KeyRound className="w-3 h-3" />
+                    <span>{apiKeyConfigured ? 'Key aktif' : 'Perlu server key'}</span>
+                  </span>
+                </>
               )}
             </div>
             <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] leading-tight">

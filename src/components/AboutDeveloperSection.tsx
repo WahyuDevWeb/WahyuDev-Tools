@@ -103,12 +103,9 @@ export function AboutDeveloperSection({
             <div className="w-full h-full screentone-dark" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
-          <div className="absolute top-4 left-4 flex items-center gap-2 pointer-events-none">
-            <span className="manga-stamp px-3 py-1 text-[11px] shadow-[3px_3px_0px_#0A0A0A]">
-              AUTHOR PROFILE
-            </span>
-            <span className="bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#FAF8F3] px-2.5 py-1 font-mono text-[10px] font-bold">
-              WAHYUDEV TOOLS
+          <div className="absolute top-4 left-4 pointer-events-none">
+            <span className="bg-[#0A0A0A]/85 text-[#FAF8F3] px-2.5 py-1 font-mono text-[11px] font-semibold">
+              Profil Pembuat · WahyuDev Tools
             </span>
           </div>
         </div>
@@ -252,8 +249,8 @@ export function AboutDeveloperSection({
               key={cap.index}
               className="p-5 sm:p-6 flex items-start gap-4 hover:bg-[#FAF8F3] transition-colors"
             >
-              <span className="manga-stamp px-2.5 py-1 text-xs shrink-0 shadow-[2px_2px_0px_#0A0A0A]">
-                {cap.index}
+              <span className="font-mono text-sm font-bold text-[#D61F26] tabular-nums shrink-0 pt-0.5">
+                {cap.index}.
               </span>
               <div className="space-y-1 min-w-0">
                 <h3 className="font-display text-base sm:text-lg text-[#0A0A0A]">

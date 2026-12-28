@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TOOLS } from '../data/toolsCatalog';
 
 interface BrandSplashProps {
   ready: boolean;
@@ -151,7 +152,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     : pct < 32
       ? 'Menyiapkan ruang kerja'
       : pct < 68
-        ? 'Memuat 73 tools web'
+        ? `Memuat ${TOOLS.length} tools web`
         : 'Menyiapkan layanan WahyuDev Tools';
 
   return (

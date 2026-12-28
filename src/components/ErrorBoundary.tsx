@@ -24,7 +24,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="min-h-screen bg-[#FAF8F3] text-[#0A0A0A] flex items-center justify-center p-6">
           <div className="manga-panel bg-[#FFFFFF] max-w-md w-full p-8 text-center space-y-4">
-            <span className="manga-stamp px-2.5 py-0.5 text-[10px]">SYSTEM NOTICE</span>
+            <p className="font-mono text-xs font-semibold text-[#D61F26]">Pemberitahuan</p>
             <h1 className="font-display text-2xl text-[#0A0A0A]">Terjadi Kendala Tampilan</h1>
             <p className="text-sm text-[#52504A] font-medium break-words">{this.state.message}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">

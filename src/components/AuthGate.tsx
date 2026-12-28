@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ASSETS, DEVELOPER } from '../data/developer';
+import { TOOLS } from '../data/toolsCatalog';
 import {
   formatGoogleAuthError,
   signInWithGoogle,
@@ -885,8 +886,8 @@ export function AuthGate({
           <div className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#FAF8F3] shadow-[5px_5px_0px_#D61F26] px-4 py-1.5 font-display text-lg tracking-wider">
             WAHYUDEV TOOLS
           </div>
-          <div className="manga-stamp px-3 py-1 text-xs shadow-[4px_4px_0px_#0A0A0A] -rotate-2">
-            73 TOOLS WEB
+          <div className="bg-[#0A0A0A]/85 text-[#FAF8F3] px-3 py-1 font-mono text-xs font-semibold tabular-nums">
+            {TOOLS.length} Tools Web
           </div>
         </div>
 
@@ -949,8 +950,8 @@ export function AuthGate({
               onError={() => setArtFailed(true)}
               className="w-full h-full object-cover object-[50%_22%]"
             />
-            <div className="absolute top-3 left-3 manga-stamp px-2.5 py-0.5 text-[10px] shadow-[3px_3px_0px_#0A0A0A] -rotate-2">
-              GRATIS · TANPA BOT WA
+            <div className="absolute top-3 left-3 bg-[#0A0A0A]/85 text-white px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+              Gratis · Tanpa bot WA
             </div>
             <div className="absolute bottom-3 left-3 right-3 bg-[#FAF8F3] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] leading-snug text-center">
               Generator · Downloader · Stalker · AI · Komiku
@@ -979,8 +980,8 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Batalkan</span>
                   </button>
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px]">
-                    VERIFIKASI GOOGLE
+                  <span className="font-mono text-xs font-semibold text-[#D61F26]">
+                    Verifikasi Google
                   </span>
                 </div>
 
@@ -1075,11 +1076,10 @@ export function AuthGate({
                 className="manga-panel bg-[#FFFFFF] p-6 sm:p-7 space-y-6 max-w-md w-full mx-auto relative shadow-[8px_8px_0px_#0A0A0A]"
               >
                 <div className="space-y-2.5">
-                  <div className="inline-flex items-center gap-2">
-                    <span className="manga-stamp px-2 py-0.5 text-[10px]">WAHYUDEV TOOLS</span>
-                    <span className="font-mono text-[11px] font-bold text-[#52504A]">
-                      TANPA BOT WA
-                    </span>
+                  <div className="font-mono text-xs font-semibold text-[#52504A]">
+                    <span className="text-[#D61F26]">WahyuDev Tools</span>
+                    <span aria-hidden="true" className="mx-1.5">·</span>
+                    <span>Tanpa bot WA</span>
                   </div>
                   <h1 className="font-display text-2xl sm:text-[1.85rem] text-[#0A0A0A] leading-[1.12] tracking-tight">
                     Koleksi Tools Web Siap Pakai
@@ -1158,7 +1158,7 @@ export function AuthGate({
                     className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A] min-w-0"
                   >
                     <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0A0A0A]">
-                      73
+                      {TOOLS.length}
                     </div>
                     <div className="font-mono text-[10px] font-bold text-[#52504A] leading-tight">
                       TOOLS AKTIF
@@ -1210,7 +1210,7 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Kembali</span>
                   </button>
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px]">MASUK</span>
+                  <span className="font-mono text-xs font-semibold text-[#52504A]">Masuk</span>
                 </div>
 
                 <div className="space-y-1 border-b-2 border-[#0A0A0A] pb-3">
@@ -1353,9 +1353,9 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Kembali</span>
                   </button>
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px] inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3" />
-                    <span>KHUSUS OWNER</span>
+                  <span className="font-mono text-xs font-semibold text-[#D61F26] inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Khusus owner</span>
                   </span>
                 </div>
 
@@ -1481,7 +1481,7 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Login</span>
                   </button>
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px]">OWNER SETUP</span>
+                  <span className="font-mono text-xs font-semibold text-[#D61F26]">Owner setup</span>
                 </div>
 
                 <div className="space-y-1 border-b-2 border-[#0A0A0A] pb-3">
@@ -1574,8 +1574,8 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Kembali</span>
                   </button>
-                  <span className="manga-stamp px-2.5 py-0.5 text-[10px]">
-                    {screen === 'register' ? 'DAFTAR' : 'RESET'}
+                  <span className="font-mono text-xs font-semibold text-[#52504A]">
+                    {screen === 'register' ? 'Daftar' : 'Reset'}
                   </span>
                 </div>
 

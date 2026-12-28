@@ -15,7 +15,6 @@ import {
   QrCode,
   Send,
   ShieldAlert,
-  Sparkles,
   Trash2,
   Wrench,
   X,
@@ -23,6 +22,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { PAYMENT_METHODS, TOPUP_PACKAGES, type TopUpPackage, type VipPackageId } from '../data/topupPackages';
+import { TOOLS } from '../data/toolsCatalog';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import { DEVELOPER } from '../data/developer';
 import { compressImageFileToDataUrl } from '../utils/imageUpload';
@@ -498,17 +498,16 @@ export function TopUpView({
       >
         <div className="p-5 sm:p-8 screentone-light bg-[#FAF8F3] grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
           <div className="lg:col-span-7 space-y-2.5">
-            <div className="inline-flex items-center gap-2">
-              <span className="manga-stamp px-2.5 py-0.5 text-[10px]">UPGRADE VIP</span>
-              <span className="font-mono text-[11px] font-bold text-[#0A0A0A]">
-                AKSES FITUR PREMIUM
-              </span>
+            <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs font-semibold text-[#52504A]">
+              <span className="text-[#D61F26]">Upgrade VIP</span>
+              <span aria-hidden="true">·</span>
+              <span>Akses Fitur Premium</span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] leading-[1.08]">
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium max-w-2xl">
-              Nikmati akses prioritas ke seluruh koleksi <strong>73 tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
+              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
             </p>
           </div>
 
@@ -543,8 +542,8 @@ export function TopUpView({
               <div className="font-mono text-lg sm:text-xl font-bold text-[#0A0A0A]">
                 {hasAnyVip ? 'VIP PENUH' : 'GRATIS'}
               </div>
-              <div className="font-mono text-[10px] text-[#0F7B53] font-bold leading-snug">
-                73 tools web · Auto-hapus VIP saat masa habis
+              <div className="font-mono text-[10px] text-[#0F7B53] font-bold leading-snug tabular-nums">
+                {TOOLS.length} tools web · Auto-hapus VIP saat masa habis
               </div>
             </motion.div>
           </div>
@@ -643,9 +642,9 @@ export function TopUpView({
                   <ul className="space-y-1.5 text-xs pt-1">
                     {pkg.perks.map((perk) => (
                       <li key={perk} className="flex items-start gap-2 leading-snug">
-                        <Sparkles
+                        <Check
                           className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                            active ? 'text-[#19C37D]' : 'text-[#D61F26]'
+                            active ? 'text-[#4ADE80]' : 'text-[#0F7B53]'
                           }`}
                         />
                         <span className={active ? 'text-[#DCDAD2]' : 'text-[#35332E]'}>{perk}</span>
@@ -902,9 +901,9 @@ export function TopUpView({
                           <Wrench className="w-7 h-7" />
                         </div>
                         <div className="space-y-1.5">
-                          <div className="inline-block manga-stamp px-2.5 py-0.5 text-[10px]">
-                            AKSES MAINTENANCE
-                          </div>
+                          <p className="font-mono text-xs font-semibold text-[#D61F26]">
+                            Sedang Pemeliharaan
+                          </p>
                           <h3 className="font-display text-xl text-[#0A0A0A]">
                             QRIS Otomatis 24 Jam Sedang Perbaikan
                           </h3>
