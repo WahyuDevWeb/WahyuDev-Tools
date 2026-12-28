@@ -608,6 +608,12 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
   let resetTargetMs: number | null = null;
   let resetElapsedPercent: number | null = null;
 
+  // Compute exact daily anchor matching NexaDev dashboard.php (10:00:00.000 UTC / 17:00:00.000 WIB)
+  const nexasAnchor = new Date(fetchedMs);
+  nexasAnchor.setUTCHours(10, 0, 0, 0);
+  if (nexasAnchor.getTime() <= fetchedMs) nexasAnchor.setUTCDate(nexasAnchor.getUTCDate() + 1);
+  const nexasAnchorMs = nexasAnchor.getTime();
+
   const flatForReset = joinedPlain.replace(/\s+/g, ' ');
   const resetClockMatch = flatForReset.match(
     /reset\s*timer[^0-9]{0,28}(\d{1,2})\s*:\s*(\d{2})\s*:\s*(\d{2})/i
@@ -619,20 +625,24 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     const secs = hh * 3600 + mm * 60 + ss;
     // Ignore unhydrated 00:00:00 placeholder
     if (secs > 0 && secs <= 86_400) {
-      resetTimerSeconds = secs;
-      resetTargetMs = fetchedMs + secs * 1000;
+      const candidateTargetMs = fetchedMs + secs * 1000;
+      const deltaFromAnchor = Math.abs(candidateTargetMs - nexasAnchorMs);
+      // Snap to exact anchor when within +/-30s to eliminate HTTP round-trip latency drift;
+      // if Nexa ever shifts their schedule by >30s, snap to the nearest whole minute.
+      resetTargetMs =
+        deltaFromAnchor <= 30_000
+          ? nexasAnchorMs
+          : Math.round(candidateTargetMs / 60_000) * 60_000;
+      resetTimerSeconds = Math.max(0, Math.round((resetTargetMs - fetchedMs) / 1000));
     }
   }
 
-  const resetPctMatch = flatForReset.match(/(\d{1,3})\s*%\s*hari\s*ini\s*berlalu/i);
-  if (resetPctMatch) {
-    const pct = Number(resetPctMatch[1]);
-    if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
-      resetElapsedPercent = pct;
-    }
-  }
+  // Always derive elapsed % from true WIB day progress (UTC+7), never raw UTC HTML (which gives 40% at 16:36 WIB instead of 69%)
+  const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+  const wibElapsedMs = (((fetchedMs + WIB_OFFSET_MS) % MS_IN_DAY) + MS_IN_DAY) % MS_IN_DAY;
+  resetElapsedPercent = Math.min(100, Math.max(0, Math.round((wibElapsedMs / MS_IN_DAY) * 100)));
 
-  // Fallback to inline JS reset timestamp or UTC/WIB schedule if HTML timer was dynamically hydrated
+  // Fallback to inline JS reset timestamp or UTC schedule if HTML timer was dynamically hydrated
   if (resetTargetMs === null) {
     const tsMatch = scriptsOnly.match(
       /["']?(?:reset_at|resetAt|reset_time|resetTime|next_reset|nextReset|resetTimestamp)["']?\s*[:=]\s*["']?([^"',;\n}]+)/i
@@ -667,13 +677,10 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
 
   // Last-resort fallback calibrated to NexaDev dashboard.php's live countdown anchor (10:00 UTC / 17:00 WIB)
   if (resetTargetMs === null) {
-    const d = new Date(fetchedMs);
-    d.setUTCHours(10, 0, 0, 0);
-    if (d.getTime() <= fetchedMs) d.setUTCDate(d.getUTCDate() + 1);
-    resetTargetMs = d.getTime();
+    resetTargetMs = nexasAnchorMs;
   }
   if (resetTimerSeconds === null && resetTargetMs !== null) {
-    resetTimerSeconds = Math.max(0, Math.floor((resetTargetMs - fetchedMs) / 1000));
+    resetTimerSeconds = Math.max(0, Math.round((resetTargetMs - fetchedMs) / 1000));
   }
 
   const expiresAt = findDetail(/expir|kadaluarsa|masa\s*aktif|berlaku/i);

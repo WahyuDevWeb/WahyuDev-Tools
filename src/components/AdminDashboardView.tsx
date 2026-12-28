@@ -212,7 +212,7 @@ interface NexaAccountStatusView {
 function getWibResetClock(
   nowMs: number,
   resetTargetMs?: number | null,
-  resetElapsedPercent?: number | null
+  _resetElapsedPercent?: number | null
 ): {
   countdown: string;
   elapsedPct: number;
@@ -220,35 +220,38 @@ function getWibResetClock(
   const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
   const MS_IN_DAY = 86_400_000;
 
-  // Progress bar reflects WIB day progress (matching Nexa API "69% hari ini berlalu" at 16:27 WIB)
+  // Always compute progress % from true WIB clock (UTC+7):
+  // e.g. 15:46 WIB -> 66%, 16:27 WIB -> 69%, 16:36 WIB -> 69% (never raw UTC 40%).
   const wibMs = nowMs + WIB_OFFSET_MS;
   const elapsedMs = ((wibMs % MS_IN_DAY) + MS_IN_DAY) % MS_IN_DAY;
-  const computedElapsedPct = Math.min(100, Math.max(0, Math.round((elapsedMs / MS_IN_DAY) * 100)));
-  const elapsedPct =
-    typeof resetElapsedPercent === 'number' && Number.isFinite(resetElapsedPercent)
-      ? Math.min(100, Math.max(0, Math.round(resetElapsedPercent)))
-      : computedElapsedPct;
+  const elapsedPct = Math.min(100, Math.max(0, Math.round((elapsedMs / MS_IN_DAY) * 100)));
 
-  // Countdown tracks the exact target extracted from api.nexadev.my.id/home/dashboard.php
-  // Fallback matches NexaDev dashboard.php's live reset anchor (10:00 UTC / 17:00 WIB)
-  let remainingMs: number;
+  // Exact NexaDev anchor (10:00:00.000 UTC / 17:00:00.000 WIB)
+  const anchorDate = new Date(nowMs);
+  anchorDate.setUTCHours(10, 0, 0, 0);
+  if (anchorDate.getTime() <= nowMs) {
+    anchorDate.setUTCDate(anchorDate.getUTCDate() + 1);
+  }
+  const anchorMs = anchorDate.getTime();
+
+  let targetMs = anchorMs;
   if (typeof resetTargetMs === 'number' && Number.isFinite(resetTargetMs) && resetTargetMs > 0) {
     let diff = resetTargetMs - nowMs;
     while (diff < 0) diff += MS_IN_DAY;
-    remainingMs = diff % MS_IN_DAY;
-  } else {
-    const targetDate = new Date(nowMs);
-    targetDate.setUTCHours(10, 0, 0, 0);
-    if (targetDate.getTime() <= nowMs) {
-      targetDate.setUTCDate(targetDate.getUTCDate() + 1);
-    }
-    remainingMs = Math.max(0, targetDate.getTime() - nowMs);
+    const candidateMs = nowMs + (diff % MS_IN_DAY);
+    // Snap to exact anchor when within +/-30s so latency/stale DB records never drift 1-3s ahead.
+    const wrappedDelta =
+      ((((candidateMs - anchorMs + MS_IN_DAY / 2) % MS_IN_DAY) + MS_IN_DAY) % MS_IN_DAY) -
+      MS_IN_DAY / 2;
+    targetMs = Math.abs(wrappedDelta) <= 30_000 ? anchorMs : Math.round(candidateMs / 60_000) * 60_000;
   }
 
-  const totalSec = Math.floor(remainingMs / 1000);
-  const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-  const ss = String(totalSec % 60).padStart(2, '0');
+  const remainingMs = Math.max(0, targetMs - nowMs);
+  const totalSec = Math.ceil(remainingMs / 1000);
+  const clampedSec = totalSec >= 86_400 ? 0 : totalSec;
+  const hh = String(Math.floor(clampedSec / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((clampedSec % 3600) / 60)).padStart(2, '0');
+  const ss = String(clampedSec % 60).padStart(2, '0');
 
   return { countdown: `${hh}:${mm}:${ss}`, elapsedPct };
 }
@@ -840,14 +843,23 @@ export function AdminDashboardView({
         void loadNexaAccountStatus(true, true);
       }
     }, 5_000);
-    const wibTimer = window.setInterval(() => {
-      setWibNowMs(Date.now());
-    }, 1_000);
+    // Wall-clock aligned ticker so seconds count down smoothly (05 -> 04 -> 03...) without skipping
+    let wibTimer = 0;
+    let clockActive = true;
+    const scheduleNextTick = () => {
+      if (!clockActive) return;
+      const now = Date.now();
+      setWibNowMs(now);
+      const delay = Math.max(50, 1000 - (now % 1000) + 10);
+      wibTimer = window.setTimeout(scheduleNextTick, delay);
+    };
+    scheduleNextTick();
     return () => {
+      clockActive = false;
       window.clearInterval(timer);
       window.clearInterval(nexaTimer);
       window.clearInterval(nexaAccountTimer);
-      window.clearInterval(wibTimer);
+      window.clearTimeout(wibTimer);
     };
   }, [loadOverview, loadVipOrders, handleCheckNexaUpdates, loadNexaAccountStatus]);
 
