@@ -107,17 +107,17 @@ export function QuranView() {
     <div className="space-y-6">
       <audio ref={audioRef} onEnded={() => setPlayingAyat(null)} className="hidden" />
 
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#1A1A18] space-y-4">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F3EFE6]">
+              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F5F5F5]">
                 Al-Quran Audio (1–114)
               </h3>
-              <p className="text-xs text-[#52504A] dark:text-[#A6A196] font-medium">
+              <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium">
                 Teks Arab, latin, terjemahan Indonesia, dan murottal lengkap.
               </p>
             </div>
@@ -156,10 +156,10 @@ export function QuranView() {
               key={s.nomor}
               type="button"
               onClick={() => void loadSurah(s.nomor)}
-              className={`manga-tap px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer ${
+              className={`manga-tap px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#F0F0F0] cursor-pointer ${
                 surahNum === s.nomor
-                  ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35]'
-                  : 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27]'
+                  ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#1C1C1C]'
+                  : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#ECEAE3] dark:hover:bg-[#121212]'
               }`}
             >
               {s.nomor}. {s.nama}
@@ -169,7 +169,7 @@ export function QuranView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35]">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C]">
           {error}
         </div>
       )}
@@ -177,7 +177,7 @@ export function QuranView() {
       {loading && !data ? (
         <div className="manga-panel p-12 text-center screentone-light">
           <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#FF6B6B]" />
-          <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#A6A196]">Memuat surah...</p>
+          <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#A3A3A3]">Memuat surah...</p>
         </div>
       ) : data ? (
         <div className="space-y-5">
@@ -232,7 +232,7 @@ export function QuranView() {
               return (
                 <div
                   key={no}
-                  className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#1A1A18] space-y-3"
+                  className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#050505] space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#ECEAE3] pb-2">
                     <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#FF6B6B] tabular-nums">
@@ -242,10 +242,10 @@ export function QuranView() {
                       <button
                         type="button"
                         onClick={() => toggleAyatAudio(ayat)}
-                        className={`manga-tap inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] text-[11px] font-bold cursor-pointer ${
+                        className={`manga-tap inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] text-[11px] font-bold cursor-pointer ${
                           isPlaying
                             ? 'bg-[#D61F26] text-white'
-                            : 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27]'
+                            : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#ECEAE3] dark:hover:bg-[#121212]'
                         }`}
                       >
                         {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -254,17 +254,17 @@ export function QuranView() {
                     )}
                   </div>
                   {ayat.teksArab && (
-                    <p className="font-arabic text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#F3EFE6] text-right leading-[2.2]">
+                    <p className="font-arabic text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#F5F5F5] text-right leading-[2.2]">
                       {ayat.teksArab}
                     </p>
                   )}
                   {ayat.teksLatin && (
-                    <p className="text-xs sm:text-sm italic text-[#52504A] dark:text-[#A6A196] font-medium">
+                    <p className="text-xs sm:text-sm italic text-[#52504A] dark:text-[#A3A3A3] font-medium">
                       {ayat.teksLatin}
                     </p>
                   )}
                   {ayat.teksIndonesia && (
-                    <p className="text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F3EFE6] leading-relaxed font-semibold">
+                    <p className="text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F5F5F5] leading-relaxed font-semibold">
                       {ayat.teksIndonesia}
                     </p>
                   )}
@@ -404,16 +404,16 @@ export function SholatView() {
 
   return (
     <div className="space-y-5">
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#1A1A18] space-y-4">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] flex items-center justify-center shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F3EFE6]">
+            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F5F5F5]">
               Jadwal Sholat Bulanan
             </h3>
-            <p className="text-xs text-[#52504A] dark:text-[#A6A196] font-medium flex items-center gap-1">
+            <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium flex items-center gap-1">
               <MapPin className="w-3 h-3" />
               <span>{kabkota}, {provinsi} · {bulan}/{tahun}</span>
             </p>
@@ -454,13 +454,13 @@ export function SholatView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold">
           {error}
         </div>
       )}
 
       {jadwal.length > 0 && (
-        <div className="manga-panel overflow-x-auto bg-[#FFFFFF] dark:bg-[#1A1A18]">
+        <div className="manga-panel overflow-x-auto bg-[#FFFFFF] dark:bg-[#050505]">
           <table className="w-full text-xs text-left border-collapse min-w-[640px]">
             <thead>
               <tr className="bg-[#0A0A0A] text-[#FAF8F3] font-mono text-[11px]">
@@ -473,7 +473,7 @@ export function SholatView() {
                 <th className="px-3 py-2.5">ISYA</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#EBE6DA]/15 font-mono tabular-nums">
+            <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 font-mono tabular-nums">
               {jadwal.map((row, idx) => {
                 const day = Number(row.tanggal) || idx + 1;
                 const isToday = day === todayNum;
@@ -484,18 +484,18 @@ export function SholatView() {
                       isToday
                         ? 'bg-[#D61F26] text-white font-bold'
                         : idx % 2 === 0
-                        ? 'bg-[#FFFFFF] dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6]'
-                        : 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6]'
+                        ? 'bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5]'
+                        : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5]'
                     }
                   >
-                    <td className="px-3 py-2 font-bold border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15 whitespace-nowrap">
+                    <td className="px-3 py-2 font-bold border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15 whitespace-nowrap">
                       {row.tanggal_lengkap || `${day}/${bulan}`} {isToday ? '★' : ''}
                     </td>
-                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15">{row.imsak || '-'}</td>
-                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15">{row.subuh || '-'}</td>
-                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15">{row.dzuhur || '-'}</td>
-                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15">{row.ashar || '-'}</td>
-                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15">{row.maghrib || '-'}</td>
+                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15">{row.imsak || '-'}</td>
+                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15">{row.subuh || '-'}</td>
+                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15">{row.dzuhur || '-'}</td>
+                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15">{row.ashar || '-'}</td>
+                    <td className="px-3 py-2 border-r border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15">{row.maghrib || '-'}</td>
                     <td className="px-3 py-2">{row.isya || '-'}</td>
                   </tr>
                 );
@@ -562,23 +562,23 @@ export function DoaView() {
 
   return (
     <div className="space-y-5">
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#1A1A18] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] flex items-center justify-center shrink-0">
             <HeartHandshake className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F3EFE6]">
+            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F5F5F5]">
               Kumpulan Doa Harian
             </h3>
-            <p className="text-xs text-[#52504A] dark:text-[#A6A196] font-medium">
+            <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium">
               {items.length || 50} doa pilihan lengkap Arab, latin, arti, dan faedah.
             </p>
           </div>
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-[#52504A] dark:text-[#A6A196] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#52504A] dark:text-[#A3A3A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={query}
@@ -590,7 +590,7 @@ export function DoaView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold">
           {error}
         </div>
       )}
@@ -602,33 +602,33 @@ export function DoaView() {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filtered.map((doa, idx) => (
-            <article key={doa.id ?? idx} className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#1A1A18] space-y-3">
-              <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A]/10 dark:border-[#EBE6DA]/15 pb-2.5">
-                <h4 className="font-display text-base sm:text-lg text-[#0A0A0A] dark:text-[#F3EFE6]">
+            <article key={doa.id ?? idx} className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#050505] space-y-3">
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A]/10 dark:border-[#F0F0F0]/15 pb-2.5">
+                <h4 className="font-display text-base sm:text-lg text-[#0A0A0A] dark:text-[#F5F5F5]">
                   {doa.title || doa.judul || `Doa #${idx + 1}`}
                 </h4>
-                <span className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#A6A196] tabular-nums shrink-0">
+                <span className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3] tabular-nums shrink-0">
                   {String(idx + 1).padStart(2, '0')}.
                 </span>
               </div>
               {(doa.arabic || doa.arab) && (
-                <p className="font-arabic text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#F3EFE6] text-right leading-[2.2]">
+                <p className="font-arabic text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#F5F5F5] text-right leading-[2.2]">
                   {doa.arabic || doa.arab}
                 </p>
               )}
               {doa.latin && (
-                <p className="text-xs italic text-[#52504A] dark:text-[#A6A196] font-medium">{doa.latin}</p>
+                <p className="text-xs italic text-[#52504A] dark:text-[#A3A3A3] font-medium">{doa.latin}</p>
               )}
               {(doa.translation || doa.arti || doa.terjemahan) && (
-                <p className="text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F3EFE6] font-semibold leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F5F5F5] font-semibold leading-relaxed">
                   “{doa.translation || doa.arti || doa.terjemahan}”
                 </p>
               )}
               {(doa.fawaid || doa.faedah || doa.source || doa.sumber) && (
-                <div className="bg-[#FAF8F3] dark:bg-[#111110] border border-[#0A0A0A]/20 dark:border-[#EBE6DA]/20 px-3 py-2 text-[11px] text-[#35332E] dark:text-[#D7D2C6] font-medium">
+                <div className="bg-[#FAF8F3] dark:bg-[#000000] border border-[#0A0A0A]/20 dark:border-[#F0F0F0]/20 px-3 py-2 text-[11px] text-[#35332E] dark:text-[#D9D9D9] font-medium">
                   {doa.fawaid || doa.faedah}
                   {(doa.source || doa.sumber) && (
-                    <span className="block mt-1 font-mono text-[10px] text-[#52504A] dark:text-[#A6A196] font-bold">
+                    <span className="block mt-1 font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3] font-bold">
                       Sumber: {doa.source || doa.sumber}
                     </span>
                   )}

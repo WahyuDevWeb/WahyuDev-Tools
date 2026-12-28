@@ -96,10 +96,10 @@ export function ChannelJoinGate({
         initial={{ opacity: 0, scale: 0.94, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
-        className="w-full max-w-[420px] bg-[#FFFFFF] dark:bg-[#1A1A18] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[10px_10px_0px_#0A0A0A] overflow-hidden will-change-transform"
+        className="w-full max-w-[420px] bg-[#FFFFFF] dark:bg-[#050505] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[10px_10px_0px_#0A0A0A] overflow-hidden will-change-transform"
       >
         {/* Dramatic Compact Manga Banner Header */}
-        <div className="relative h-40 bg-[#0A0A0A] overflow-hidden border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]">
+        <div className="relative h-40 bg-[#0A0A0A] overflow-hidden border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0]">
           <motion.img
             initial={{ scale: 1.08 }}
             animate={{ scale: 1 }}
@@ -137,32 +137,32 @@ export function ChannelJoinGate({
           transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.08 }}
           className="px-5 -mt-6 relative z-20 flex items-end justify-between"
         >
-          <div className="flex items-center gap-2.5 bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] px-2.5 py-1.5">
+          <div className="flex items-center gap-2.5 bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] px-2.5 py-1.5">
             {!avatarFailed ? (
               <img
                 src={ASSETS.developerAvatar}
                 alt={DEVELOPER.name}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-8 h-8 object-cover border border-[#0A0A0A] dark:border-[#EBE6DA]"
+                className="w-8 h-8 object-cover border border-[#0A0A0A] dark:border-[#F0F0F0]"
               />
             ) : (
-              <div className="w-8 h-8 bg-[#0A0A0A] text-[#FAF8F3] border border-[#0A0A0A] dark:border-[#EBE6DA] font-display text-xs flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 bg-[#0A0A0A] text-[#FAF8F3] border border-[#0A0A0A] dark:border-[#F0F0F0] font-display text-xs flex items-center justify-center shrink-0">
                 WR
               </div>
             )}
             <div className="leading-tight">
-              <div className="text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] flex items-center gap-1">
+              <div className="text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center gap-1">
                 <span>{DEVELOPER.name}</span>
                 <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0]" />
               </div>
-              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196]">{DEVELOPER.telegramHandle}</div>
+              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">{DEVELOPER.telegramHandle}</div>
             </div>
           </div>
 
           <motion.div
             whileHover={{ rotate: -6, scale: 1.06 }}
-            className="w-11 h-11 bg-[#0F7B53] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] flex items-center justify-center shrink-0"
+            className="w-11 h-11 bg-[#0F7B53] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] flex items-center justify-center shrink-0"
           >
             <MessageCircle className="w-5 h-5 text-white" strokeWidth={2.5} />
           </motion.div>
@@ -170,13 +170,13 @@ export function ChannelJoinGate({
 
         {/* Clean Action Body */}
         <div className="px-5 pt-4 pb-5 space-y-4">
-          <p className="text-xs sm:text-[13px] text-[#52504A] dark:text-[#A6A196] leading-relaxed font-medium">
-            Halo <strong className="text-[#0A0A0A] dark:text-[#F3EFE6]">{userName}</strong>, ikuti saluran WhatsApp resmi untuk info update tools web terbaru sekaligus membuka akses penuh WahyuDev Tools.
+          <p className="text-xs sm:text-[13px] text-[#52504A] dark:text-[#A3A3A3] leading-relaxed font-medium">
+            Halo <strong className="text-[#0A0A0A] dark:text-[#F5F5F5]">{userName}</strong>, ikuti saluran WhatsApp resmi untuk info update tools web terbaru sekaligus membuka akses penuh WahyuDev Tools.
           </p>
 
           {/* Compact 2-Step Visual Progress */}
           <div className="flex items-center gap-2 font-mono text-[10px] font-bold">
-            <div className="flex-1 h-2 border border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#ECEAE3] dark:bg-[#252522] overflow-hidden">
+            <div className="flex-1 h-2 border border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#ECEAE3] dark:bg-[#0B0B0B] overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ scaleX: openedLink ? 1 : 0 }}
@@ -184,7 +184,7 @@ export function ChannelJoinGate({
                 className="w-full h-full bg-[#0F7B53] origin-left"
               />
             </div>
-            <div className="flex-1 h-2 border border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#ECEAE3] dark:bg-[#252522] overflow-hidden">
+            <div className="flex-1 h-2 border border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#ECEAE3] dark:bg-[#0B0B0B] overflow-hidden">
               <motion.div
                 initial={false}
                 animate={{ scaleX: checked ? 1 : 0 }}
@@ -206,9 +206,9 @@ export function ChannelJoinGate({
                 setOpenedLink(true);
                 setError('');
               }}
-              className={`w-full px-4 py-3 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#3D3B35] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+              className={`w-full px-4 py-3 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                 openedLink
-                  ? 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0F7B53] dark:text-[#22C58B]'
+                  ? 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0F7B53] dark:text-[#22C58B]'
                   : 'bg-[#0F7B53] text-white hover:bg-[#0D6B48]'
               }`}
             >
@@ -230,15 +230,15 @@ export function ChannelJoinGate({
                 setChecked((c) => !c);
                 setError('');
               }}
-              className={`w-full px-3.5 py-2.5 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
-                checked ? 'bg-[#0A0A0A] text-[#FAF8F3]' : 'bg-[#F2EFE8] dark:bg-[#20201D] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#FAF8F3] dark:hover:bg-[#22221F]'
+              className={`w-full px-3.5 py-2.5 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                checked ? 'bg-[#0A0A0A] text-[#FAF8F3]' : 'bg-[#F2EFE8] dark:bg-[#080808] text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D]'
               } ${!openedLink ? 'opacity-60' : ''}`}
             >
               <motion.span
                 animate={checked ? { scale: [0.8, 1.15, 1] } : { scale: 1 }}
                 transition={{ duration: 0.2 }}
                 className={`w-5 h-5 shrink-0 border-2 flex items-center justify-center ${
-                  checked ? 'border-[#FAF8F3] bg-[#0F7B53] text-white' : 'border-[#0A0A0A] dark:border-[#EBE6DA] bg-white dark:bg-[#1A1A18]'
+                  checked ? 'border-[#FAF8F3] bg-[#0F7B53] text-white' : 'border-[#0A0A0A] dark:border-[#F0F0F0] bg-white dark:bg-[#050505]'
                 }`}
               >
                 {checked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
@@ -275,7 +275,7 @@ export function ChannelJoinGate({
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={onSignOut}
-              className="manga-tap inline-flex items-center gap-1.5 text-[11px] font-bold text-[#52504A] dark:text-[#A6A196] hover:text-[#D61F26] dark:hover:text-[#FF6B6B] cursor-pointer py-0.5"
+              className="manga-tap inline-flex items-center gap-1.5 text-[11px] font-bold text-[#52504A] dark:text-[#A3A3A3] hover:text-[#D61F26] dark:hover:text-[#FF6B6B] cursor-pointer py-0.5"
             >
               <LogOut className="w-3 h-3" />
               <span>Keluar akun</span>

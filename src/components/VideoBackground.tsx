@@ -32,11 +32,11 @@ function VideoBackgroundImpl() {
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      ctx.fillStyle = isDark ? '#111110' : '#FAF8F3';
+      ctx.fillStyle = isDark ? '#000000' : '#FAF8F3';
       ctx.fillRect(0, 0, w, h);
 
-      const dotRgb = isDark ? '235, 230, 218' : '10, 10, 10';
-      const dotScale = isDark ? 0.85 : 1;
+      const dotRgb = isDark ? '245, 245, 245' : '10, 10, 10';
+      const dotScale = isDark ? 0.65 : 1;
 
       // Screentone dot grid rendered once per resize/theme switch
       const spacing = 22;
@@ -111,7 +111,7 @@ function VideoBackgroundImpl() {
 
   return (
     <div
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#FAF8F3] dark:bg-[#111110]"
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#FAF8F3] dark:bg-[#000000]"
       style={{ contain: 'strict', transform: 'translate3d(0,0,0)' }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />

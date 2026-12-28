@@ -258,7 +258,7 @@ export function ToolRunnerView({
   return (
     <div className="space-y-6">
       {/* Tool Header Bar */}
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#1A1A18] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
@@ -270,9 +270,9 @@ export function ToolRunnerView({
           </button>
 
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#A6A196]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
               {category && (
-                <span className="text-[#0A0A0A] dark:text-[#F3EFE6]">
+                <span className="text-[#0A0A0A] dark:text-[#F5F5F5]">
                   {category.chapterCode}. {category.shortLabel}
                 </span>
               )}
@@ -296,10 +296,10 @@ export function ToolRunnerView({
                 </>
               )}
             </div>
-            <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] dark:text-[#F3EFE6] leading-tight">
+            <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] dark:text-[#F5F5F5] leading-tight">
               {tool.title}
             </h2>
-            <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#A6A196] font-medium">
+            <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#A3A3A3] font-medium">
               {tool.subtitle}
             </p>
           </div>
@@ -309,7 +309,7 @@ export function ToolRunnerView({
           type="button"
           onClick={onToggleFavorite}
           className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center ${
-            isFavorite ? 'bg-[#ECEAE3] dark:bg-[#252522] text-[#D61F26] dark:text-[#FF6B6B]' : ''
+            isFavorite ? 'bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#D61F26] dark:text-[#FF6B6B]' : ''
           }`}
         >
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26] dark:text-[#FF6B6B]' : ''}`} />
@@ -332,38 +332,38 @@ export function ToolRunnerView({
               e.preventDefault();
               void runTool();
             }}
-            className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#1A1A18] space-y-4"
+            className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] space-y-4"
           >
-            <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] pb-3">
+            <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-3">
               <div className="w-9 h-9 bg-[#0A0A0A] text-[#FAF8F3] flex items-center justify-center shrink-0">
                 <ToolIcon name={tool.icon} className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F3EFE6]">
+                <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F5F5F5]">
                   Panel Input
                 </h3>
-                <p className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196]">
+                <p className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
                   {tool.fields.length === 0 ? 'Otomatis dijalankan' : `${tool.fields.length} parameter`}
                 </p>
               </div>
             </div>
 
             {tool.requiresKey && !apiKeyConfigured && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] p-3.5 text-xs text-[#B45309] dark:text-[#F59E0B] font-semibold leading-relaxed">
+              <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-3.5 text-xs text-[#B45309] dark:text-[#F59E0B] font-semibold leading-relaxed">
                 Fitur ini membutuhkan API Key NexaDev. Silakan aktifkan Auto-Login NexaDev di Panel Admin atau atur variabel{' '}
-                <code className="font-mono bg-white dark:bg-[#1A1A18] px-1 border border-[#0A0A0A]/20 dark:border-[#EBE6DA]/20">NEXA_API_KEY</code> di server.
+                <code className="font-mono bg-white dark:bg-[#050505] px-1 border border-[#0A0A0A]/20 dark:border-[#F0F0F0]/20">NEXA_API_KEY</code> di server.
               </div>
             )}
 
             {tool.fields.length === 0 ? (
-              <p className="text-xs text-[#52504A] dark:text-[#A6A196] font-medium leading-relaxed">
+              <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium leading-relaxed">
                 Klik tombol di bawah untuk memuat hasil terbaru secara langsung.
               </p>
             ) : (
               <div className="space-y-3.5">
                 {tool.fields.map((field) => (
                   <label key={field.key} className="block space-y-1.5">
-                    <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center justify-between">
                       <span>{field.label}</span>
                       {field.required && (
                         <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#FF6B6B]">WAJIB</span>
@@ -405,7 +405,7 @@ export function ToolRunnerView({
                       />
                     )}
                     {field.helper && (
-                      <span className="block text-[10px] text-[#52504A] dark:text-[#A6A196]">{field.helper}</span>
+                      <span className="block text-[10px] text-[#52504A] dark:text-[#A3A3A3]">{field.helper}</span>
                     )}
                   </label>
                 ))}
@@ -432,9 +432,9 @@ export function ToolRunnerView({
           </form>
 
           {/* Right Panel: Output Stage */}
-          <div className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#111110] screentone-light space-y-4 min-h-[300px]">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] pb-3 bg-[#FFFFFF] dark:bg-[#1A1A18] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
-              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F3EFE6]">
+          <div className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#000000] screentone-light space-y-4 min-h-[300px]">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-3 bg-[#FFFFFF] dark:bg-[#050505] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
+              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F5F5F5]">
                 Hasil Output
               </span>
               <div className="flex items-center gap-2">
@@ -442,7 +442,7 @@ export function ToolRunnerView({
                   <button
                     type="button"
                     onClick={() => setShowRaw((s) => !s)}
-                    className="manga-tap px-2.5 py-1 border border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] font-mono text-[10px] font-bold cursor-pointer"
+                    className="manga-tap px-2.5 py-1 border border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] font-mono text-[10px] font-bold cursor-pointer"
                   >
                     {showRaw ? 'Tampilan Rapi' : 'Data Mentah'}
                   </button>
@@ -451,7 +451,7 @@ export function ToolRunnerView({
             </div>
 
             {error && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35]">
+              <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C]">
                 {error}
               </div>
             )}
@@ -459,7 +459,7 @@ export function ToolRunnerView({
             {loading && (
               <div className="py-16 text-center space-y-3">
                 <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#D61F26] dark:text-[#FF6B6B]" />
-                <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#A6A196]">
+                <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#A3A3A3]">
                   Menghubungi layanan WahyuDev Tools...
                 </p>
               </div>
@@ -467,11 +467,11 @@ export function ToolRunnerView({
 
             {!loading && !error && !mediaResult && jsonResult === null && (
               <div className="py-16 text-center space-y-2">
-                <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#D61F26] flex items-center justify-center">
+                <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#D61F26] flex items-center justify-center">
                   <ToolIcon name={tool.icon} className="w-5 h-5" />
                 </div>
-                <p className="font-display text-base text-[#0A0A0A] dark:text-[#F3EFE6]">Siap Dijalankan</p>
-                <p className="text-xs text-[#52504A] dark:text-[#A6A196] max-w-xs mx-auto font-medium">
+                <p className="font-display text-base text-[#0A0A0A] dark:text-[#F5F5F5]">Siap Dijalankan</p>
+                <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] max-w-xs mx-auto font-medium">
                   Lengkapi kolom di panel sebelah kiri lalu tekan <strong>Jalankan Tool</strong>.
                 </p>
               </div>
@@ -480,7 +480,7 @@ export function ToolRunnerView({
             {/* Binary Media Result */}
             {!loading && mediaResult && (
               <div className="space-y-4">
-                <div className="border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#3D3B35] bg-[#0A0A0A] overflow-hidden">
+                <div className="border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#1C1C1C] bg-[#0A0A0A] overflow-hidden">
                   {mediaResult.mime.startsWith('video/') ? (
                     <video
                       src={mediaResult.blobUrl}
@@ -491,14 +491,14 @@ export function ToolRunnerView({
                       className="w-full max-h-[520px] mx-auto"
                     />
                   ) : mediaResult.mime.startsWith('audio/') ? (
-                    <div className="p-6 bg-[#FFFFFF] dark:bg-[#1A1A18]">
+                    <div className="p-6 bg-[#FFFFFF] dark:bg-[#050505]">
                       <audio src={mediaResult.blobUrl} controls className="w-full" />
                     </div>
                   ) : (
                     <img
                       src={mediaResult.blobUrl}
                       alt={tool.title}
-                      className="w-full h-auto max-h-[540px] object-contain mx-auto bg-[#FFFFFF] dark:bg-[#1A1A18]"
+                      className="w-full h-auto max-h-[540px] object-contain mx-auto bg-[#FFFFFF] dark:bg-[#050505]"
                     />
                   )}
                 </div>
@@ -529,7 +529,7 @@ export function ToolRunnerView({
                     <span>{copied ? 'Disalin' : 'Salin'}</span>
                   </button>
                 </div>
-                <pre className="bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] p-4 text-[11px] font-mono overflow-x-auto max-h-[460px]">
+                <pre className="bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-4 text-[11px] font-mono overflow-x-auto max-h-[460px]">
                   {JSON.stringify(jsonResult, null, 2)}
                 </pre>
               </div>
@@ -537,8 +537,8 @@ export function ToolRunnerView({
 
             {/* AI Response Card */}
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'ai' && (
-              <div className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#3D3B35] p-5 space-y-4">
-                <div className="whitespace-pre-wrap text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F3EFE6] leading-relaxed font-medium">
+              <div className="bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] p-5 space-y-4">
+                <div className="whitespace-pre-wrap text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F5F5F5] leading-relaxed font-medium">
                   {aiText}
                 </div>
                 <button
@@ -563,22 +563,22 @@ export function ToolRunnerView({
                   return (
                     <div
                       key={idx}
-                      className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] p-4 flex gap-3 items-start"
+                      className="bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] p-4 flex gap-3 items-start"
                     >
                       {img && (
                         <img
                           src={img}
                           alt={title}
                           referrerPolicy="no-referrer"
-                          className="w-20 h-20 object-cover border border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0"
+                          className="w-20 h-20 object-cover border border-[#0A0A0A] dark:border-[#F0F0F0] shrink-0"
                         />
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F3EFE6] leading-snug">
+                        <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F5F5F5] leading-snug">
                           {title}
                         </h4>
                         {Boolean(desc) && (
-                          <p className="text-[11px] text-[#52504A] dark:text-[#A6A196] line-clamp-2">{String(desc)}</p>
+                          <p className="text-[11px] text-[#52504A] dark:text-[#A3A3A3] line-clamp-2">{String(desc)}</p>
                         )}
                         {link && (
                           <a
@@ -606,15 +606,15 @@ export function ToolRunnerView({
                   const media = safeUrl(item.media || item.url || item.image || item.video);
                   const isVid = Boolean(media && /\.(mp4|webm)(\?|$)/i.test(media));
                   return (
-                    <div key={idx} className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] overflow-hidden">
-                      <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#EBE6DA]/15 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6]">
+                    <div key={idx} className="bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] overflow-hidden">
+                      <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#F0F0F0]/15 text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
                         {title}
                       </div>
                       {media && (
                         isVid ? (
                           <video src={media} controls className="w-full max-h-72 bg-[#0A0A0A]" />
                         ) : (
-                          <img src={media} alt={title} referrerPolicy="no-referrer" className="w-full h-auto max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#111110]" />
+                          <img src={media} alt={title} referrerPolicy="no-referrer" className="w-full h-auto max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#000000]" />
                         )
                       )}
                     </div>
@@ -627,7 +627,7 @@ export function ToolRunnerView({
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'sfx' && (
               <div className="space-y-3">
                 {sfxAudio && (
-                  <div className="bg-[#0A0A0A] p-4 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#D61F26] space-y-2">
+                  <div className="bg-[#0A0A0A] p-4 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#D61F26] space-y-2">
                     <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#FAF8F3]">
                       <Volume2 className="w-3.5 h-3.5 text-[#FF6B6B]" />
                       <span>PEMUTAR EFEK SUARA</span>
@@ -635,13 +635,13 @@ export function ToolRunnerView({
                     <audio src={sfxAudio} controls autoPlay className="w-full h-10" />
                   </div>
                 )}
-                <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#EBE6DA]/15 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FFFFFF] dark:bg-[#1A1A18]">
+                <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505]">
                   {listItems.slice(0, 12).map((item, idx) => {
                     const title = String(item.title || item.name || `SFX #${idx + 1}`);
                     const rawUrl = typeof item.url === 'string' ? item.url : typeof item.link === 'string' ? item.link : '';
                     return (
                       <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] truncate">{title}</span>
+                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] truncate">{title}</span>
                         {rawUrl && (
                           <button
                             type="button"
@@ -672,12 +672,12 @@ export function ToolRunnerView({
                   {extractedMedia && extractedMedia.images.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {extractedMedia.images.map((src, i) => (
-                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FFFFFF] dark:bg-[#1A1A18] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] overflow-hidden">
+                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] overflow-hidden">
                           <img
                             src={src}
                             alt={`Preview ${i + 1}`}
                             referrerPolicy="no-referrer"
-                            className="w-full max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#111110]"
+                            className="w-full max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#000000]"
                           />
                           <a
                             href={src}
@@ -695,13 +695,13 @@ export function ToolRunnerView({
                   {extractedMedia && extractedMedia.videos.length > 0 && (
                     <div className="space-y-3">
                       {extractedMedia.videos.map((src, i) => (
-                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#0A0A0A] shadow-[3px_3px_0px_#D61F26] overflow-hidden">
+                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#0A0A0A] shadow-[3px_3px_0px_#D61F26] overflow-hidden">
                           <video src={src} controls className="w-full max-h-96" />
                           <a
                             href={src}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 py-2 text-xs font-bold bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] border-t-2 border-[#0A0A0A] dark:border-[#EBE6DA]"
+                            className="flex items-center justify-center gap-1.5 py-2 text-xs font-bold bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] border-t-2 border-[#0A0A0A] dark:border-[#F0F0F0]"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Unduh Video #{i + 1}</span>
@@ -714,7 +714,7 @@ export function ToolRunnerView({
                   {extractedMedia && extractedMedia.audios.length > 0 && (
                     <div className="space-y-2">
                       {extractedMedia.audios.map((src, i) => (
-                        <div key={i} className="p-3 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FFFFFF] dark:bg-[#1A1A18]">
+                        <div key={i} className="p-3 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505]">
                           <audio src={src} controls className="w-full h-10" />
                         </div>
                       ))}
@@ -722,13 +722,13 @@ export function ToolRunnerView({
                   )}
 
                   {flatFields.length > 0 && (
-                    <div className="border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FFFFFF] dark:bg-[#1A1A18] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] divide-y divide-[#0A0A0A]/15 dark:divide-[#EBE6DA]/15">
+                    <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15">
                       {flatFields.map((row) => (
                         <div key={row.key} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#A6A196]">
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#A3A3A3]">
                             {row.key}
                           </span>
-                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] sm:text-right break-words max-w-md whitespace-pre-wrap">
+                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-right break-words max-w-md whitespace-pre-wrap">
                             {row.value}
                           </span>
                         </div>

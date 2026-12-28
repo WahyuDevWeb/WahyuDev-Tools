@@ -302,10 +302,10 @@ export function LiveChatDrawer({
             onClick={(e) => e.stopPropagation()}
             className={`w-full ${
               isAdmin ? 'sm:max-w-2xl' : 'sm:max-w-md'
-            } h-[100dvh] sm:h-[640px] sm:max-h-[88dvh] bg-[#FAF8F3] dark:bg-[#111110] border-t-[3px] sm:border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] sm:shadow-[8px_8px_0px_#D61F26] flex flex-col overflow-hidden will-change-transform`}
+            } h-[100dvh] sm:h-[640px] sm:max-h-[88dvh] bg-[#FAF8F3] dark:bg-[#000000] border-t-[3px] sm:border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] sm:shadow-[8px_8px_0px_#D61F26] flex flex-col overflow-hidden will-change-transform`}
           >
             {/* Header */}
-            <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0">
+            <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   aria-hidden="true"
@@ -367,13 +367,13 @@ export function LiveChatDrawer({
 
             {/* Mobile Admin Horizontal Thread Bar (only shown when there are other threads to switch to) */}
             {isAdmin && mobileSwitchThreads.length > 0 && (
-              <div className="sm:hidden border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#ECEAE3] dark:bg-[#252522] px-3 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
+              <div className="sm:hidden border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#ECEAE3] dark:bg-[#0B0B0B] px-3 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
                 {mobileSwitchThreads.map((t) => (
                   <button
                     key={t.email}
                     type="button"
                     onClick={() => setActiveEmail(t.email)}
-                    className="px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FFFFFF] dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{t.name}</span>
                     {t.unreadCount > 0 && (
@@ -390,12 +390,12 @@ export function LiveChatDrawer({
             <div className="flex-1 flex min-h-0 overflow-hidden">
               {/* Desktop Admin Sidebar */}
               {isAdmin && (
-                <aside className="hidden sm:block w-[220px] border-r-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#ECEAE3] dark:bg-[#252522] overflow-y-auto shrink-0">
-                  <div className="px-3 py-2.5 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#FAF8F3] dark:bg-[#111110] font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#F3EFE6] uppercase">
+                <aside className="hidden sm:block w-[220px] border-r-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#ECEAE3] dark:bg-[#0B0B0B] overflow-y-auto shrink-0">
+                  <div className="px-3 py-2.5 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5] uppercase">
                     Daftar Chat ({threads.length})
                   </div>
                   {threads.length === 0 ? (
-                    <div className="p-4 text-xs text-[#52504A] dark:text-[#A6A196] font-medium">
+                    <div className="p-4 text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium">
                       Belum ada pesan masuk dari user.
                     </div>
                   ) : (
@@ -406,10 +406,10 @@ export function LiveChatDrawer({
                           key={t.email}
                           type="button"
                           onClick={() => setActiveEmail(t.email)}
-                          className={`w-full text-left px-3 py-3 border-b border-[#0A0A0A]/20 dark:border-[#EBE6DA]/20 cursor-pointer transition-colors ${
+                          className={`w-full text-left px-3 py-3 border-b border-[#0A0A0A]/20 dark:border-[#F0F0F0]/20 cursor-pointer transition-colors ${
                             active
                               ? 'bg-[#0A0A0A] text-[#FAF8F3]'
-                              : 'bg-transparent text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#FFFFFF] dark:hover:bg-[#22221F]'
+                              : 'bg-transparent text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#FFFFFF] dark:hover:bg-[#0D0D0D]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -422,7 +422,7 @@ export function LiveChatDrawer({
                           </div>
                           <div
                             className={`font-mono text-[10px] truncate mt-0.5 ${
-                              active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#A6A196]'
+                              active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#A3A3A3]'
                             }`}
                           >
                             {t.lastText}
@@ -439,19 +439,19 @@ export function LiveChatDrawer({
                 {/* Scrollable Message History */}
                 <div className="flex-1 min-h-0 overflow-y-auto screentone-light p-3.5 sm:p-4 space-y-3">
                   {loading && messages.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-xs font-mono font-bold text-[#0A0A0A] dark:text-[#F3EFE6] gap-2">
+                    <div className="h-full flex items-center justify-center text-xs font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5] gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-[#D61F26] dark:text-[#FF6B6B]" />
                       <span>Memuat percakapan...</span>
                     </div>
                   ) : messages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                      <div className="w-14 h-14 bg-[#FFFFFF] dark:bg-[#1A1A18] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#D61F26] flex items-center justify-center">
-                        <UserIcon className="w-7 h-7 text-[#0A0A0A] dark:text-[#F3EFE6]" />
+                      <div className="w-14 h-14 bg-[#FFFFFF] dark:bg-[#050505] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#D61F26] flex items-center justify-center">
+                        <UserIcon className="w-7 h-7 text-[#0A0A0A] dark:text-[#F5F5F5]" />
                       </div>
-                      <p className="font-display text-base text-[#0A0A0A] dark:text-[#F3EFE6]">
+                      <p className="font-display text-base text-[#0A0A0A] dark:text-[#F5F5F5]">
                         {isAdmin ? 'Belum Ada Pesan' : 'Mulai Chat dengan Admin'}
                       </p>
-                      <p className="text-xs text-[#52504A] dark:text-[#A6A196] max-w-xs leading-relaxed font-medium">
+                      <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] max-w-xs leading-relaxed font-medium">
                         {isAdmin
                           ? 'Pilih user di daftar chat untuk mulai membalas atau melihat bukti transfer.'
                           : 'Kirim pertanyaan, laporkan kendala, atau unggah foto bukti transfer berhasil langsung di sini.'}
@@ -470,12 +470,12 @@ export function LiveChatDrawer({
                           className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                         >
                           <div
-                            className={`max-w-[88%] px-3.5 py-2.5 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                            className={`max-w-[88%] px-3.5 py-2.5 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words ${
                               isAi
-                                ? 'bg-[#ECEAE3] dark:bg-[#252522] screentone-light text-[#0A0A0A] dark:text-[#F3EFE6] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#3D3B35]'
+                                ? 'bg-[#ECEAE3] dark:bg-[#0B0B0B] screentone-light text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C]'
                                 : isMine
                                 ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26]'
-                                : 'bg-[#FFFFFF] dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#3D3B35]'
+                                : 'bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C]'
                             }`}
                           >
                             <div
@@ -501,7 +501,7 @@ export function LiveChatDrawer({
                               <button
                                 type="button"
                                 onClick={() => setLightboxImg(m.imageUrl || null)}
-                                className="group relative block mb-2 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] overflow-hidden bg-[#FAF8F3] dark:bg-[#111110] cursor-pointer max-w-[240px]"
+                                className="group relative block mb-2 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden bg-[#FAF8F3] dark:bg-[#000000] cursor-pointer max-w-[240px]"
                                 title="Klik untuk memperbesar gambar"
                               >
                                 <img
@@ -517,7 +517,7 @@ export function LiveChatDrawer({
 
                             {m.text && m.text.replace(/\*\*/g, '')}
                           </div>
-                          <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#A6A196] mt-1">
+                          <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#A3A3A3] mt-1">
                             {formatClock(m.createdAt)}
                           </span>
                         </motion.div>
@@ -529,7 +529,7 @@ export function LiveChatDrawer({
 
                 {/* Quick Chips (User only — includes instant zero-key AI WahyuDev Tools) */}
                 {!isAdmin && (
-                  <div className="px-3 py-2 border-t-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#ECEAE3] dark:bg-[#252522] flex items-center gap-2 overflow-x-auto shrink-0">
+                  <div className="px-3 py-2 border-t-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#ECEAE3] dark:bg-[#0B0B0B] flex items-center gap-2 overflow-x-auto shrink-0">
                     {!adminOnline24h && aiAutoReplyEnabled && (
                       <button
                         type="button"
@@ -540,7 +540,7 @@ export function LiveChatDrawer({
                             true
                           )
                         }
-                        className="px-3 py-1 bg-[#1D9BF0] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0"
+                        className="px-3 py-1 bg-[#1D9BF0] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#1C1C1C] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0"
                       >
                         <Bot className="w-3 h-3" />
                         <span>Tanya AI Web</span>
@@ -550,7 +550,7 @@ export function LiveChatDrawer({
                       type="button"
                       disabled={sending}
                       onClick={() => handleSend('Bagaimana cara pakai Downloader & Al-Quran Audio?')}
-                      className="px-3 py-1 bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] text-[11px] font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
+                      className="px-3 py-1 bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#1C1C1C] text-[11px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
                     >
                       Cara Pakai Tools
                     </button>
@@ -558,7 +558,7 @@ export function LiveChatDrawer({
                       type="button"
                       disabled={sending}
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1 bg-[#FAF8F3] dark:bg-[#111110] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] text-[11px] font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#D61F26] hover:text-white whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1 shrink-0"
+                      className="px-3 py-1 bg-[#FAF8F3] dark:bg-[#000000] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#1C1C1C] text-[11px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#D61F26] hover:text-white whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1 shrink-0"
                     >
                       <ImagePlus className="w-3 h-3" />
                       <span>Kirim Bukti Foto</span>
@@ -566,7 +566,7 @@ export function LiveChatDrawer({
                   </div>
                 )}
 
-                <div className={error ? 'px-3 pt-2 bg-[#FAF8F3] dark:bg-[#111110] shrink-0' : 'shrink-0'}>
+                <div className={error ? 'px-3 pt-2 bg-[#FAF8F3] dark:bg-[#000000] shrink-0' : 'shrink-0'}>
                   <AutoDismissAlert
                     show={Boolean(error)}
                     messageKey={error}
@@ -584,19 +584,19 @@ export function LiveChatDrawer({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="px-3 py-2 bg-[#ECEAE3] dark:bg-[#252522] border-t-2 border-[#0A0A0A] dark:border-[#EBE6DA] flex items-center justify-between gap-3 shrink-0 overflow-hidden"
+                      className="px-3 py-2 bg-[#ECEAE3] dark:bg-[#0B0B0B] border-t-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-between gap-3 shrink-0 overflow-hidden"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
                           src={pendingImage}
                           alt="Preview gambar"
-                          className="w-11 h-11 object-cover border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0 bg-white dark:bg-[#1A1A18]"
+                          className="w-11 h-11 object-cover border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shrink-0 bg-white dark:bg-[#050505]"
                         />
                         <div className="min-w-0">
                           <div className="font-mono text-[10px] font-bold text-[#0F7B53] dark:text-[#22C58B]">
                             FOTO SIAP DIKIRIM
                           </div>
-                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196] truncate">
+                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3] truncate">
                             {pendingImageName || 'lampiran.jpg'}
                           </div>
                         </div>
@@ -608,7 +608,7 @@ export function LiveChatDrawer({
                           setPendingImageName('');
                         }}
                         aria-label="Hapus gambar"
-                        className="p-1.5 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer shrink-0"
+                        className="p-1.5 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] cursor-pointer shrink-0"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -622,7 +622,7 @@ export function LiveChatDrawer({
                     e.preventDefault();
                     handleSend();
                   }}
-                  className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] dark:bg-[#1A1A18] border-t-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] flex items-center gap-2 shrink-0"
+                  className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] dark:bg-[#050505] border-t-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center gap-2 shrink-0"
                 >
                   <input
                     ref={fileInputRef}
@@ -642,7 +642,7 @@ export function LiveChatDrawer({
                     {compressingImg ? (
                       <Loader2 className="w-4 h-4 animate-spin text-[#D61F26] dark:text-[#FF6B6B]" />
                     ) : (
-                      <ImagePlus className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6]" />
+                      <ImagePlus className="w-4 h-4 text-[#0A0A0A] dark:text-[#F5F5F5]" />
                     )}
                   </button>
                   <input
@@ -699,20 +699,20 @@ export function LiveChatDrawer({
               >
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="relative max-w-2xl max-h-[88vh] bg-[#FAF8F3] dark:bg-[#111110] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[8px_8px_0px_#D61F26] p-2"
+                  className="relative max-w-2xl max-h-[88vh] bg-[#FAF8F3] dark:bg-[#000000] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[8px_8px_0px_#D61F26] p-2"
                 >
                   <button
                     type="button"
                     onClick={() => setLightboxImg(null)}
                     aria-label="Tutup gambar"
-                    className="absolute -top-3 -right-3 w-9 h-9 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#EBE6DA] flex items-center justify-center cursor-pointer"
+                    className="absolute -top-3 -right-3 w-9 h-9 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                   <img
                     src={lightboxImg}
                     alt="Gambar diperbesar"
-                    className="max-h-[82vh] w-auto object-contain border border-[#0A0A0A] dark:border-[#EBE6DA]"
+                    className="max-h-[82vh] w-auto object-contain border border-[#0A0A0A] dark:border-[#F0F0F0]"
                   />
                 </div>
               </motion.div>

@@ -46,29 +46,29 @@
 
 .dark {
   color-scheme: dark;
-  --wd-paper: #111110;
-  --wd-sheet: #1a1a18;
-  --wd-sheet-hover: #22221f;
-  --wd-tone: #252522;
-  --wd-panel-tone: #20201d;
-  --wd-tone-deep: #34332e;
-  --wd-ink: #f3efe6;
-  --wd-ink-hover: #e2dcd0;
-  --wd-ink-fg: #0f0f0e;
-  --wd-body: #d7d2c6;
-  --wd-muted: #a6a196;
-  --wd-placeholder: #8a857b;
-  --wd-border: #ebe6da;
-  --wd-shadow: #3d3b35;
+  --wd-paper: #000000;
+  --wd-sheet: #050505;
+  --wd-sheet-hover: #0d0d0d;
+  --wd-tone: #0c0c0c;
+  --wd-panel-tone: #080808;
+  --wd-tone-deep: #141414;
+  --wd-ink: #f5f5f5;
+  --wd-ink-hover: #e5e5e5;
+  --wd-ink-fg: #000000;
+  --wd-body: #d9d9d9;
+  --wd-muted: #a3a3a3;
+  --wd-placeholder: #787878;
+  --wd-border: #f0f0f0;
+  --wd-shadow: #1c1c1c;
   --wd-crimson: #e02b32;
   --wd-crimson-hover: #f03d44;
-  --wd-dot-rgb: 235, 230, 218;
-  --wd-dot-alpha: 0.09;
-  --wd-dot-med-alpha: 0.14;
-  --wd-hatch-alpha: 0.07;
-  --wd-speed-alpha: 0.055;
-  --wd-scroll-track: #1a1a18;
-  --wd-scroll-thumb: #ebe6da;
+  --wd-dot-rgb: 245, 245, 245;
+  --wd-dot-alpha: 0.08;
+  --wd-dot-med-alpha: 0.13;
+  --wd-hatch-alpha: 0.06;
+  --wd-speed-alpha: 0.045;
+  --wd-scroll-track: #050505;
+  --wd-scroll-thumb: #f0f0f0;
 }
 
 @layer base {
