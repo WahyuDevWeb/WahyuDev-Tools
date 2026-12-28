@@ -28,12 +28,12 @@ export function PWAInstallButton({
             await install();
             onAfterAction?.();
           }}
-          className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+          className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5 cursor-pointer"
         >
-          <Download className="w-4 h-4 text-[#D61F26] shrink-0" />
+          <Download className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B] shrink-0" />
           <div>
             <div>Instal Aplikasi (APK)</div>
-            <div className="font-mono text-[10px] text-[#52504A] font-normal">
+            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196] font-normal">
               Pasang ke layar utama HP
             </div>
           </div>
@@ -51,7 +51,7 @@ export function PWAInstallButton({
         }}
         className="w-full manga-btn-paper text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
       >
-        <Download className="w-4 h-4 text-[#D61F26]" />
+        <Download className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B]" />
         <span>Instal Aplikasi WahyuDev Tools</span>
       </motion.button>
     );
@@ -64,9 +64,9 @@ export function PWAInstallButton({
           <button
             type="button"
             onClick={() => setShowIOSGuide(true)}
-            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5 cursor-pointer"
           >
-            <Smartphone className="w-4 h-4 text-[#D61F26] shrink-0" />
+            <Smartphone className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B] shrink-0" />
             <span>Pasang Aplikasi (iOS)</span>
           </button>
         ) : (
@@ -76,7 +76,7 @@ export function PWAInstallButton({
             onClick={() => setShowIOSGuide(true)}
             className="w-full manga-btn-paper text-xs py-2.5 px-4 inline-flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Smartphone className="w-4 h-4 text-[#D61F26]" />
+            <Smartphone className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B]" />
             <span>Pasang di Layar Utama iPhone</span>
           </motion.button>
         )}
@@ -88,21 +88,21 @@ export function PWAInstallButton({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm manga-panel bg-[#FAF8F3] p-5 space-y-3 shadow-[8px_8px_0px_#D61F26]"
+              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#111110] p-5 space-y-3 shadow-[8px_8px_0px_#D61F26]"
             >
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] pb-2.5">
-                <h3 className="font-display text-base text-[#0A0A0A]">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] pb-2.5">
+                <h3 className="font-display text-base text-[#0A0A0A] dark:text-[#F3EFE6]">
                   Pasang di iPhone / iPad
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 text-[#0A0A0A] hover:text-[#D61F26] cursor-pointer"
+                  className="p-1 text-[#0A0A0A] dark:text-[#F3EFE6] hover:text-[#D61F26] dark:hover:text-[#FF6B6B] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <ol className="text-xs text-[#35332E] space-y-1.5 list-decimal pl-4 leading-relaxed font-medium">
+              <ol className="text-xs text-[#35332E] dark:text-[#D7D2C6] space-y-1.5 list-decimal pl-4 leading-relaxed font-medium">
                 <li>
                   Ketuk ikon <strong>Bagikan (Share)</strong> di bilah bawah Safari.
                 </li>

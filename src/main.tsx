@@ -38,17 +38,17 @@ function renderBootFallback(message: string) {
   const rootEl = document.getElementById('root');
   if (!rootEl) return;
   const wrap = document.createElement('div');
-  wrap.className = 'min-h-screen bg-[#FAF8F3] text-[#0A0A0A] flex items-center justify-center p-6';
+  wrap.className = 'min-h-screen bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] flex items-center justify-center p-6';
 
   const card = document.createElement('div');
-  card.className = 'manga-panel bg-white max-w-md w-full p-6 text-center space-y-4 border-2 border-[#0A0A0A]';
+  card.className = 'manga-panel bg-white dark:bg-[#1A1A18] max-w-md w-full p-6 text-center space-y-4 border-2 border-[#0A0A0A] dark:border-[#EBE6DA]';
 
   const title = document.createElement('h1');
-  title.className = 'font-display text-2xl text-[#0A0A0A]';
+  title.className = 'font-display text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]';
   title.textContent = 'Terjadi Kendala Saat Memuat';
 
   const desc = document.createElement('p');
-  desc.className = 'text-xs font-mono text-[#52504A] break-words';
+  desc.className = 'text-xs font-mono text-[#52504A] dark:text-[#A6A196] break-words';
   desc.textContent = message || 'Cache browser mungkin versi lama. Tekan tombol di bawah untuk memuat ulang.';
 
   const btn = document.createElement('button');

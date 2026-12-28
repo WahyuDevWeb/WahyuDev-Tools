@@ -165,7 +165,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     >
       {/* Upper Manga Washi Paper Curtain */}
       <div
-        className={`gh-splash-curtain-top absolute inset-x-0 top-0 h-1/2 bg-[#FAF8F3] screentone-light ${
+        className={`gh-splash-curtain-top absolute inset-x-0 top-0 h-1/2 bg-[#FAF8F3] dark:bg-[#111110] screentone-light ${
           exiting ? 'gh-splash-curtain-top-exit' : ''
         }`}
       >
@@ -174,7 +174,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
       {/* Lower Manga Washi Paper Curtain */}
       <div
-        className={`gh-splash-curtain-bottom absolute inset-x-0 bottom-0 h-1/2 bg-[#FAF8F3] screentone-light ${
+        className={`gh-splash-curtain-bottom absolute inset-x-0 bottom-0 h-1/2 bg-[#FAF8F3] dark:bg-[#111110] screentone-light ${
           exiting ? 'gh-splash-curtain-bottom-exit' : ''
         }`}
       >
@@ -188,24 +188,24 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         }`}
       >
         <div className="absolute inset-[-40%] manga-speedlines opacity-80" />
-        <div className="absolute inset-4 sm:inset-7 border-[3px] border-[#0A0A0A]/15" />
+        <div className="absolute inset-4 sm:inset-7 border-[3px] border-[#0A0A0A]/15 dark:border-[#EBE6DA]/15" />
         <div className="absolute inset-4 sm:inset-7">
-          <div className="absolute -top-[3px] -left-[3px] w-7 h-7 border-t-[3px] border-l-[3px] border-[#0A0A0A]" />
-          <div className="absolute -top-[3px] -right-[3px] w-7 h-7 border-t-[3px] border-r-[3px] border-[#0A0A0A]" />
-          <div className="absolute -bottom-[3px] -left-[3px] w-7 h-7 border-b-[3px] border-l-[3px] border-[#0A0A0A]" />
-          <div className="absolute -bottom-[3px] -right-[3px] w-7 h-7 border-b-[3px] border-r-[3px] border-[#0A0A0A]" />
+          <div className="absolute -top-[3px] -left-[3px] w-7 h-7 border-t-[3px] border-l-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]" />
+          <div className="absolute -top-[3px] -right-[3px] w-7 h-7 border-t-[3px] border-r-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]" />
+          <div className="absolute -bottom-[3px] -left-[3px] w-7 h-7 border-b-[3px] border-l-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]" />
+          <div className="absolute -bottom-[3px] -right-[3px] w-7 h-7 border-b-[3px] border-r-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]" />
         </div>
       </div>
 
       {/* Centerpiece Manga Identity Lockup */}
       <div className="relative z-10 h-full w-full flex flex-col items-center justify-center px-5 text-center">
         <div
-          className={`relative flex flex-col items-center justify-center w-full max-w-md bg-[#FFFFFF] border-[3px] border-[#0A0A0A] shadow-[8px_8px_0px_#D61F26] px-6 py-8 sm:px-9 sm:py-10 ${
+          className={`relative flex flex-col items-center justify-center w-full max-w-md bg-[#FFFFFF] dark:bg-[#1A1A18] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[8px_8px_0px_#D61F26] px-6 py-8 sm:px-9 sm:py-10 ${
             exiting ? 'gh-splash-content-exit' : ''
           }`}
         >
           {/* Manga Hanko Seal & Ink Monogram Crest */}
-          <div className="relative w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] mb-5 flex items-center justify-center bg-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[5px_5px_0px_#D61F26]">
+          <div className="relative w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] mb-5 flex items-center justify-center bg-[#0A0A0A] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[5px_5px_0px_#D61F26]">
             <svg
               viewBox="0 0 100 100"
               className="w-full h-full"
@@ -244,35 +244,35 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
           {/* Bold Ink Display Wordmark */}
           <div className="overflow-hidden max-w-full">
-            <h1 className="font-display text-[clamp(1.35rem,5.4vw,2.35rem)] leading-[1.1] tracking-tight text-[#0A0A0A] whitespace-nowrap gh-splash-wordmark-rise">
+            <h1 className="font-display text-[clamp(1.35rem,5.4vw,2.35rem)] leading-[1.1] tracking-tight text-[#0A0A0A] dark:text-[#F3EFE6] whitespace-nowrap gh-splash-wordmark-rise">
               WAHYUDEV TOOLS
             </h1>
           </div>
 
           {/* Ink Divider Rule */}
           <div className="relative mt-3.5 mb-3 w-40 sm:w-52 flex items-center justify-center">
-            <div className="w-full h-[3px] bg-[#0A0A0A] gh-splash-rule-expand origin-center" />
-            <span className="absolute w-2.5 h-2.5 bg-[#D61F26] border-2 border-[#0A0A0A] rotate-45 gh-splash-seal-pop" />
+            <div className="w-full h-[3px] bg-[#0A0A0A] dark:bg-[#EBE6DA] gh-splash-rule-expand origin-center" />
+            <span className="absolute w-2.5 h-2.5 bg-[#D61F26] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] rotate-45 gh-splash-seal-pop" />
           </div>
 
           {/* Single-line Editorial Subtitle */}
-          <p className="font-mono text-[11px] sm:text-xs font-semibold text-[#52504A] whitespace-nowrap gh-splash-fade-up">
-            Tools Web Siap Pakai <span className="mx-1 text-[#D61F26]">·</span> Wahyu Ramadhan
+          <p className="font-mono text-[11px] sm:text-xs font-semibold text-[#52504A] dark:text-[#A6A196] whitespace-nowrap gh-splash-fade-up">
+            Tools Web Siap Pakai <span className="mx-1 text-[#D61F26] dark:text-[#FF6B6B]">·</span> Wahyu Ramadhan
           </p>
 
           {/* Crisp Manga Ink Progress Bar */}
           <div className="mt-6 w-full max-w-[260px] flex flex-col items-center gap-2 gh-splash-fade-up-late">
-            <div className="relative w-full h-3 bg-[#ECEAE3] border-2 border-[#0A0A0A] overflow-hidden">
+            <div className="relative w-full h-3 bg-[#ECEAE3] dark:bg-[#252522] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] overflow-hidden">
               <div
                 className="absolute inset-0 origin-left bg-[#D61F26] will-change-transform"
                 style={{ transform: `scaleX(${Math.max(0.02, progress / 100)})` }}
               />
             </div>
 
-            <div className="flex items-center justify-center gap-2 font-mono text-[11px] font-semibold text-[#52504A] whitespace-nowrap tabular-nums">
+            <div className="flex items-center justify-center gap-2 font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#A6A196] whitespace-nowrap tabular-nums">
               <span>{statusText}</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#0A0A0A] font-bold">{pct}%</span>
+              <span className="text-[#0A0A0A] dark:text-[#F3EFE6] font-bold">{pct}%</span>
             </div>
           </div>
         </div>
@@ -284,7 +284,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
           exiting ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <span className="font-mono text-[11px] font-semibold text-[#52504A]">
+        <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#A6A196]">
           © WahyuDev Tools
         </span>
       </div>

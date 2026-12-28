@@ -10,10 +10,12 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   MoreVertical,
   Play,
   Search,
   ShieldCheck,
+  Sun,
   Trash2,
   Users,
   X,
@@ -55,6 +57,7 @@ import { TopUpView } from './components/TopUpView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PullToRefresh } from './components/PullToRefresh';
+import { useTheme } from './hooks/useTheme';
 
 type AppView = 'home' | 'tools' | 'saved' | 'vip' | 'about' | 'admin';
 
@@ -160,6 +163,7 @@ function writeSavedTemplates(email: string | null | undefined, ids: string[]) {
 }
 
 export default function App() {
+  const { isDark, toggleTheme } = useTheme();
   const { scrollYProgress } = useScroll();
   const scrollBarScale = useSpring(scrollYProgress, {
     stiffness: 420,
@@ -488,7 +492,7 @@ export default function App() {
     return () => window.removeEventListener('mousedown', onOutside);
   }, [dotsMenuOpen]);
 
-  // Combined Online Presence heartbeat
+  // Accurate Real-Time Online Presence heartbeat + offline unload beacon
   useEffect(() => {
     if (!sessionEmailKey) {
       setPresence(null);
@@ -502,22 +506,30 @@ export default function App() {
     }
 
     let active = true;
+    let offlineSent = false;
+
+    const resolveAuthHeaders = async (): Promise<Record<string, string>> => {
+      const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
+      const storedTok = readStoredToken();
+      if (storedTok) {
+        headers.Authorization = `Bearer ${storedTok}`;
+      } else if (otpToken) {
+        headers.Authorization = `Bearer ${otpToken}`;
+      } else if (auth.currentUser) {
+        const fresh = await auth.currentUser.getIdToken().catch(() => firebaseToken);
+        if (fresh) headers.Authorization = `Bearer ${fresh}`;
+      } else if (firebaseToken) {
+        headers.Authorization = `Bearer ${firebaseToken}`;
+      }
+      return headers;
+    };
+
     const sendHeartbeat = async () => {
       if (presenceInFlightRef.current) return;
       presenceInFlightRef.current = true;
+      offlineSent = false;
       try {
-        const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
-        const storedTok = readStoredToken();
-        if (storedTok) {
-          headers.Authorization = `Bearer ${storedTok}`;
-        } else if (otpToken) {
-          headers.Authorization = `Bearer ${otpToken}`;
-        } else if (auth.currentUser) {
-          const fresh = await auth.currentUser.getIdToken().catch(() => firebaseToken);
-          if (fresh) headers.Authorization = `Bearer ${fresh}`;
-        } else if (firebaseToken) {
-          headers.Authorization = `Bearer ${firebaseToken}`;
-        }
+        const headers = await resolveAuthHeaders();
         const resp = await fetch('/api/presence/heartbeat', {
           method: 'POST',
           cache: 'no-store',
@@ -536,22 +548,49 @@ export default function App() {
       }
     };
 
-    sendHeartbeat();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        sendHeartbeat();
-      }
-    }, 25_000);
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        sendHeartbeat();
+    const sendOfflineBeacon = () => {
+      if (offlineSent) return;
+      offlineSent = true;
+      const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
+      const tok = readStoredToken() || otpToken || firebaseToken;
+      if (tok) headers.Authorization = `Bearer ${tok}`;
+      try {
+        fetch('/api/presence/offline', {
+          method: 'POST',
+          keepalive: true,
+          credentials: 'same-origin',
+          headers,
+        }).catch(() => {});
+      } catch {
+        // Ignore unload network errors
       }
     };
+
+    void sendHeartbeat();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void sendHeartbeat();
+      }
+    }, 15_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void sendHeartbeat();
+      }
+    };
+    const onFocusOrOnline = () => {
+      void sendHeartbeat();
+    };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocusOrOnline);
+    window.addEventListener('online', onFocusOrOnline);
+    window.addEventListener('pagehide', sendOfflineBeacon);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocusOrOnline);
+      window.removeEventListener('online', onFocusOrOnline);
+      window.removeEventListener('pagehide', sendOfflineBeacon);
     };
   }, [sessionEmailKey, otpToken, firebaseToken, applyPresenceSnapshot]);
 
@@ -950,19 +989,31 @@ export default function App() {
   }, []);
 
   const handleSignOut = async () => {
+    const liveToken = otpToken || firebaseToken || readStoredToken();
     setDotsMenuOpen(false);
     setDeleteModalOpen(false);
     setChatOpen(false);
     clearChannelOpenedState(sessionUser?.email);
     clearLocalSession();
+    try {
+      window.sessionStorage.removeItem('gh_presence_cache');
+    } catch {
+      // Ignore storage error
+    }
+    setPresence(null);
+    lastPresenceUpdatedAtRef.current = 0;
     setChannelGateConfirmed(false);
     setOtpToken('');
     setSessionUser(null);
     setActiveTool(null);
+    const logoutHeaders: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
+    if (liveToken) {
+      logoutHeaders.Authorization = `Bearer ${liveToken}`;
+    }
     await fetch('/api/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'GalaxyHub' },
+      headers: logoutHeaders,
     }).catch(() => {});
     if (firebaseUser) {
       await signOutFirebase().catch(() => {});
@@ -1126,7 +1177,7 @@ export default function App() {
       {splashMounted && <BrandSplash ready={authReady} onFinished={handleSplashFinished} />}
 
       {!authReady ? (
-        <div className="min-h-[100dvh] bg-[#FAF8F3]" aria-hidden="true" />
+        <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#111110]" aria-hidden="true" />
       ) : !sessionUser ? (
         <AuthGate
           onEmailAuthenticated={handleEmailAuthenticated}
@@ -1142,7 +1193,7 @@ export default function App() {
           onSignOut={handleSignOut}
         />
       ) : (
-        <div className="min-h-screen flex flex-col relative text-[#0A0A0A] overflow-x-clip">
+        <div className="min-h-screen flex flex-col relative text-[#0A0A0A] dark:text-[#F3EFE6] overflow-x-clip">
           <VideoBackground />
 
           {/* Top Scroll Progress Bar */}
@@ -1152,21 +1203,52 @@ export default function App() {
             className="fixed top-0 inset-x-0 h-[3px] bg-[#D61F26] origin-left z-50 pointer-events-none"
           />
 
-          {/* Compact Ink Status Bar with Online Counter */}
-          <div className="bg-[#0A0A0A] text-[#FAF8F3] border-b border-white/15">
+          {/* Compact Ink Status Bar with Real-Time Online Counter + Theme Toggle */}
+          <div className="bg-[#0A0A0A] dark:bg-[#181816] text-[#FAF8F3] border-b border-white/15 dark:border-[#EBE6DA]/25">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
-              <div className="inline-flex items-center gap-1.5 font-bold">
-                <Users className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
-                <span className="tabular-nums">
-                  {presence ? presence.onlineCount : 1} Online
-                </span>
+              <div className="inline-flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div
+                  className="inline-flex items-center gap-1.5 font-bold shrink-0"
+                  title={
+                    presence
+                      ? `${presence.onlineCount} online dari ${presence.totalRegistered} akun terdaftar`
+                      : 'Menghitung user online...'
+                  }
+                >
+                  <Users className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+                  <span className="tabular-nums">
+                    {presence ? presence.onlineCount : 1} Online
+                  </span>
+                </div>
+
+                <span className="text-white/25" aria-hidden="true">|</span>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+                  title={isDark ? 'Mode Terang (Kertas Manga)' : 'Mode Gelap (Tinta Manga)'}
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-white/30 bg-white/10 hover:bg-white/20 text-[#FAF8F3] font-mono text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                >
+                  {isDark ? (
+                    <>
+                      <Sun className="w-3 h-3 text-[#FDE047]" />
+                      <span className="hidden min-[380px]:inline">Terang</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-3 h-3 text-[#EBE6DA]" />
+                      <span className="hidden min-[380px]:inline">Gelap</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               <div className="inline-flex items-center gap-2 min-w-0">
                 <span className="w-5 h-5 bg-[#D61F26] text-white font-display text-[10px] flex items-center justify-center shrink-0">
                   {userInitial}
                 </span>
-                <span className="font-bold truncate max-w-[140px] sm:max-w-[220px]">
+                <span className="font-bold truncate max-w-[115px] min-[400px]:max-w-[155px] sm:max-w-[220px]">
                   {sessionUser.name}
                 </span>
                 {isAdmin ? (
@@ -1197,13 +1279,13 @@ export default function App() {
           </div>
 
           {/* Sticky Editorial Manga Header */}
-          <header className="sticky top-0 z-40 bg-[#FAF8F3] border-b-[3px] border-[#0A0A0A]">
-            <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
-              {/* Brand Wordmark — full WAHYUDEV TOOLS text without truncation */}
+          <header className="sticky top-0 z-40 bg-[#FAF8F3] dark:bg-[#111110] border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]">
+            <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-3">
+              {/* Brand Wordmark — proportionally taller & bolder without stretching horizontally */}
               <button
                 type="button"
                 onClick={() => navigateTo('home')}
-                className="font-display text-[11px] min-[360px]:text-[12px] min-[400px]:text-[14px] sm:text-xl lg:text-2xl leading-none tracking-tight bg-[#0A0A0A] text-[#FAF8F3] px-2 min-[390px]:px-2.5 sm:px-3.5 py-1.5 border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#D61F26] sm:shadow-[3px_3px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform"
+                className="font-display text-[13px] min-[390px]:text-[14.5px] min-[430px]:text-[16px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#F3EFE6] text-[#FAF8F3] dark:text-[#0A0A0A] px-2.5 min-[390px]:px-3 sm:px-4 py-2.5 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform"
               >
                 WAHYUDEV TOOLS
               </button>
@@ -1219,8 +1301,8 @@ export default function App() {
                       onClick={() => navigateTo(item.id)}
                       className={`px-3.5 py-2 text-xs font-bold border-2 transition-colors whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-[#0A0A0A] text-[#FAF8F3] border-[#0A0A0A] shadow-[2px_2px_0px_#D61F26]'
-                          : 'bg-transparent text-[#0A0A0A] border-transparent hover:border-[#0A0A0A] hover:bg-white'
+                          ? 'bg-[#0A0A0A] dark:bg-[#F3EFE6] text-[#FAF8F3] dark:text-[#0A0A0A] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#D61F26]'
+                          : 'bg-transparent text-[#0A0A0A] dark:text-[#F3EFE6] border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] hover:bg-white dark:hover:bg-[#1A1A18]'
                       }`}
                     >
                       {item.label}
@@ -1229,8 +1311,8 @@ export default function App() {
                 })}
               </nav>
 
-              {/* Right Utility Controls */}
-              <div className="flex items-center gap-1 min-[390px]:gap-1.5 sm:gap-2 shrink-0">
+              {/* Right Utility Controls — exact equal dimensions & comfortable gap */}
+              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
                 <NotificationBell
                   notifications={notifications}
                   unreadCount={unreadNotifCount}
@@ -1248,9 +1330,9 @@ export default function App() {
                     type="button"
                     onClick={() => setDotsMenuOpen((o) => !o)}
                     aria-label="Menu akun"
-                    className="w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-10 sm:h-10 bg-white border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] flex items-center justify-center cursor-pointer hover:bg-[#ECEAE3]"
+                    className="w-9 h-9 sm:w-10 sm:h-10 bg-white dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#252522] transition-colors"
                   >
-                    <MoreVertical className="w-4 h-4 text-[#0A0A0A]" />
+                    <MoreVertical className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6]" />
                   </button>
 
                   <AnimatePresence>
@@ -1260,9 +1342,9 @@ export default function App() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 4, scale: 0.96 }}
                         transition={{ duration: 0.14 }}
-                        className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] bg-white border-[3px] border-[#0A0A0A] shadow-[6px_6px_0px_#0A0A0A] overflow-hidden z-50"
+                        className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] bg-white dark:bg-[#1A1A18] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[6px_6px_0px_#0A0A0A] dark:shadow-[6px_6px_0px_#3D3B35] overflow-hidden z-50"
                       >
-                        <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 border-b-2 border-[#0A0A0A]">
+                        <div className="bg-[#0A0A0A] dark:bg-[#111110] text-[#FAF8F3] px-4 py-3 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA]">
                           <div className="font-display text-sm truncate">{sessionUser.name}</div>
                           <div className="font-mono text-[10px] text-[#DCDAD2] truncate">
                             {sessionUser.email}
@@ -1273,10 +1355,30 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => {
+                              toggleTheme();
+                            }}
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#252522] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center justify-between gap-2.5 cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-2.5">
+                              {isDark ? (
+                                <Sun className="w-4 h-4 text-[#FDE047] shrink-0" />
+                              ) : (
+                                <Moon className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6] shrink-0" />
+                              )}
+                              <span>Mode Tampilan Manga</span>
+                            </span>
+                            <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196]">
+                              {isDark ? 'Gelap' : 'Terang'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
                               setDotsMenuOpen(false);
                               setChatOpen(true);
                             }}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#252522] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5 cursor-pointer"
                           >
                             <MessageSquare className="w-4 h-4 text-[#1D9BF0] shrink-0" />
                             <span>{isAdmin ? 'Inbox Live Chat' : 'Live Chat Admin'}</span>
@@ -1287,9 +1389,9 @@ export default function App() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setDotsMenuOpen(false)}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5"
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#252522] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5"
                           >
-                            <ExternalLink className="w-4 h-4 text-[#0F7B53] shrink-0" />
+                            <ExternalLink className="w-4 h-4 text-[#0F7B53] dark:text-[#22C58B] shrink-0" />
                             <span>Saluran WhatsApp Resmi</span>
                           </a>
 
@@ -1298,12 +1400,12 @@ export default function App() {
                             onAfterAction={() => setDotsMenuOpen(false)}
                           />
 
-                          <div className="my-1 border-t-2 border-[#0A0A0A]/15" />
+                          <div className="my-1 border-t-2 border-[#0A0A0A]/15 dark:border-[#EBE6DA]/15" />
 
                           <button
                             type="button"
                             onClick={handleSignOut}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#252522] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5 cursor-pointer"
                           >
                             <LogOut className="w-4 h-4 shrink-0" />
                             <span>Keluar ({sessionUser.name}) — Data Aman</span>
@@ -1316,7 +1418,7 @@ export default function App() {
                                 setDotsMenuOpen(false);
                                 setDeleteModalOpen(true);
                               }}
-                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#D61F26] hover:bg-[#D61F26] hover:text-white border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer transition-colors"
+                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#D61F26] dark:text-[#FF6B6B] hover:bg-[#D61F26] hover:text-white border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#EBE6DA] flex items-center gap-2.5 cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-4 h-4 shrink-0" />
                               <span>Hapus Akun Permanen</span>
@@ -1333,7 +1435,7 @@ export default function App() {
                   type="button"
                   onClick={() => setMobileMenuOpen((o) => !o)}
                   aria-label="Buka menu navigasi"
-                  className="lg:hidden w-8 h-8 min-[390px]:w-9 min-[390px]:h-9 sm:w-10 sm:h-10 bg-white border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] flex items-center justify-center cursor-pointer"
+                  className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 bg-white dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#252522] transition-colors"
                 >
                   {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
                 </button>
@@ -1348,7 +1450,7 @@ export default function App() {
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.16 }}
-                  className="lg:hidden overflow-hidden border-t-2 border-[#0A0A0A] bg-white"
+                  className="lg:hidden overflow-hidden border-t-2 border-[#0A0A0A] dark:border-[#EBE6DA] bg-white dark:bg-[#1A1A18]"
                   aria-label="Navigasi seluler"
                 >
                   <div className="p-3 grid grid-cols-2 gap-2">
@@ -1359,10 +1461,10 @@ export default function App() {
                           key={item.id}
                           type="button"
                           onClick={() => navigateTo(item.id)}
-                          className={`px-3 py-2.5 text-xs font-bold border-2 border-[#0A0A0A] cursor-pointer text-left ${
+                          className={`px-3 py-2.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer text-left ${
                             active
-                              ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[2px_2px_0px_#D61F26]'
-                              : 'bg-[#FAF8F3] text-[#0A0A0A]'
+                              ? 'bg-[#0A0A0A] dark:bg-[#F3EFE6] text-[#FAF8F3] dark:text-[#0A0A0A] shadow-[2px_2px_0px_#D61F26]'
+                              : 'bg-[#FAF8F3] dark:bg-[#252522] text-[#0A0A0A] dark:text-[#F3EFE6]'
                           }`}
                         >
                           {item.label}
@@ -1389,19 +1491,19 @@ export default function App() {
                 >
                   {/* Editorial Manga Hero */}
                   <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch min-w-0">
-                    <div className="lg:col-span-7 manga-panel bg-[#FFFFFF] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
+                    <div className="lg:col-span-7 manga-panel bg-[#FFFFFF] dark:bg-[#1A1A18] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
                       <div className="space-y-3.5 sm:space-y-4">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] tabular-nums">
-                          <span className="text-[#D61F26]">Langsung di browser</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#A6A196] tabular-nums">
+                          <span className="text-[#D61F26] dark:text-[#FF6B6B]">Langsung di browser</span>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#0A0A0A]">
+                          <span className="text-[#0A0A0A] dark:text-[#F3EFE6]">
                             {TOOLS.length} tools · {TOOL_CATEGORIES.length} kategori
                           </span>
                         </div>
-                        <h1 className="font-display text-[1.7rem] min-[380px]:text-3xl sm:text-5xl text-[#0A0A0A] leading-[1.08] tracking-tight">
+                        <h1 className="font-display text-[1.7rem] min-[380px]:text-3xl sm:text-5xl text-[#0A0A0A] dark:text-[#F3EFE6] leading-[1.08] tracking-tight">
                           Semua Tools Web Siap Pakai di Browser.
                         </h1>
-                        <p className="text-sm sm:text-base text-[#35332E] leading-relaxed font-medium max-w-xl">
+                        <p className="text-sm sm:text-base text-[#35332E] dark:text-[#D7D2C6] leading-relaxed font-medium max-w-xl">
                           Jalankan langsung dari browser: <strong>Generator stiker &amp; fake lobby</strong>, <strong>Downloader sosial media</strong>, <strong>Stalker game</strong>, <strong>AI Chat</strong>, <strong>Al-Quran Audio</strong>, <strong>Jadwal Sholat</strong>, hingga <strong>Komiku Reader</strong>.
                         </p>
                       </div>
@@ -1438,7 +1540,7 @@ export default function App() {
                           }}
                           className="manga-btn-paper px-4 py-3 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
                         >
-                          <BookOpen className="w-4 h-4 text-[#0F7B53]" />
+                          <BookOpen className="w-4 h-4 text-[#0F7B53] dark:text-[#22C58B]" />
                           <span>Al-Quran Audio</span>
                         </button>
                       </div>
@@ -1501,16 +1603,16 @@ export default function App() {
                           className="manga-card p-4 text-left flex items-center gap-3 cursor-pointer group"
                         >
                           <div
-                            className="w-10 h-10 border-2 border-[#0A0A0A] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A]"
+                            className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35]"
                             style={{ backgroundColor: quick.color }}
                           >
                             <ToolIcon name={target.icon} className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] group-hover:text-[#D61F26] truncate">
+                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F3EFE6] group-hover:text-[#D61F26] dark:group-hover:text-[#FF6B6B] truncate">
                               {quick.label}
                             </div>
-                            <div className="font-mono text-[10px] text-[#52504A] truncate">
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196] truncate">
                               {quick.sub}
                             </div>
                           </div>
@@ -1521,8 +1623,8 @@ export default function App() {
 
                   {/* Category Chapters */}
                   <section className="space-y-4">
-                    <div className="flex items-end justify-between gap-4 border-b-[3px] border-[#0A0A0A] pb-3">
-                      <h2 className="font-display text-2xl text-[#0A0A0A]">Chapter Kategori</h2>
+                    <div className="flex items-end justify-between gap-4 border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] pb-3">
+                      <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]">Chapter Kategori</h2>
                       <button
                         type="button"
                         onClick={() => {
@@ -1530,7 +1632,7 @@ export default function App() {
                           setSearchQuery('');
                           navigateTo('tools');
                         }}
-                        className="font-mono text-xs font-bold text-[#D61F26] hover:underline cursor-pointer"
+                        className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#FF6B6B] hover:underline cursor-pointer"
                       >
                         Lihat semua →
                       </button>
@@ -1550,15 +1652,15 @@ export default function App() {
                             className="manga-card p-4 text-left space-y-2 cursor-pointer group"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-xs font-bold text-[#52504A] tabular-nums">
+                              <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#A6A196] tabular-nums">
                                 {cat.chapterCode}.
                               </span>
-                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#D61F26]" />
+                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B]" />
                             </div>
-                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] group-hover:text-[#D61F26] transition-colors">
+                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F3EFE6] group-hover:text-[#D61F26] dark:group-hover:text-[#FF6B6B] transition-colors">
                               {cat.shortLabel}
                             </div>
-                            <div className="font-mono text-[10px] font-bold text-[#52504A]">
+                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A6A196]">
                               {count} tools siap pakai
                             </div>
                           </button>
@@ -1569,9 +1671,9 @@ export default function App() {
 
                   {/* Featured Tools Grid */}
                   <section className="space-y-4">
-                    <div className="flex items-end justify-between gap-4 border-b-[3px] border-[#0A0A0A] pb-3">
+                    <div className="flex items-end justify-between gap-4 border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] pb-3">
                       <div>
-                        <h2 className="font-display text-2xl text-[#0A0A0A]">
+                        <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]">
                           Tools Unggulan
                         </h2>
                       </div>
@@ -1581,7 +1683,7 @@ export default function App() {
                           setToolCategoryFilter('all');
                           navigateTo('tools');
                         }}
-                        className="font-mono text-xs font-bold text-[#0A0A0A] hover:text-[#D61F26] cursor-pointer"
+                        className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] hover:text-[#D61F26] dark:hover:text-[#FF6B6B] cursor-pointer"
                       >
                         Semua ({TOOLS.length}) →
                       </button>
@@ -1629,23 +1731,23 @@ export default function App() {
                   transition={{ duration: 0.18 }}
                   className="space-y-6"
                 >
-                  <div className="border-b-[3px] border-[#0A0A0A] pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                  <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div>
-                      <span className="font-mono text-xs font-semibold text-[#D61F26]">
+                      <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#FF6B6B]">
                         Katalog lengkap · Langsung di browser
                       </span>
-                      <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
+                      <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#F3EFE6]">
                         Semua Tools Web ({TOOLS.length})
                       </h1>
                     </div>
                     <div className="relative w-full sm:w-72 lg:w-80">
-                      <Search className="w-4 h-4 text-[#0A0A0A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Search className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="search"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Cari tool (brat, tiktok, quran, ff)..."
-                        className="manga-input w-full pl-9 pr-3 py-2.5 text-xs font-medium bg-white"
+                        className="manga-input w-full pl-9 pr-3 py-2.5 text-xs font-medium bg-white dark:bg-[#1A1A18]"
                       />
                     </div>
                   </div>
@@ -1655,10 +1757,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setToolCategoryFilter('all')}
-                      className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] cursor-pointer transition-colors ${
+                      className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer transition-colors ${
                         toolCategoryFilter === 'all'
-                          ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A]'
-                          : 'bg-white text-[#0A0A0A] hover:bg-[#ECEAE3]'
+                          ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35]'
+                          : 'bg-white dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27]'
                       }`}
                     >
                       Semua ({TOOLS.length})
@@ -1671,10 +1773,10 @@ export default function App() {
                           key={cat.id}
                           type="button"
                           onClick={() => setToolCategoryFilter(cat.id)}
-                          className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                          className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                             active
-                              ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[2px_2px_0px_#D61F26]'
-                              : 'bg-white text-[#0A0A0A] hover:bg-[#ECEAE3]'
+                              ? 'bg-[#0A0A0A] dark:bg-[#F3EFE6] text-[#FAF8F3] dark:text-[#0A0A0A] shadow-[2px_2px_0px_#D61F26]'
+                              : 'bg-white dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27]'
                           }`}
                         >
                           <ToolIcon name={cat.icon} className="w-3.5 h-3.5" />
@@ -1685,11 +1787,11 @@ export default function App() {
                   </div>
 
                   {filteredTools.length === 0 ? (
-                    <div className="manga-panel bg-white p-10 text-center space-y-3">
-                      <div className="font-display text-lg text-[#0A0A0A]">
+                    <div className="manga-panel bg-white dark:bg-[#1A1A18] p-10 text-center space-y-3">
+                      <div className="font-display text-lg text-[#0A0A0A] dark:text-[#F3EFE6]">
                         Tool tidak ditemukan
                       </div>
-                      <p className="text-xs text-[#52504A]">
+                      <p className="text-xs text-[#52504A] dark:text-[#A6A196]">
                         Coba ubah kata kunci pencarian atau pilih kategori lain.
                       </p>
                       <button
@@ -1709,16 +1811,16 @@ export default function App() {
                         const group = TOOLS.filter((t) => t.category === cat.id);
                         return (
                           <section key={cat.id} className="space-y-4">
-                            <div className="flex items-end justify-between gap-3 border-b-2 border-[#0A0A0A] pb-2">
+                            <div className="flex items-end justify-between gap-3 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] pb-2">
                               <div className="flex items-baseline gap-2">
-                                <span className="font-mono text-sm font-bold text-[#D61F26] tabular-nums">
+                                <span className="font-mono text-sm font-bold text-[#D61F26] dark:text-[#FF6B6B] tabular-nums">
                                   {cat.chapterCode}.
                                 </span>
-                                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A]">
+                                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]">
                                   {cat.label}
                                 </h2>
                               </div>
-                              <span className="font-mono text-[11px] font-semibold text-[#52504A] tabular-nums whitespace-nowrap">
+                              <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#A6A196] tabular-nums whitespace-nowrap">
                                 {group.length} tools
                               </span>
                             </div>
@@ -1762,22 +1864,22 @@ export default function App() {
                   transition={{ duration: 0.18 }}
                   className="space-y-6"
                 >
-                  <div className="border-b-[3px] border-[#0A0A0A] pb-4 space-y-1">
-                    <span className="font-mono text-[10px] font-bold text-[#D61F26]">
+                  <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] pb-4 space-y-1">
+                    <span className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#FF6B6B]">
                       KOLEKSI PRIBADI
                     </span>
-                    <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
+                    <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#F3EFE6]">
                       Tools Tersimpan ({savedTools.length})
                     </h1>
                   </div>
 
                   {savedTools.length === 0 ? (
-                    <div className="manga-panel bg-white p-10 text-center space-y-3">
-                      <Bookmark className="w-8 h-8 text-[#D61F26] mx-auto" />
-                      <div className="font-display text-lg text-[#0A0A0A]">
+                    <div className="manga-panel bg-white dark:bg-[#1A1A18] p-10 text-center space-y-3">
+                      <Bookmark className="w-8 h-8 text-[#D61F26] dark:text-[#FF6B6B] mx-auto" />
+                      <div className="font-display text-lg text-[#0A0A0A] dark:text-[#F3EFE6]">
                         Belum ada tool tersimpan
                       </div>
-                      <p className="text-xs text-[#52504A] max-w-md mx-auto">
+                      <p className="text-xs text-[#52504A] dark:text-[#A6A196] max-w-md mx-auto">
                         Ketuk ikon hati pada kartu tool favoritmu agar bisa langsung dibuka kembali kapan saja.
                       </p>
                       <button
@@ -1864,7 +1966,7 @@ export default function App() {
             </AnimatePresence>
           </main>
 
-          <footer className="border-t-[3px] border-[#0A0A0A] bg-[#0A0A0A] mt-12">
+          <footer className="border-t-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] bg-[#0A0A0A] mt-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-[#DCDAD2]">
               <div>
                 © 2026 <span className="text-[#FAF8F3] font-bold">{DEVELOPER.name}</span> · WahyuDev Tools
@@ -1902,7 +2004,7 @@ export default function App() {
                   title="Kembali ke atas"
                   className="manga-btn-paper p-3 cursor-pointer"
                 >
-                  <ArrowUp className="w-4 h-4 text-[#0A0A0A]" />
+                  <ArrowUp className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6]" />
                 </motion.button>
               )}
             </AnimatePresence>
@@ -1977,28 +2079,28 @@ const ToolCard = memo(function ToolCard({
           onSelect(tool);
         }
       }}
-      className="manga-card cv-auto p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white"
+      className="manga-card cv-auto p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#1A1A18]"
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-11 h-11 border-2 border-[#0A0A0A] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#0A0A0A] group-hover:rotate-[-3deg] transition-transform"
+              className="w-11 h-11 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] group-hover:rotate-[-3deg] transition-transform"
               style={{ backgroundColor: cat?.accent || '#0A0A0A' }}
             >
               <ToolIcon name={tool.icon} className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[10px] font-semibold text-[#52504A]">
+              <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[10px] font-semibold text-[#52504A] dark:text-[#A6A196]">
                 <span>{cat?.shortLabel}</span>
                 {tool.badge && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#D61F26]">{tool.badge}</span>
+                    <span className="text-[#D61F26] dark:text-[#FF6B6B]">{tool.badge}</span>
                   </>
                 )}
               </div>
-              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] leading-snug mt-0.5 group-hover:text-[#D61F26] transition-colors">
+              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#F3EFE6] leading-snug mt-0.5 group-hover:text-[#D61F26] dark:group-hover:text-[#FF6B6B] transition-colors">
                 {tool.title}
               </h3>
             </div>
@@ -2011,31 +2113,31 @@ const ToolCard = memo(function ToolCard({
               onToggleSave(tool.id);
             }}
             aria-label={isSaved ? 'Hapus dari tersimpan' : 'Simpan tool'}
-            className={`p-1.5 border-2 border-[#0A0A0A] cursor-pointer shrink-0 ${
-              isSaved ? 'bg-[#D61F26] text-white' : 'bg-[#FAF8F3] text-[#0A0A0A] hover:bg-[#ECEAE3]'
+            className={`p-1.5 border-2 border-[#0A0A0A] dark:border-[#EBE6DA] cursor-pointer shrink-0 ${
+              isSaved ? 'bg-[#D61F26] text-white' : 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] hover:bg-[#ECEAE3] dark:hover:bg-[#2B2B27]'
             }`}
           >
             <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-white' : ''}`} />
           </button>
         </div>
 
-        <p className="text-xs text-[#52504A] leading-relaxed font-medium line-clamp-2">
+        <p className="text-xs text-[#52504A] dark:text-[#A6A196] leading-relaxed font-medium line-clamp-2">
           {tool.subtitle}
         </p>
       </div>
 
-      <div className="pt-2.5 border-t border-[#0A0A0A]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
-        <span className="font-mono text-[10px] text-[#52504A] inline-flex items-center gap-1">
+      <div className="pt-2.5 border-t border-[#0A0A0A]/15 dark:border-[#EBE6DA]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
+        <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A6A196] inline-flex items-center gap-1">
           {tool.requiresKey ? (
             <>
-              <KeyRound className="w-3 h-3 text-[#92400E]" />
+              <KeyRound className="w-3 h-3 text-[#92400E] dark:text-[#F59E0B]" />
               <span>API KEY</span>
             </>
           ) : (
             <span>Siap Pakai</span>
           )}
         </span>
-        <span className="font-display text-[#D61F26] inline-flex items-center gap-1 shrink-0">
+        <span className="font-display text-[#D61F26] dark:text-[#FF6B6B] inline-flex items-center gap-1 shrink-0">
           <span>Buka</span>
           <Play className="w-3 h-3 fill-[#D61F26]" />
         </span>

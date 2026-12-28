@@ -26,6 +26,7 @@ import {
   markDbNotificationRead,
   mutateAtomicUserLimit,
   setAppSetting,
+  touchDbUserLastSeen,
   upsertDbTopUpOrder,
   upsertDbUser,
 } from '../src/db/users.ts';
@@ -216,22 +217,68 @@ const firebaseTokenCache = new Map<
   { user: { uid: string; email: string; name: string; emailVerified: boolean }; expiresAt: number }
 >();
 
-const ONLINE_WINDOW_MS = 75_000;
+const ONLINE_WINDOW_MS = 90_000;
+const PRESENCE_DB_TOUCH_THROTTLE_MS = 12_000;
 const onlinePresenceByEmail = new Map<string, number>();
+const lastDbPresenceTouchByEmail = new Map<string, number>();
 
 function markUserOnline(email: string): void {
-  const key = email.toLowerCase();
+  const key = email.trim().toLowerCase();
+  if (!key) return;
   const now = Date.now();
+  const prevMem = onlinePresenceByEmail.get(key) || 0;
+  const wasOffline = prevMem === 0 || now - prevMem > ONLINE_WINDOW_MS;
   onlinePresenceByEmail.set(key, now);
   const acc = accountsByEmail.get(key);
   if (acc) acc.lastSeenAt = now;
+  const lastTouch = lastDbPresenceTouchByEmail.get(key) || 0;
+  if (isSqlConfigured() && (wasOffline || now - lastTouch >= PRESENCE_DB_TOUCH_THROTTLE_MS)) {
+    lastDbPresenceTouchByEmail.set(key, now);
+    void touchDbUserLastSeen(key, now);
+  }
+}
+
+async function markUserOnlineAsync(email: string): Promise<void> {
+  const key = email.trim().toLowerCase();
+  if (!key) return;
+  const now = Date.now();
+  const prevMem = onlinePresenceByEmail.get(key) || 0;
+  const wasOffline = prevMem === 0 || now - prevMem > ONLINE_WINDOW_MS;
+  onlinePresenceByEmail.set(key, now);
+  const acc = accountsByEmail.get(key);
+  if (acc) acc.lastSeenAt = now;
+  const lastTouch = lastDbPresenceTouchByEmail.get(key) || 0;
+  if (isSqlConfigured() && (wasOffline || now - lastTouch >= PRESENCE_DB_TOUCH_THROTTLE_MS)) {
+    lastDbPresenceTouchByEmail.set(key, now);
+    await touchDbUserLastSeen(key, now);
+    invalidatePresenceCache();
+  }
 }
 
 function markUserOffline(email: string): void {
-  const key = email.toLowerCase();
+  const key = email.trim().toLowerCase();
+  if (!key) return;
   onlinePresenceByEmail.delete(key);
+  lastDbPresenceTouchByEmail.delete(key);
   const acc = accountsByEmail.get(key);
   if (acc) acc.lastSeenAt = 0;
+  if (isSqlConfigured()) {
+    void touchDbUserLastSeen(key, 0);
+  }
+  invalidatePresenceCache();
+}
+
+async function markUserOfflineAsync(email: string): Promise<void> {
+  const key = email.trim().toLowerCase();
+  if (!key) return;
+  onlinePresenceByEmail.delete(key);
+  lastDbPresenceTouchByEmail.delete(key);
+  const acc = accountsByEmail.get(key);
+  if (acc) acc.lastSeenAt = 0;
+  if (isSqlConfigured()) {
+    await touchDbUserLastSeen(key, 0);
+  }
+  invalidatePresenceCache();
 }
 
 interface PresenceSnapshot {
@@ -254,35 +301,44 @@ function invalidatePresenceCache(): void {
 }
 
 function buildPresenceFromRows(
-  rows: Array<{ email: string; isAdmin?: boolean; emailVerified?: boolean }>
+  rows: Array<{ email: string; isAdmin?: boolean; emailVerified?: boolean; lastSeenAt?: number }>
 ): PresenceSnapshot {
+  const now = Date.now();
   // Deduplicate by canonical Gmail/email address so dot-aliases never double count
-  const byCanonical = new Map<string, boolean>();
+  const byCanonical = new Map<string, { isAdmin: boolean; lastSeenAt: number }>();
   for (const row of rows) {
     const rawEmail = String(row.email || '').trim().toLowerCase();
     if (!rawEmail) continue;
     const isAdmin = isAdminEmail(rawEmail) || Boolean(row.isAdmin);
     if (!isAdmin && row.emailVerified === false) continue;
     const key = canonicalizeEmail(rawEmail);
+    const memSeen = onlinePresenceByEmail.get(rawEmail) || 0;
+    const accSeen = accountsByEmail.get(rawEmail)?.lastSeenAt || 0;
+    const effectiveSeen = Math.max(Number(row.lastSeenAt || 0), memSeen, accSeen);
     const prev = byCanonical.get(key);
-    byCanonical.set(key, Boolean(prev || isAdmin));
+    byCanonical.set(key, {
+      isAdmin: Boolean(prev?.isAdmin || isAdmin),
+      lastSeenAt: Math.max(prev?.lastSeenAt || 0, effectiveSeen),
+    });
   }
 
-  let adminCount = 0;
-  let userCount = 0;
-  for (const isAdmin of byCanonical.values()) {
-    if (isAdmin) adminCount += 1;
-    else userCount += 1;
+  let onlineAdminCount = 0;
+  let onlineUserCount = 0;
+  const totalRegistered = byCanonical.size;
+  for (const entry of byCanonical.values()) {
+    const isOnline = entry.lastSeenAt > 0 && now - entry.lastSeenAt <= ONLINE_WINDOW_MS;
+    if (!isOnline) continue;
+    if (entry.isAdmin) onlineAdminCount += 1;
+    else onlineUserCount += 1;
   }
-  const totalCombined = userCount + adminCount;
-  // Registered users & admin remain counted as Online together (User + Admin = 1 total) until permanent deletion.
+  const onlineCount = onlineUserCount + onlineAdminCount;
   return {
-    onlineCount: totalCombined,
-    userCount,
-    adminCount,
-    totalRegistered: totalCombined,
-    activeTabCount: totalCombined,
-    updatedAt: Date.now(),
+    onlineCount,
+    userCount: onlineUserCount,
+    adminCount: onlineAdminCount,
+    totalRegistered,
+    activeTabCount: onlineCount,
+    updatedAt: now,
   };
 }
 
@@ -291,6 +347,7 @@ function getPresenceSnapshot(): PresenceSnapshot {
     email: acc.email,
     isAdmin: Boolean(acc.isAdmin || isAdminEmail(acc.email)),
     emailVerified: Boolean(acc.emailVerified),
+    lastSeenAt: Math.max(Number(acc.lastSeenAt || 0), onlinePresenceByEmail.get(acc.email.toLowerCase()) || 0),
   }));
   return buildPresenceFromRows(memRows);
 }
@@ -309,8 +366,13 @@ async function computeExactPresenceSnapshot(force = false): Promise<PresenceSnap
   const p = (async (): Promise<PresenceSnapshot | null> => {
     try {
       const dbRows = await listDbUserAccountsSummary();
-      const combinedRows: Array<{ email: string; isAdmin?: boolean; emailVerified?: boolean }> = [...dbRows];
-      // Ensure active Admin account is always included & synced if not yet written to PostgreSQL
+      const combinedRows: Array<{
+        email: string;
+        isAdmin?: boolean;
+        emailVerified?: boolean;
+        lastSeenAt?: number;
+      }> = [...dbRows];
+      // Ensure active Admin account is included if not yet written to DB
       const adminEmail = getAdminEmail();
       const adminCanonical = canonicalizeEmail(adminEmail);
       const hasAdminInDb = dbRows.some(
@@ -319,7 +381,15 @@ async function computeExactPresenceSnapshot(force = false): Promise<PresenceSnap
       if (!hasAdminInDb) {
         const memAdmin = accountsByEmail.get(adminEmail);
         if (memAdmin) {
-          combinedRows.push({ email: memAdmin.email, isAdmin: true, emailVerified: true });
+          combinedRows.push({
+            email: memAdmin.email,
+            isAdmin: true,
+            emailVerified: true,
+            lastSeenAt: Math.max(
+              Number(memAdmin.lastSeenAt || 0),
+              onlinePresenceByEmail.get(adminEmail.toLowerCase()) || 0
+            ),
+          });
           syncAccountToDb(memAdmin);
         }
       }
@@ -3541,15 +3611,34 @@ export function createApp() {
   });
 
   // Logout: ONLY clears session cookie & online presence. Account data ALWAYS stays safe & persisted!
-  app.post('/api/auth/logout', (req: Request, res: Response) => {
+  app.post('/api/auth/logout', async (req: Request, res: Response) => {
     if (!isSafeCookieMutation(req)) {
       res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
       return;
     }
+    const authHeader = String(req.headers.authorization || '');
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
+    const emailsToOffline = new Set<string>();
     if (cookieToken) {
       const session = verifySessionToken(cookieToken);
-      if (session?.email) markUserOffline(session.email);
+      if (session?.email) emailsToOffline.add(session.email);
+    }
+    if (bearerToken) {
+      const session = verifySessionToken(bearerToken);
+      if (session?.email) {
+        emailsToOffline.add(session.email);
+      } else if (isJwtFormat(bearerToken)) {
+        try {
+          const fb = await verifyFirebaseIdTokenLocally(bearerToken);
+          if (fb?.email) emailsToOffline.add(fb.email);
+        } catch {
+          // Ignore invalid bearer token during logout
+        }
+      }
+    }
+    for (const em of emailsToOffline) {
+      await markUserOfflineAsync(em);
     }
     clearSessionCookie(res);
     res.json({ ok: true });
@@ -3570,7 +3659,7 @@ export function createApp() {
       }
     }
     if (currentUser && currentUser.emailVerified) {
-      markUserOnline(currentUser.email);
+      await markUserOnlineAsync(currentUser.email);
       const token = signSessionToken({
         userId: currentUser.id,
         email: currentUser.email,
@@ -3603,10 +3692,10 @@ export function createApp() {
     });
   });
 
-  // Accurate combined online presence (Users + Admin = 1 total) backed directly by PostgreSQL
+  // Accurate real-time online presence backed by last_seen_at in DB + memory
   app.post('/api/presence/heartbeat', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (req.authedUser?.email) {
-      markUserOnline(req.authedUser.email);
+      await markUserOnlineAsync(req.authedUser.email);
     }
     setNoStoreHeaders(res);
     const presence = await computeExactPresenceSnapshot();
@@ -3617,8 +3706,33 @@ export function createApp() {
     res.json({ ok: true, ...presence });
   });
 
-  // Tab-close beacon: users remain Online until permanent account deletion
-  app.post('/api/presence/offline', (_req: Request, res: Response) => {
+  // Tab-close / unload beacon: immediately marks authenticated user offline
+  app.post('/api/presence/offline', async (req: Request, res: Response) => {
+    setNoStoreHeaders(res);
+    const authHeader = String(req.headers.authorization || '');
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
+    const emailsToOffline = new Set<string>();
+    if (cookieToken) {
+      const session = verifySessionToken(cookieToken);
+      if (session?.email) emailsToOffline.add(session.email);
+    }
+    if (bearerToken) {
+      const session = verifySessionToken(bearerToken);
+      if (session?.email) {
+        emailsToOffline.add(session.email);
+      } else if (isJwtFormat(bearerToken)) {
+        try {
+          const fb = await verifyFirebaseIdTokenLocally(bearerToken);
+          if (fb?.email) emailsToOffline.add(fb.email);
+        } catch {
+          // Ignore invalid beacon token
+        }
+      }
+    }
+    for (const em of emailsToOffline) {
+      await markUserOfflineAsync(em);
+    }
     res.json({ ok: true });
   });
 

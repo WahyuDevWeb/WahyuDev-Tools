@@ -34,8 +34,8 @@ interface AutoDismissAlertProps {
 const VARIANT_CLASSES: Record<AutoDismissAlertVariant, string> = {
   ok: 'bg-[#0F7B53] text-white',
   err: 'bg-[#D61F26] text-white',
-  notice: 'bg-[#FAF8F3] text-[#0A0A0A]',
-  softOk: 'bg-[#FAF8F3] text-[#0F7B53]',
+  notice: 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6]',
+  softOk: 'bg-[#FAF8F3] dark:bg-[#111110] text-[#0F7B53] dark:text-[#22C58B]',
 };
 
 const BAR_CLASSES: Record<AutoDismissAlertVariant, string> = {
@@ -118,14 +118,14 @@ export function AutoDismissAlert({
   const borderClass = darkSurface
     ? 'border-2 border-white/40'
     : prominent
-    ? 'border-[3px] border-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A]'
-    : 'border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A]';
+    ? 'border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#3D3B35]'
+    : 'border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35]';
 
   const closeBtnColor =
     variant === 'notice'
-      ? 'text-[#0A0A0A]/65 hover:text-[#0A0A0A]'
+      ? 'text-[#0A0A0A]/65 hover:text-[#0A0A0A] dark:hover:text-[#F3EFE6]'
       : variant === 'softOk'
-      ? 'text-[#0F7B53]/70 hover:text-[#0F7B53]'
+      ? 'text-[#0F7B53] dark:text-[#22C58B]/70 hover:text-[#0F7B53]'
       : 'text-white/80 hover:text-white';
 
   return (

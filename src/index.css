@@ -17,10 +17,63 @@
   --color-verified: #1d9bf0;
 }
 
+:root {
+  color-scheme: light;
+  --wd-paper: #faf8f3;
+  --wd-sheet: #ffffff;
+  --wd-sheet-hover: #faf8f3;
+  --wd-tone: #eceae3;
+  --wd-panel-tone: #f2efe8;
+  --wd-tone-deep: #d6d3c9;
+  --wd-ink: #0a0a0a;
+  --wd-ink-hover: #1f1f1f;
+  --wd-ink-fg: #faf8f3;
+  --wd-body: #35332e;
+  --wd-muted: #52504a;
+  --wd-placeholder: #77746d;
+  --wd-border: #0a0a0a;
+  --wd-shadow: #0a0a0a;
+  --wd-crimson: #d61f26;
+  --wd-crimson-hover: #e32c33;
+  --wd-dot-rgb: 10, 10, 10;
+  --wd-dot-alpha: 0.14;
+  --wd-dot-med-alpha: 0.22;
+  --wd-hatch-alpha: 0.06;
+  --wd-speed-alpha: 0.05;
+  --wd-scroll-track: #eceae3;
+  --wd-scroll-thumb: #0a0a0a;
+}
+
+.dark {
+  color-scheme: dark;
+  --wd-paper: #111110;
+  --wd-sheet: #1a1a18;
+  --wd-sheet-hover: #22221f;
+  --wd-tone: #252522;
+  --wd-panel-tone: #20201d;
+  --wd-tone-deep: #34332e;
+  --wd-ink: #f3efe6;
+  --wd-ink-hover: #e2dcd0;
+  --wd-ink-fg: #0f0f0e;
+  --wd-body: #d7d2c6;
+  --wd-muted: #a6a196;
+  --wd-placeholder: #8a857b;
+  --wd-border: #ebe6da;
+  --wd-shadow: #3d3b35;
+  --wd-crimson: #e02b32;
+  --wd-crimson-hover: #f03d44;
+  --wd-dot-rgb: 235, 230, 218;
+  --wd-dot-alpha: 0.09;
+  --wd-dot-med-alpha: 0.14;
+  --wd-hatch-alpha: 0.07;
+  --wd-speed-alpha: 0.055;
+  --wd-scroll-track: #1a1a18;
+  --wd-scroll-thumb: #ebe6da;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    color-scheme: light;
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeSpeed;
@@ -28,8 +81,8 @@
   }
 
   body {
-    background-color: #faf8f3;
-    color: #0a0a0a;
+    background-color: var(--wd-paper);
+    color: var(--wd-ink);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -56,26 +109,26 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #eceae3;
-    border-left: 1px solid #0a0a0a;
+    background: var(--wd-scroll-track);
+    border-left: 1px solid var(--wd-border);
   }
   ::-webkit-scrollbar-thumb {
-    background: #0a0a0a;
-    border: 2px solid #eceae3;
+    background: var(--wd-scroll-thumb);
+    border: 2px solid var(--wd-scroll-track);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #d61f26;
+    background: var(--wd-crimson);
   }
 }
 
 /* Authentic Japanese Manga Screentone (Ami-ten) Dot Patterns */
 .screentone-light {
-  background-image: radial-gradient(rgba(10, 10, 10, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(var(--wd-dot-rgb), var(--wd-dot-alpha)) 1px, transparent 1px);
   background-size: 7px 7px;
 }
 
 .screentone-medium {
-  background-image: radial-gradient(rgba(10, 10, 10, 0.22) 1.15px, transparent 1.15px);
+  background-image: radial-gradient(rgba(var(--wd-dot-rgb), var(--wd-dot-med-alpha)) 1.15px, transparent 1.15px);
   background-size: 6px 6px;
 }
 
@@ -90,14 +143,14 @@
     -45deg,
     transparent,
     transparent 6px,
-    rgba(10, 10, 10, 0.06) 6px,
-    rgba(10, 10, 10, 0.06) 7px
+    rgba(var(--wd-dot-rgb), var(--wd-hatch-alpha)) 6px,
+    rgba(var(--wd-dot-rgb), var(--wd-hatch-alpha)) 7px
   );
 }
 
 /* Backward-compat halftone aliases */
 .halftone-light {
-  background-image: radial-gradient(rgba(10, 10, 10, 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(var(--wd-dot-rgb), 0.09) 1px, transparent 1px);
   background-size: 8px 8px;
 }
 .halftone-dark {
@@ -111,44 +164,48 @@
 
 /* Core Manga Tankōbon Panels — razor sharp gutters, pure ink drop shadows */
 .manga-panel {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2.5px solid #0a0a0a;
-  box-shadow: 5px 5px 0px #0a0a0a;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2.5px solid var(--wd-border);
+  box-shadow: 5px 5px 0px var(--wd-shadow);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
   transform: translate3d(0, 0, 0);
 }
 
 .manga-panel-ink {
   background: #0a0a0a;
   color: #faf8f3;
-  border: 2.5px solid #0a0a0a;
-  box-shadow: 6px 6px 0px #d61f26;
+  border: 2.5px solid var(--wd-border);
+  box-shadow: 6px 6px 0px var(--wd-crimson);
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, 0, 0);
 }
 
 .manga-panel-tone {
-  background: #f2efe8;
-  color: #0a0a0a;
-  border: 2.5px solid #0a0a0a;
-  box-shadow: 5px 5px 0px #0a0a0a;
+  background: var(--wd-panel-tone);
+  color: var(--wd-ink);
+  border: 2.5px solid var(--wd-border);
+  box-shadow: 5px 5px 0px var(--wd-shadow);
 }
 
 .manga-card {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-shadow);
   contain: layout style;
   transform: translate3d(0, 0, 0);
   transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 110ms ease;
+    background-color 110ms ease,
+    border-color 110ms ease;
 }
 
 .manga-card:hover {
-  background: #faf8f3;
-  border-color: #0a0a0a;
+  background: var(--wd-sheet-hover);
+  border-color: var(--wd-border);
   transform: translate3d(-3px, -3px, 0);
 }
 
@@ -158,9 +215,9 @@
 
 /* Manga Hanko Stamp (small red seal mark) */
 .manga-stamp {
-  background: #d61f26;
+  background: var(--wd-crimson);
   color: #ffffff;
-  border: 2px solid #0a0a0a;
+  border: 2px solid var(--wd-border);
   font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -171,10 +228,10 @@
 
 /* Manga Buttons — sharp ink outlines, punchy 120fps compositor press */
 .manga-btn-ink {
-  background: #0a0a0a;
-  color: #faf8f3;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #d61f26;
+  background: var(--wd-ink);
+  color: var(--wd-ink-fg);
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-crimson);
   font-weight: 700;
   transform: translate3d(0, 0, 0);
   transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -182,7 +239,7 @@
 }
 
 .manga-btn-ink:hover:not(:disabled) {
-  background: #1f1f1f;
+  background: var(--wd-ink-hover);
   transform: translate3d(-2px, -2px, 0);
 }
 
@@ -191,10 +248,10 @@
 }
 
 .manga-btn-paper {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
-  box-shadow: 3px 3px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
+  box-shadow: 3px 3px 0px var(--wd-shadow);
   font-weight: 700;
   transform: translate3d(0, 0, 0);
   transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -202,7 +259,7 @@
 }
 
 .manga-btn-paper:hover:not(:disabled) {
-  background: #eceae3;
+  background: var(--wd-tone);
   transform: translate3d(-2px, -2px, 0);
 }
 
@@ -211,10 +268,10 @@
 }
 
 .manga-btn-crimson {
-  background: #d61f26;
+  background: var(--wd-crimson);
   color: #ffffff;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #0a0a0a;
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-shadow);
   font-weight: 700;
   transform: translate3d(0, 0, 0);
   transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -222,7 +279,7 @@
 }
 
 .manga-btn-crimson:hover:not(:disabled) {
-  background: #e32c33;
+  background: var(--wd-crimson-hover);
   transform: translate3d(-2px, -2px, 0);
 }
 
@@ -260,49 +317,49 @@ a:focus-visible {
 
 /* Manga Sharp Ink Inputs */
 .manga-input {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
   transition: border-color 100ms ease;
 }
 
 .manga-input:focus {
   outline: none;
-  border-color: #d61f26;
-  box-shadow: 3px 3px 0px #d61f26;
+  border-color: var(--wd-crimson);
+  box-shadow: 3px 3px 0px var(--wd-crimson);
 }
 
 .manga-input::placeholder {
-  color: #77746d;
+  color: var(--wd-placeholder);
 }
 
 /* Backward-compat aliases so every modal & legacy control seamlessly matches Manga Ink-on-Paper */
 .comic-panel {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2.5px solid #0a0a0a;
-  box-shadow: 5px 5px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2.5px solid var(--wd-border);
+  box-shadow: 5px 5px 0px var(--wd-shadow);
 }
 
 .comic-panel-gold {
   background: #0a0a0a;
   color: #faf8f3;
-  border: 2.5px solid #0a0a0a;
-  box-shadow: 6px 6px 0px #d61f26;
+  border: 2.5px solid var(--wd-border);
+  box-shadow: 6px 6px 0px var(--wd-crimson);
 }
 
 .comic-panel-cream {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 3px solid #0a0a0a;
-  box-shadow: 7px 7px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 3px solid var(--wd-border);
+  box-shadow: 7px 7px 0px var(--wd-shadow);
 }
 
 .comic-card {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-shadow);
   contain: layout style;
   transform: translate3d(0, 0, 0);
   transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -313,64 +370,64 @@ a:focus-visible {
 }
 
 .comic-btn-gold {
-  background: #0a0a0a;
-  color: #faf8f3;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #d61f26;
+  background: var(--wd-ink);
+  color: var(--wd-ink-fg);
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-crimson);
   font-weight: 700;
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
 
 .comic-btn-gold:hover:not(:disabled) {
-  background: #1f1f1f;
+  background: var(--wd-ink-hover);
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0px #d61f26;
+  box-shadow: 5px 5px 0px var(--wd-crimson);
 }
 
 .comic-btn-gold:active:not(:disabled) {
   transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0px #d61f26;
+  box-shadow: 1px 1px 0px var(--wd-crimson);
 }
 
 .comic-btn-cobalt {
-  background: #d61f26;
+  background: var(--wd-crimson);
   color: #ffffff;
-  border: 2px solid #0a0a0a;
-  box-shadow: 4px 4px 0px #0a0a0a;
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-shadow);
   font-weight: 700;
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
 
 .comic-btn-cobalt:hover:not(:disabled) {
-  background: #e32c33;
+  background: var(--wd-crimson-hover);
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0px #0a0a0a;
+  box-shadow: 5px 5px 0px var(--wd-shadow);
 }
 
 .comic-btn-dark {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
-  box-shadow: 3px 3px 0px #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
+  box-shadow: 3px 3px 0px var(--wd-shadow);
   font-weight: 700;
   transition: transform 100ms ease, box-shadow 100ms ease;
 }
 
 .comic-btn-dark:hover:not(:disabled) {
-  background: #eceae3;
+  background: var(--wd-tone);
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0px #0a0a0a;
+  box-shadow: 4px 4px 0px var(--wd-shadow);
 }
 
 .comic-input, .comic-input-light {
-  background: #ffffff;
-  color: #0a0a0a;
-  border: 2px solid #0a0a0a;
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
 }
 
 .comic-input:focus, .comic-input-light:focus {
   outline: none;
-  box-shadow: 3px 3px 0px #d61f26;
+  box-shadow: 3px 3px 0px var(--wd-crimson);
 }
 
 .tabular-nums {
@@ -444,7 +501,7 @@ a:focus-visible {
 .manga-speedlines {
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(10, 10, 10, 0.05) 0deg 2deg,
+    rgba(var(--wd-dot-rgb), var(--wd-speed-alpha)) 0deg 2deg,
     transparent 2deg 12deg
   );
   animation: manga-speed-spin 70s linear infinite;
@@ -455,7 +512,7 @@ a:focus-visible {
 
 /* Crisp static halftone pattern — zero continuous background-position repaints during scroll */
 .screentone-animated {
-  background-image: radial-gradient(rgba(10, 10, 10, 0.13) 1.05px, transparent 1.05px);
+  background-image: radial-gradient(rgba(var(--wd-dot-rgb), var(--wd-dot-alpha)) 1.05px, transparent 1.05px);
   background-size: 7px 7px;
 }
 

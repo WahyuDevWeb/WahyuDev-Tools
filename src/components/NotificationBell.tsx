@@ -37,13 +37,13 @@ interface NotificationBellProps {
 function getTypeIcon(type: AppNotificationItem['type']) {
   switch (type) {
     case 'topup':
-      return <Coins className="w-4 h-4 text-[#0F7B53] shrink-0" />;
+      return <Coins className="w-4 h-4 text-[#0F7B53] dark:text-[#22C58B] shrink-0" />;
     case 'chat':
       return <MessageSquare className="w-4 h-4 text-[#1D9BF0] shrink-0" />;
     case 'purchase_request':
-      return <ShoppingBag className="w-4 h-4 text-[#D61F26] shrink-0" />;
+      return <ShoppingBag className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B] shrink-0" />;
     default:
-      return <ShieldCheck className="w-4 h-4 text-[#0A0A0A] shrink-0" />;
+      return <ShieldCheck className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6] shrink-0" />;
   }
 }
 
@@ -121,15 +121,15 @@ export function NotificationBell({
         onClick={handleBellClick}
         aria-label="Notifikasi & Izin Browser"
         title="Notifikasi & Aktifkan Izin Notifikasi"
-        className="relative manga-btn-paper w-9 h-9 sm:w-10 sm:h-10 inline-flex items-center justify-center cursor-pointer"
+        className="relative w-9 h-9 sm:w-10 sm:h-10 bg-white dark:bg-[#1A1A18] text-[#0A0A0A] dark:text-[#F3EFE6] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#3D3B35] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#252522] transition-colors"
       >
         {unreadCount > 0 ? (
-          <BellRing className="w-4 h-4 text-[#D61F26]" />
+          <BellRing className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B]" />
         ) : (
-          <Bell className="w-4 h-4 text-[#0A0A0A]" />
+          <Bell className="w-4 h-4 text-[#0A0A0A] dark:text-[#F3EFE6]" />
         )}
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#D61F26] text-white border border-[#0A0A0A] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#D61F26] text-white border border-[#0A0A0A] dark:border-[#EBE6DA] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -145,7 +145,7 @@ export function NotificationBell({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.12 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-40 bg-[#0A0A0A]/50 sm:hidden"
+              className="fixed inset-0 z-40 bg-[#0A0A0A]/55 sm:hidden"
               aria-hidden="true"
             />
 
@@ -156,9 +156,9 @@ export function NotificationBell({
               transition={{ type: 'spring', stiffness: 480, damping: 34, mass: 0.7 }}
               role="dialog"
               aria-label="Daftar Notifikasi"
-              className="fixed inset-x-3 top-[98px] max-h-[calc(100dvh-118px)] sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[380px] sm:max-h-[520px] flex flex-col bg-[#FFFFFF] border-[3px] border-[#0A0A0A] shadow-[6px_6px_0px_#0A0A0A] z-50 overflow-hidden will-change-transform"
+              className="fixed inset-x-3 top-[104px] max-h-[calc(100dvh-124px)] sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[380px] sm:max-h-[520px] flex flex-col bg-[#FFFFFF] dark:bg-[#1A1A18] border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[6px_6px_0px_#0A0A0A] dark:shadow-[6px_6px_0px_#3D3B35] z-50 overflow-hidden will-change-transform"
             >
-              <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-2 border-b-[3px] border-[#0A0A0A] shrink-0">
+              <div className="bg-[#0A0A0A] dark:bg-[#111110] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <Bell className="w-4 h-4 text-[#FF6B6B] shrink-0" />
                   <span className="font-display text-sm truncate">Notifikasi</span>
@@ -205,12 +205,12 @@ export function NotificationBell({
               {/* Browser Notification Permission Bar */}
               {typeof window !== 'undefined' && 'Notification' in window && (
                 <div
-                  className={`px-3.5 py-2.5 border-b-2 border-[#0A0A0A] flex items-center justify-between gap-2 text-[11px] font-bold shrink-0 ${
+                  className={`px-3.5 py-2.5 border-b-2 border-[#0A0A0A] dark:border-[#EBE6DA] flex items-center justify-between gap-2 text-[11px] font-bold shrink-0 ${
                     permission === 'granted'
-                      ? 'bg-[#FAF8F3] text-[#0F7B53]'
+                      ? 'bg-[#FAF8F3] dark:bg-[#141412] text-[#0F7B53] dark:text-[#22C58B]'
                       : permission === 'denied'
-                      ? 'bg-[#FAF8F3] text-[#D61F26]'
-                      : 'bg-[#ECEAE3] text-[#0A0A0A]'
+                      ? 'bg-[#FAF8F3] dark:bg-[#141412] text-[#D61F26] dark:text-[#FF6B6B]'
+                      : 'bg-[#ECEAE3] dark:bg-[#252522] text-[#0A0A0A] dark:text-[#F3EFE6]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -231,7 +231,7 @@ export function NotificationBell({
                     <button
                       type="button"
                       onClick={requestBrowserPermission}
-                      className="px-2 py-1 bg-[#D61F26] text-white border border-[#0A0A0A] font-mono text-[10px] shrink-0 cursor-pointer"
+                      className="px-2 py-1 bg-[#D61F26] text-white border border-[#0A0A0A] dark:border-[#EBE6DA] font-mono text-[10px] shrink-0 cursor-pointer"
                     >
                       Aktifkan
                     </button>
@@ -240,11 +240,11 @@ export function NotificationBell({
               )}
 
               {/* Scrollable Notification List */}
-              <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#0A0A0A]/15 screentone-light bg-[#FFFFFF]">
+              <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#0A0A0A]/15 dark:divide-[#EBE6DA]/15 screentone-light bg-[#FFFFFF] dark:bg-[#1A1A18]">
                 {notifications.length === 0 ? (
-                  <div className="px-5 py-10 text-center space-y-1.5 bg-[#FFFFFF]">
-                    <p className="font-display text-sm text-[#0A0A0A]">Belum Ada Notifikasi</p>
-                    <p className="text-xs text-[#52504A] leading-relaxed">
+                  <div className="px-5 py-10 text-center space-y-1.5 bg-[#FFFFFF] dark:bg-[#1A1A18]">
+                    <p className="font-display text-sm text-[#0A0A0A] dark:text-[#F3EFE6]">Belum Ada Notifikasi</p>
+                    <p className="text-xs text-[#52504A] dark:text-[#A6A196] leading-relaxed">
                       Balasan Live Chat dan pengumuman resmi dari Admin akan tampil di sini.
                     </p>
                   </div>
@@ -253,7 +253,9 @@ export function NotificationBell({
                     <div
                       key={n.id}
                       className={`w-full px-4 py-3.5 flex items-start gap-2.5 transition-colors ${
-                        n.read ? 'bg-[#FFFFFF] hover:bg-[#FAF8F3]' : 'bg-[#ECEAE3] screentone-light hover:bg-[#E4E1D7]'
+                        n.read
+                          ? 'bg-[#FFFFFF] dark:bg-[#1A1A18] hover:bg-[#FAF8F3] dark:hover:bg-[#22221F]'
+                          : 'bg-[#ECEAE3] dark:bg-[#252522] screentone-light hover:bg-[#E4E1D7] dark:hover:bg-[#2D2D28]'
                       }`}
                     >
                       <button
@@ -270,22 +272,22 @@ export function NotificationBell({
                         }}
                         className="flex-1 min-w-0 flex items-start gap-3 text-left cursor-pointer"
                       >
-                        <div className="mt-0.5 p-1.5 bg-[#FAF8F3] border border-[#0A0A0A] shrink-0">
+                        <div className="mt-0.5 p-1.5 bg-[#FAF8F3] dark:bg-[#141412] border border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0">
                           {getTypeIcon(n.type)}
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-[#0A0A0A] leading-snug break-words">
+                            <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#F3EFE6] leading-snug break-words">
                               {n.title}
                             </span>
                             {!n.read && (
-                              <span className="w-2.5 h-2.5 rounded-full bg-[#D61F26] border border-[#0A0A0A] shrink-0 mt-0.5" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#D61F26] border border-[#0A0A0A] dark:border-[#EBE6DA] shrink-0 mt-0.5" />
                             )}
                           </div>
-                          <p className="text-[11px] text-[#35332E] leading-relaxed break-words">
+                          <p className="text-[11px] text-[#35332E] dark:text-[#D7D2C6] leading-relaxed break-words">
                             {n.body}
                           </p>
-                          <div className="font-mono text-[10px] text-[#7A7770]">
+                          <div className="font-mono text-[10px] text-[#7A7770] dark:text-[#8A857B]">
                             {formatTime(n.createdAt)}
                           </div>
                         </div>
@@ -296,7 +298,7 @@ export function NotificationBell({
                           onClick={() => onDeleteNotification(n.id)}
                           aria-label="Hapus notifikasi ini untuk semua"
                           title="Hapus notifikasi (bersih di semua user & admin)"
-                          className="p-1.5 border border-[#0A0A0A]/30 text-[#D61F26] hover:bg-[#D61F26] hover:text-white shrink-0 cursor-pointer transition-colors"
+                          className="p-1.5 border border-[#0A0A0A]/30 dark:border-[#EBE6DA]/40 text-[#D61F26] dark:text-[#FF6B6B] hover:bg-[#D61F26] hover:text-white shrink-0 cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

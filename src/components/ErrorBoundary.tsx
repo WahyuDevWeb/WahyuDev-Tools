@@ -22,11 +22,11 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAF8F3] text-[#0A0A0A] flex items-center justify-center p-6">
-          <div className="manga-panel bg-[#FFFFFF] max-w-md w-full p-8 text-center space-y-4">
-            <p className="font-mono text-xs font-semibold text-[#D61F26]">Pemberitahuan</p>
-            <h1 className="font-display text-2xl text-[#0A0A0A]">Terjadi Kendala Tampilan</h1>
-            <p className="text-sm text-[#52504A] font-medium break-words">{this.state.message}</p>
+        <div className="min-h-screen bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] flex items-center justify-center p-6">
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#1A1A18] max-w-md w-full p-8 text-center space-y-4">
+            <p className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#FF6B6B]">Pemberitahuan</p>
+            <h1 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]">Terjadi Kendala Tampilan</h1>
+            <p className="text-sm text-[#52504A] dark:text-[#A6A196] font-medium break-words">{this.state.message}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"

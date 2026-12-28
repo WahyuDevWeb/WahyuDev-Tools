@@ -2,8 +2,8 @@ import { memo, useEffect, useRef } from 'react';
 
 /**
  * Authentic Japanese Manga screentone (ami-ten) & subtle diagonal ink accent background.
- * Optimized for 120fps scrolling: renders once per viewport resize with zero continuous
- * full-screen requestAnimationFrame blits, preserving 100% GPU headroom for UI & touch scroll.
+ * Automatically adapts between Washi Paper (Light) and Sumi Ink (Dark) via MutationObserver.
+ * Optimized for 120fps scrolling: renders once per resize or theme toggle.
  */
 function VideoBackgroundImpl() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -23,6 +23,7 @@ function VideoBackgroundImpl() {
     }));
 
     const renderStatic = () => {
+      const isDark = document.documentElement.classList.contains('dark');
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -31,10 +32,13 @@ function VideoBackgroundImpl() {
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      ctx.fillStyle = '#FAF8F3';
+      ctx.fillStyle = isDark ? '#111110' : '#FAF8F3';
       ctx.fillRect(0, 0, w, h);
 
-      // Screentone dot grid rendered once per resize
+      const dotRgb = isDark ? '235, 230, 218' : '10, 10, 10';
+      const dotScale = isDark ? 0.85 : 1;
+
+      // Screentone dot grid rendered once per resize/theme switch
       const spacing = 22;
       for (let gx = 10; gx < w; gx += spacing) {
         for (let gy = 10; gy < h; gy += spacing) {
@@ -42,7 +46,7 @@ function VideoBackgroundImpl() {
           const tone = Math.max(0.18, 1 - edge * 2.2);
           ctx.beginPath();
           ctx.arc(gx, gy, 0.8 + tone * 0.85, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(10, 10, 10, ${(0.04 + tone * 0.065).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${dotRgb}, ${((0.04 + tone * 0.065) * dotScale).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -51,7 +55,7 @@ function VideoBackgroundImpl() {
       for (const l of lines) {
         const px = l.x * w;
         const py = l.y * h;
-        ctx.strokeStyle = `rgba(10, 10, 10, ${l.alpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${dotRgb}, ${(l.alpha * (isDark ? 1.15 : 1)).toFixed(3)})`;
         ctx.lineWidth = l.thick;
         ctx.beginPath();
         ctx.moveTo(px, py);
@@ -60,7 +64,7 @@ function VideoBackgroundImpl() {
       }
 
       // Print registration corner crop marks
-      ctx.strokeStyle = 'rgba(10, 10, 10, 0.14)';
+      ctx.strokeStyle = isDark ? 'rgba(235, 230, 218, 0.16)' : 'rgba(10, 10, 10, 0.14)';
       ctx.lineWidth = 1;
       const pad = 16;
       const tick = 18;
@@ -89,15 +93,25 @@ function VideoBackgroundImpl() {
     };
     window.addEventListener('resize', onResize, { passive: true });
 
+    const observer = new MutationObserver(() => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(renderStatic);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+
     return () => {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       window.removeEventListener('resize', onResize);
+      observer.disconnect();
     };
   }, []);
 
   return (
     <div
-      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#FAF8F3]"
+      className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-[#FAF8F3] dark:bg-[#111110]"
       style={{ contain: 'strict', transform: 'translate3d(0,0,0)' }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />

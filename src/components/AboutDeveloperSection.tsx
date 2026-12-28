@@ -83,10 +83,10 @@ export function AboutDeveloperSection({
         initial={{ opacity: 0, y: 18, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-        className="border-[3px] border-[#0A0A0A] shadow-[8px_8px_0px_#0A0A0A] bg-[#FFFFFF] overflow-hidden"
+        className="border-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[8px_8px_0px_#0A0A0A] dark:shadow-[8px_8px_0px_#3D3B35] bg-[#FFFFFF] dark:bg-[#1A1A18] overflow-hidden"
       >
         {/* Studio Illustration Banner — Image untouched! */}
-        <div className="relative aspect-[16/9] sm:aspect-[21/8] w-full bg-[#0A0A0A] overflow-hidden border-b-[3px] border-[#0A0A0A]">
+        <div className="relative aspect-[16/9] sm:aspect-[21/8] w-full bg-[#0A0A0A] overflow-hidden border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA]">
           {!bannerFailed ? (
             <motion.img
               initial={{ scale: 1.05 }}
@@ -111,7 +111,7 @@ export function AboutDeveloperSection({
         </div>
 
         {/* Profile Identity Strip with Blue Verified Checkmark */}
-        <div className="p-6 sm:p-8 screentone-light bg-[#FAF8F3]">
+        <div className="p-6 sm:p-8 screentone-light bg-[#FAF8F3] dark:bg-[#111110]">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 text-center sm:text-left">
               <motion.div
@@ -119,7 +119,7 @@ export function AboutDeveloperSection({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 22, delay: 0.08 }}
                 whileHover={{ scale: 1.04, rotate: -1.5 }}
-                className="-mt-16 sm:-mt-20 w-28 h-28 sm:w-36 sm:h-36 shrink-0 border-[4px] border-[#0A0A0A] shadow-[6px_6px_0px_#D61F26] bg-[#FFFFFF] overflow-hidden relative z-10"
+                className="-mt-16 sm:-mt-20 w-28 h-28 sm:w-36 sm:h-36 shrink-0 border-[4px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[6px_6px_0px_#D61F26] bg-[#FFFFFF] dark:bg-[#1A1A18] overflow-hidden relative z-10"
               >
                 {!avatarFailed ? (
                   <img
@@ -137,14 +137,14 @@ export function AboutDeveloperSection({
               </motion.div>
 
               <div className="space-y-1.5">
-                <h1 className="font-display text-2xl sm:text-4xl text-[#0A0A0A] leading-tight">
+                <h1 className="font-display text-2xl sm:text-4xl text-[#0A0A0A] dark:text-[#F3EFE6] leading-tight">
                   {DEVELOPER.name}
                 </h1>
                 <div className="flex items-center justify-center sm:justify-start gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#1D9BF0]">
                   <span>{DEVELOPER.telegramHandle}</span>
                   <BlueVerifiedBadge size="sm" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#35332E] font-semibold">
+                <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#D7D2C6] font-semibold">
                   {DEVELOPER.role} &amp; Founder WahyuDev Tools · {DEVELOPER.location}
                 </p>
               </div>
@@ -182,12 +182,12 @@ export function AboutDeveloperSection({
               transition={{ type: 'spring', stiffness: 460, damping: 34 }}
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.96 }}
-              className="bg-[#FFFFFF] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] p-3 text-center cursor-default"
+              className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] p-3 text-center cursor-default"
             >
-              <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] tabular-nums">
+              <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] dark:text-[#F3EFE6] tabular-nums">
                 {totalTemplates}+
               </div>
-              <div className="font-mono text-[10px] font-bold text-[#52504A]">TOOLS AKTIF</div>
+              <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A6A196]">TOOLS AKTIF</div>
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -195,12 +195,12 @@ export function AboutDeveloperSection({
               transition={{ type: 'spring', stiffness: 460, damping: 34, delay: 0.03 }}
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.96 }}
-              className="bg-[#FFFFFF] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#D61F26] p-3 text-center cursor-default"
+              className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#D61F26] p-3 text-center cursor-default"
             >
-              <div className="font-mono text-xl sm:text-2xl font-bold text-[#D61F26] tabular-nums">
+              <div className="font-mono text-xl sm:text-2xl font-bold text-[#D61F26] dark:text-[#FF6B6B] tabular-nums">
                 24/7
               </div>
-              <div className="font-mono text-[10px] font-bold text-[#52504A]">LIVE CHAT</div>
+              <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A6A196]">LIVE CHAT</div>
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -208,12 +208,12 @@ export function AboutDeveloperSection({
               transition={{ type: 'spring', stiffness: 460, damping: 34, delay: 0.06 }}
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.96 }}
-              className="bg-[#FFFFFF] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] p-3 text-center cursor-default"
+              className="bg-[#FFFFFF] dark:bg-[#1A1A18] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#3D3B35] p-3 text-center cursor-default"
             >
-              <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] tabular-nums">
+              <div className="font-mono text-xl sm:text-2xl font-bold text-[#0A0A0A] dark:text-[#F3EFE6] tabular-nums">
                 {totalCategories}
               </div>
-              <div className="font-mono text-[10px] font-bold text-[#52504A]">CHAPTER</div>
+              <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A6A196]">CHAPTER</div>
             </motion.div>
           </div>
         </div>
@@ -242,21 +242,21 @@ export function AboutDeveloperSection({
           initial={{ opacity: 0, x: 12 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ type: 'spring', stiffness: 440, damping: 34, delay: 0.04 }}
-          className="lg:col-span-7 manga-panel bg-[#FFFFFF] divide-y-2 divide-[#0A0A0A]"
+          className="lg:col-span-7 manga-panel bg-[#FFFFFF] dark:bg-[#1A1A18] divide-y-2 divide-[#0A0A0A]"
         >
           {pillars.map((cap) => (
             <div
               key={cap.index}
-              className="p-5 sm:p-6 flex items-start gap-4 hover:bg-[#FAF8F3] transition-colors"
+              className="p-5 sm:p-6 flex items-start gap-4 hover:bg-[#FAF8F3] dark:hover:bg-[#22221F] transition-colors"
             >
-              <span className="font-mono text-sm font-bold text-[#D61F26] tabular-nums shrink-0 pt-0.5">
+              <span className="font-mono text-sm font-bold text-[#D61F26] dark:text-[#FF6B6B] tabular-nums shrink-0 pt-0.5">
                 {cap.index}.
               </span>
               <div className="space-y-1 min-w-0">
-                <h3 className="font-display text-base sm:text-lg text-[#0A0A0A]">
+                <h3 className="font-display text-base sm:text-lg text-[#0A0A0A] dark:text-[#F3EFE6]">
                   {cap.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#52504A] leading-relaxed font-medium">
+                <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#A6A196] leading-relaxed font-medium">
                   {cap.desc}
                 </p>
               </div>
@@ -267,12 +267,12 @@ export function AboutDeveloperSection({
 
       {/* Clean Manga Social Contact Cards */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4 border-b-[3px] border-[#0A0A0A] pb-3">
+        <div className="flex items-baseline justify-between gap-4 border-b-[3px] border-[#0A0A0A] dark:border-[#EBE6DA] pb-3">
           <div className="flex items-center gap-2">
-            <h2 className="font-display text-2xl text-[#0A0A0A]">Kontak &amp; Kanal Resmi</h2>
+            <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F3EFE6]">Kontak &amp; Kanal Resmi</h2>
             <BlueVerifiedBadge size="sm" />
           </div>
-          <span className="font-mono text-xs font-bold text-[#D61F26]">TERVERIFIKASI</span>
+          <span className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#FF6B6B]">TERVERIFIKASI</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -285,19 +285,19 @@ export function AboutDeveloperSection({
               className="manga-card p-4 flex items-center justify-between gap-3 group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#D61F26] flex items-center justify-center shrink-0 group-hover:bg-[#D61F26] transition-colors">
+                <div className="w-10 h-10 bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[2px_2px_0px_#D61F26] flex items-center justify-center shrink-0 group-hover:bg-[#D61F26] transition-colors">
                   {iconFor(link.id)}
                 </div>
                 <div className="min-w-0">
-                  <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase">
+                  <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A6A196] uppercase">
                     {link.label}
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-[#0A0A0A] break-all sm:break-words">
+                  <div className="text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#F3EFE6] break-all sm:break-words">
                     {link.value}
                   </div>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 shrink-0 text-[#0A0A0A] group-hover:text-[#D61F26] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ExternalLink className="w-4 h-4 shrink-0 text-[#0A0A0A] dark:text-[#F3EFE6] group-hover:text-[#D61F26] dark:group-hover:text-[#FF6B6B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           ))}
         </div>

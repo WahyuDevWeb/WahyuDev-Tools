@@ -175,9 +175,9 @@ export function PullToRefresh() {
             opacity: Math.min(1, progress * 1.15),
           }}
         >
-          <div className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 bg-[#FAF8F3] text-[#0A0A0A] border-[2.5px] border-[#0A0A0A] shadow-[4px_4px_0px_#D61F26] font-mono text-[11px] font-bold">
+          <div className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#111110] text-[#0A0A0A] dark:text-[#F3EFE6] border-[2.5px] border-[#0A0A0A] dark:border-[#EBE6DA] shadow-[4px_4px_0px_#D61F26] font-mono text-[11px] font-bold">
             <RefreshCw
-              className="w-3.5 h-3.5 text-[#D61F26] shrink-0"
+              className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#FF6B6B] shrink-0"
               style={{ transform: `rotate(${Math.round(progress * 270)}deg)` }}
             />
             <span>{ready ? 'Lepas untuk konfirmasi refresh' : 'Tarik untuk muat ulang'}</span>
@@ -206,7 +206,7 @@ export function PullToRefresh() {
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm manga-panel bg-[#FAF8F3] overflow-hidden shadow-[8px_8px_0px_#D61F26]"
+              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#111110] overflow-hidden shadow-[8px_8px_0px_#D61F26]"
             >
               <div className="bg-[#0A0A0A] text-[#FAF8F3] px-5 py-3.5 flex items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 font-display text-base">
@@ -226,8 +226,8 @@ export function PullToRefresh() {
               </div>
 
               <div className="p-5 space-y-4">
-                <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium">
-                  Muat ulang halaman <strong className="text-[#0A0A0A]">WahyuDev Tools</strong> sekarang untuk memperbarui data terbaru?
+                <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#D7D2C6] leading-relaxed font-medium">
+                  Muat ulang halaman <strong className="text-[#0A0A0A] dark:text-[#F3EFE6]">WahyuDev Tools</strong> sekarang untuk memperbarui data terbaru?
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5">

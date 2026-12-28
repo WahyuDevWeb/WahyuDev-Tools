@@ -303,18 +303,20 @@ export interface DbUserPresenceRow {
   email: string;
   isAdmin: boolean;
   emailVerified: boolean;
+  lastSeenAt: number;
 }
 
 export async function listDbUserAccountsSummary(): Promise<DbUserPresenceRow[]> {
   if (isD1Configured()) {
     try {
       const res = await d1Query<Record<string, unknown>>(
-        `SELECT email, is_admin, email_verified FROM users`
+        `SELECT email, is_admin, email_verified, last_seen_at FROM users`
       );
       return res.results.map((row) => ({
         email: String(row['email'] ?? ''),
         isAdmin: Boolean(row['is_admin']),
         emailVerified: Boolean(row['email_verified']),
+        lastSeenAt: Number(row['last_seen_at'] ?? 0),
       }));
     } catch (error) {
       console.error('Database presence summary failed:', formatPgErrorSummary(error));
@@ -330,12 +332,36 @@ export async function listDbUserAccountsSummary(): Promise<DbUserPresenceRow[]> 
           email: users.email,
           isAdmin: users.isAdmin,
           emailVerified: users.emailVerified,
+          lastSeenAt: users.lastSeenAt,
         })
         .from(users)
     );
   } catch (error) {
     console.error('Database presence summary failed:', formatPgErrorSummary(error));
     throw new Error('Database operation failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function touchDbUserLastSeen(email: string, lastSeenAt: number): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return;
+  const safeTs = Math.max(0, Math.floor(lastSeenAt || 0));
+  if (isD1Configured()) {
+    try {
+      await d1Query(`UPDATE users SET last_seen_at = ? WHERE email = ?`, [safeTs, cleanEmail]);
+    } catch {
+      // Non-fatal presence touch failure
+    }
+    return;
+  }
+
+  if (!isPgConfigured()) return;
+  try {
+    await withPgRetry(() =>
+      db.update(users).set({ lastSeenAt: safeTs }).where(eq(users.email, cleanEmail))
+    );
+  } catch {
+    // Non-fatal presence touch failure
   }
 }
 
