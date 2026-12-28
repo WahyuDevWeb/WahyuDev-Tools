@@ -886,7 +886,7 @@ export function AuthGate({
             WAHYUDEV TOOLS
           </div>
           <div className="manga-stamp px-3 py-1 text-xs shadow-[4px_4px_0px_#0A0A0A] -rotate-2">
-            64+ TOOLS WEB
+            73 TOOLS WEB
           </div>
         </div>
 
@@ -1158,7 +1158,7 @@ export function AuthGate({
                     className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A] min-w-0"
                   >
                     <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0A0A0A]">
-                      64+
+                      73
                     </div>
                     <div className="font-mono text-[10px] font-bold text-[#52504A] leading-tight">
                       TOOLS AKTIF

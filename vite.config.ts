@@ -62,7 +62,7 @@ export default defineConfig(({mode}) => {
           start_url: '/',
           scope: '/',
           lang: 'id',
-          categories: ['photo', 'video', 'entertainment', 'utilities'],
+          categories: ['utilities', 'productivity', 'entertainment', 'lifestyle'],
           icons: [
             {
               src: '/favicon-48x48.png',

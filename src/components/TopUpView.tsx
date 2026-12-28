@@ -508,7 +508,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium max-w-2xl">
-              Nikmati akses prioritas ke seluruh koleksi <strong>64+ tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
+              Nikmati akses prioritas ke seluruh koleksi <strong>73 tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
             </p>
           </div>
 
@@ -544,7 +544,7 @@ export function TopUpView({
                 {hasAnyVip ? 'VIP PENUH' : 'GRATIS'}
               </div>
               <div className="font-mono text-[10px] text-[#0F7B53] font-bold leading-snug">
-                64+ tools web · Auto-hapus VIP saat masa habis
+                73 tools web · Auto-hapus VIP saat masa habis
               </div>
             </motion.div>
           </div>

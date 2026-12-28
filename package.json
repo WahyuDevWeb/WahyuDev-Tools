@@ -1,5 +1,5 @@
 {
-  "name": "vortex-motion",
+  "name": "wahyudev-tools",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -22,7 +22,6 @@
     "firebase": "^13.5.1",
     "framer-motion": "^15.0.3",
     "lucide-react": "^0.546.0",
-    "mp4-muxer": "^5.2.2",
     "nodemailer": "^11.2.1",
     "pg": "^8.23.1",
     "react": "^19.0.1",

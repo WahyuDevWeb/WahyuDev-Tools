@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://galaxyhub-tools-api.vercel.app/sitemap.xml
+Sitemap: https://wahyudev-tools.vercel.app/sitemap.xml

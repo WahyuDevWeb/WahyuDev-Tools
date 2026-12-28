@@ -151,7 +151,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     : pct < 32
       ? 'Menyiapkan ruang kerja'
       : pct < 68
-        ? 'Memuat 64+ tools web'
+        ? 'Memuat 73 tools web'
         : 'Menyiapkan layanan WahyuDev Tools';
 
   return (

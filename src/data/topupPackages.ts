@@ -68,7 +68,7 @@ export const TOPUP_PACKAGES: TopUpPackage[] = [
     highlight: true,
     perks: [
       'Buka 2 Sekaligus: VIP Paket A & VIP Paket B',
-      'Akses penuh seluruh 64+ tools web tanpa bot WA',
+      'Akses penuh seluruh 73 tools web tanpa bot WA',
       'Dukungan prioritas 24/7 via Live Chat & Telegram',
       'VIP otomatis terhapus saat masa 7 hari habis',
     ],

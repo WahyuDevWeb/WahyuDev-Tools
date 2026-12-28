@@ -1,6 +1,6 @@
 /**
  * Zero-API-Key rule-based AI Auto-Reply engine for WahyuDev Tools.
- * Strictly answers ONLY questions about WahyuDev Tools (64+ web tools:
+ * Strictly answers ONLY questions about WahyuDev Tools (73 web tools:
  * Generator, Downloader, Stalker, AI Chat, Islami / Al-Quran Audio,
  * Jadwal Sholat, Doa Harian, Komiku Reader, Hiburan & Info, saved tools,
  * Upgrade VIP, and account/OTP/Google/PWA/update flows), refuses personal or
@@ -76,7 +76,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   // 5. Generator & Stalker & AI Chat
   if (/\b(generator|brat|fake|ff|ml|roblox|github|stalk|stalker|quote|qr|qrcode|ai|chatgpt|deepseek|gpt|hiburan|info|utilitas|tools|tool|cara pakai|pakai)\b/.test(q)) {
     return (
-      '**Panduan Menggunakan WahyuDev Tools (64+ Tools Web Tanpa Bot WA):**\n' +
+      '**Panduan Menggunakan WahyuDev Tools (73 Tools Web Tanpa Bot WA):**\n' +
       '1. Buka menu **Tools** untuk menjelajahi **8 chapter**: **Generator** (Brat, Fake FF/ML, iPhone Quote, QR Code), **Downloader**, **Stalker** (FF, Roblox, ML, IG, TikTok, GitHub), **AI Chat** (ChatGPT Pro, DeepSeek, GPT-4), **Islami**, **Komiku Reader**, **Hiburan**, dan **Info & Utilitas**.\n' +
       '2. Klik tools yang ingin dipakai, isi kolom input sesuai panduan.\n' +
       '3. Tekan **Jalankan** — hasil langsung tampil dan bisa disimpan tanpa perlu memasang bot WhatsApp!' +
@@ -136,7 +136,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
       : 'Saat ini Admin sedang **OFFLINE**, jadi saya (AI Auto-Reply WahyuDev Tools) membantu menjawab terlebih dahulu.';
     return (
       `Halo! ${statusLine}\n\n` +
-      'Saya bisa membantu seputar **WahyuDev Tools** (64+ tools web tanpa bot WA):\n' +
+      'Saya bisa membantu seputar **WahyuDev Tools** (73 tools web tanpa bot WA):\n' +
       '• **Generator**, **Downloader**, **Stalker**, & **AI Chat**\n' +
       '• **Al-Quran Audio (114 Surah)**, **Jadwal Sholat**, & **50 Doa Harian**\n' +
       '• **Komiku Reader**, **Hiburan**, & **Info & Utilitas**\n' +
@@ -151,7 +151,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
     : 'Pesan Anda sudah dicatat di inbox Admin dan akan dibaca begitu Admin online.';
   return (
     `Terima kasih atas pesannya! ${statusNote}\n\n` +
-    'Sebagai **AI Auto-Reply WahyuDev Tools**, saya menjawab pertanyaan seputar koleksi 64+ tools web (Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Doa, Komiku), Upgrade VIP, serta akun.' +
+    'Sebagai **AI Auto-Reply WahyuDev Tools**, saya menjawab pertanyaan seputar koleksi 73 tools web (Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Doa, Komiku), Upgrade VIP, serta akun.' +
     TELEGRAM_TIP
   );
 }

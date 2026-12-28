@@ -3815,7 +3815,7 @@ export function createApp() {
           ? 'tools Generator & Media'
           : pkgId === 'capcut-weekly'
             ? 'tools Downloader, Stalker & AI Chat'
-            : 'seluruh 64+ tools WahyuDev Tools';
+            : 'seluruh 73 tools WahyuDev Tools';
       addNotification(
         targetEmail,
         `${pkgLabel} Aktif!`,

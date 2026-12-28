@@ -9,7 +9,7 @@ interface AutoDismissAlertProps {
   show: boolean;
   /** Unique string identifying the current message so consecutive messages replay entrance & reset timer */
   messageKey?: string;
-  /** Visual variant matching Vortex Motion comic-ink theme */
+  /** Visual variant matching WahyuDev Tools comic-ink theme */
   variant: AutoDismissAlertVariant;
   /** Message body or rich JSX content */
   children: ReactNode;
