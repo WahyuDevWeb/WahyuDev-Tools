@@ -901,7 +901,7 @@ export function AuthGate({
           <div className="bg-[#FAF8F3] text-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[8px_8px_0px_#D61F26] p-5 space-y-2">
             <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#D61F26]">
               <span className="bg-[#0A0A0A] text-white px-2 py-0.5">SIAP PAKAI</span>
-              <span>TOOLS WEB TANPA BOT WA</span>
+              <span>LANGSUNG DARI BROWSER</span>
             </div>
             <p className="font-display text-2xl xl:text-3xl leading-[1.1] text-[#0A0A0A]">
               Generator, Downloader, Stalker, AI, Al-Quran &amp; Komiku.
@@ -951,7 +951,7 @@ export function AuthGate({
               className="w-full h-full object-cover object-[50%_22%]"
             />
             <div className="absolute top-3 left-3 bg-[#0A0A0A]/85 text-white px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-              Gratis · Tanpa bot WA
+              Gratis · Langsung di Web
             </div>
             <div className="absolute bottom-3 left-3 right-3 bg-[#FAF8F3] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] leading-snug text-center">
               Generator · Downloader · Stalker · AI · Komiku
@@ -1079,7 +1079,7 @@ export function AuthGate({
                   <div className="font-mono text-xs font-semibold text-[#52504A]">
                     <span className="text-[#D61F26]">WahyuDev Tools</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
-                    <span>Tanpa bot WA</span>
+                    <span>Langsung di web</span>
                   </div>
                   <h1 className="font-display text-2xl sm:text-[1.85rem] text-[#0A0A0A] leading-[1.12] tracking-tight">
                     Koleksi Tools Web Siap Pakai
@@ -1131,7 +1131,7 @@ export function AuthGate({
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.96 }}
                     onClick={() => navigateScreen('admin-login')}
-                    className="w-full bg-[#FFF9E6] text-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAF8F3] transition-colors font-display text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="w-full bg-[#ECEAE3] text-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FAF8F3] transition-colors font-display text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <ShieldCheck className="w-4 h-4 text-[#D61F26] shrink-0" />
                     <span>Login Khusus Admin / Pemilik</span>

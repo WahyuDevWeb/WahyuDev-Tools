@@ -169,7 +169,7 @@ export function QuranView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] bg-[#FEF2F2] text-[#B91C1C] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A]">
+        <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] text-[#D61F26] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A]">
           {error}
         </div>
       )}
@@ -454,7 +454,7 @@ export function SholatView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] bg-[#FEF2F2] text-[#B91C1C] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] text-[#D61F26] p-4 text-xs font-bold">
           {error}
         </div>
       )}
@@ -590,7 +590,7 @@ export function DoaView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] bg-[#FEF2F2] text-[#B91C1C] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] text-[#D61F26] p-4 text-xs font-bold">
           {error}
         </div>
       )}

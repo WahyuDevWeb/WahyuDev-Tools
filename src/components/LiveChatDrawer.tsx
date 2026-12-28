@@ -472,7 +472,7 @@ export function LiveChatDrawer({
                           <div
                             className={`max-w-[88%] px-3.5 py-2.5 border-2 border-[#0A0A0A] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words ${
                               isAi
-                                ? 'bg-[#FFF9E6] text-[#0A0A0A] shadow-[4px_4px_0px_#1D9BF0]'
+                                ? 'bg-[#ECEAE3] screentone-light text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A]'
                                 : isMine
                                 ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26]'
                                 : 'bg-[#FFFFFF] text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A]'
@@ -558,7 +558,7 @@ export function LiveChatDrawer({
                       type="button"
                       disabled={sending}
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1 bg-[#FFF9E6] border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] text-[11px] font-bold text-[#0A0A0A] hover:bg-[#D61F26] hover:text-white whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1 shrink-0"
+                      className="px-3 py-1 bg-[#FAF8F3] border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] text-[11px] font-bold text-[#0A0A0A] hover:bg-[#D61F26] hover:text-white whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1 shrink-0"
                     >
                       <ImagePlus className="w-3 h-3" />
                       <span>Kirim Bukti Foto</span>
@@ -584,7 +584,7 @@ export function LiveChatDrawer({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
-                      className="px-3 py-2 bg-[#FFF9E6] border-t-2 border-[#0A0A0A] flex items-center justify-between gap-3 shrink-0 overflow-hidden"
+                      className="px-3 py-2 bg-[#ECEAE3] border-t-2 border-[#0A0A0A] flex items-center justify-between gap-3 shrink-0 overflow-hidden"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img

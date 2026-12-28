@@ -1,6 +1,6 @@
 {
   "name": "WahyuDev Tools",
-  "description": "Studio web tools serba guna siap pakai tanpa bot WhatsApp — Generator, Downloader, Stalker, AI, Al-Quran, Jadwal Sholat, Komiku, Hiburan, dan utilitas dalam tema Manga Jepang penuh bertenaga NexaDev REST API.",
+  "description": "Studio web tools serba guna siap pakai langsung dari browser — Generator, Downloader, Stalker, AI, Al-Quran, Jadwal Sholat, Komiku, Hiburan, dan utilitas dalam tema Manga Jepang penuh bertenaga NexaDev REST API.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

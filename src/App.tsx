@@ -1276,7 +1276,7 @@ export default function App() {
                               setDotsMenuOpen(false);
                               setChatOpen(true);
                             }}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#FFF9E6] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
                           >
                             <MessageSquare className="w-4 h-4 text-[#1D9BF0] shrink-0" />
                             <span>{isAdmin ? 'Inbox Live Chat' : 'Live Chat Admin'}</span>
@@ -1287,7 +1287,7 @@ export default function App() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setDotsMenuOpen(false)}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#FFF9E6] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5"
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5"
                           >
                             <ExternalLink className="w-4 h-4 text-[#0F7B53] shrink-0" />
                             <span>Saluran WhatsApp Resmi</span>
@@ -1316,7 +1316,7 @@ export default function App() {
                                 setDotsMenuOpen(false);
                                 setDeleteModalOpen(true);
                               }}
-                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#D61F26] hover:bg-[#FEE2E2] border-2 border-transparent hover:border-[#D61F26] flex items-center gap-2.5 cursor-pointer"
+                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#D61F26] hover:bg-[#D61F26] hover:text-white border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-4 h-4 shrink-0" />
                               <span>Hapus Akun Permanen</span>
@@ -1392,14 +1392,14 @@ export default function App() {
                     <div className="lg:col-span-7 manga-panel bg-[#FFFFFF] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
                       <div className="space-y-3.5 sm:space-y-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] tabular-nums">
-                          <span className="text-[#D61F26]">Siap pakai tanpa bot WA</span>
+                          <span className="text-[#D61F26]">Langsung di browser</span>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#0A0A0A]">
                             {TOOLS.length} tools · {TOOL_CATEGORIES.length} kategori
                           </span>
                         </div>
                         <h1 className="font-display text-[1.7rem] min-[380px]:text-3xl sm:text-5xl text-[#0A0A0A] leading-[1.08] tracking-tight">
-                          Semua Tools Web Siap Pakai Tanpa Bot WA.
+                          Semua Tools Web Siap Pakai di Browser.
                         </h1>
                         <p className="text-sm sm:text-base text-[#35332E] leading-relaxed font-medium max-w-xl">
                           Jalankan langsung dari browser: <strong>Generator stiker &amp; fake lobby</strong>, <strong>Downloader sosial media</strong>, <strong>Stalker game</strong>, <strong>AI Chat</strong>, <strong>Al-Quran Audio</strong>, <strong>Jadwal Sholat</strong>, hingga <strong>Komiku Reader</strong>.
@@ -1631,8 +1631,8 @@ export default function App() {
                 >
                   <div className="border-b-[3px] border-[#0A0A0A] pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div>
-                      <span className="font-mono text-[10px] font-bold text-[#D61F26]">
-                        KATALOG LENGKAP · TANPA BOT WA
+                      <span className="font-mono text-xs font-semibold text-[#D61F26]">
+                        Katalog lengkap · Langsung di browser
                       </span>
                       <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
                         Semua Tools Web ({TOOLS.length})

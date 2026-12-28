@@ -207,10 +207,10 @@ export function NotificationBell({
                 <div
                   className={`px-3.5 py-2.5 border-b-2 border-[#0A0A0A] flex items-center justify-between gap-2 text-[11px] font-bold shrink-0 ${
                     permission === 'granted'
-                      ? 'bg-[#E9F7F1] text-[#0F7B53]'
+                      ? 'bg-[#FAF8F3] text-[#0F7B53]'
                       : permission === 'denied'
-                      ? 'bg-[#FDECEC] text-[#D61F26]'
-                      : 'bg-[#FFF5E5] text-[#0A0A0A]'
+                      ? 'bg-[#FAF8F3] text-[#D61F26]'
+                      : 'bg-[#ECEAE3] text-[#0A0A0A]'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -253,7 +253,7 @@ export function NotificationBell({
                     <div
                       key={n.id}
                       className={`w-full px-4 py-3.5 flex items-start gap-2.5 transition-colors ${
-                        n.read ? 'bg-[#FFFFFF] hover:bg-[#FAF8F3]' : 'bg-[#FFF9E6] hover:bg-[#FFF2C9]'
+                        n.read ? 'bg-[#FFFFFF] hover:bg-[#FAF8F3]' : 'bg-[#ECEAE3] screentone-light hover:bg-[#E4E1D7]'
                       }`}
                     >
                       <button

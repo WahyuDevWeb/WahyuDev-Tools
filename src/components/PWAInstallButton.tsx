@@ -28,7 +28,7 @@ export function PWAInstallButton({
             await install();
             onAfterAction?.();
           }}
-          className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#FFF9E6] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+          className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
         >
           <Download className="w-4 h-4 text-[#D61F26] shrink-0" />
           <div>
@@ -64,7 +64,7 @@ export function PWAInstallButton({
           <button
             type="button"
             onClick={() => setShowIOSGuide(true)}
-            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#FFF9E6] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
+            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#ECEAE3] border-2 border-transparent hover:border-[#0A0A0A] flex items-center gap-2.5 cursor-pointer"
           >
             <Smartphone className="w-4 h-4 text-[#D61F26] shrink-0" />
             <span>Pasang Aplikasi (iOS)</span>

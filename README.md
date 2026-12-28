@@ -2,7 +2,7 @@
 
 # WAHYUDEV TOOLS
 
-**Koleksi 73 Tools Web Siap Pakai Tanpa Bot WhatsApp dalam Tema Manga Jepang Penuh — Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Doa Harian, Komiku Reader, Hiburan, & Utilitas Harian.**
+**Koleksi 96 Tools Web Siap Pakai di Browser dalam Tema Manga Jepang Penuh — Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Doa Harian, Komiku Reader, Hiburan, & Utilitas Harian.**
 
 [![React 19](https://img.shields.io/badge/React-19-0A0A0A?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-0A0A0A?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -15,7 +15,7 @@
 
 <br />
 
-**73 Tools Aktif · 8 Chapter** &nbsp;&middot;&nbsp; **Tanpa Bot WA** &nbsp;&middot;&nbsp; **Proxy API Aman (`/api/nexa`)** &nbsp;&middot;&nbsp; **OTP Gmail SMTP Gratis** &nbsp;&middot;&nbsp; **PWA Auto-Update**
+**96 Tools Aktif · 8 Chapter** &nbsp;&middot;&nbsp; **Langsung di Browser** &nbsp;&middot;&nbsp; **Proxy API Aman (`/api/nexa`)** &nbsp;&middot;&nbsp; **OTP Gmail SMTP Gratis** &nbsp;&middot;&nbsp; **PWA Auto-Update**
 
 [Koleksi Tools](#koleksi-73-tools--8-chapter) &nbsp;&middot;&nbsp; [Sistem VIP](#paket-vip-mingguan--auto-hapus) &nbsp;&middot;&nbsp; [Panduan `.env`](#panduan-environment-variables) &nbsp;&middot;&nbsp; [Arsitektur](#arsitektur-sistem) &nbsp;&middot;&nbsp; [API Backend](#referensi-api-backend) &nbsp;&middot;&nbsp; [Lokal](#menjalankan-secara-lokal) &nbsp;&middot;&nbsp; [Deploy Vercel](#deploy-ke-github--vercel)
 
@@ -25,7 +25,7 @@
 
 ## Tentang WahyuDev Tools
 
-**WahyuDev Tools** adalah aplikasi web all-in-one bertema **komik Manga Jepang penuh** yang menghadirkan **73 tools siap pakai langsung dari browser** tanpa perlu memasang atau menyalakan bot WhatsApp. Seluruh permintaan ke REST API **`https://api.nexadev.my.id`** disalurkan melalui **server-side proxy `/api/nexa`** sehingga kunci API (`NEXA_API_KEY`) tetap aman di server.
+**WahyuDev Tools** adalah aplikasi web all-in-one bertema **komik Manga Jepang penuh** yang menghadirkan **96 tools siap pakai langsung dari browser**. Seluruh permintaan ke REST API **`https://api.nexadev.my.id`** disalurkan melalui **server-side proxy `/api/nexa`** sehingga kunci API (`NEXA_API_KEY`) tetap aman di server.
 
 Dilengkapi sistem **login & auto-login**, **verifikasi OTP 6 digit via Gmail SMTP**, **Google Sign-In**, **Channel Gate**, **Live Chat + AI Auto-Reply**, **notifikasi global/personal**, **Panel Admin**, **manajemen VIP 7 hari otomatis**, serta **PWA installable dengan auto-update**. Dibangun dan dirawat oleh **Wahyu Ramadhan** ([@WahyuDevWeb](https://t.me/WahyuDevWeb)).
 

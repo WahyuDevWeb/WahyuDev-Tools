@@ -395,7 +395,7 @@ export function TopUpView({
               type="button"
               disabled={compressingProof}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full border-[2.5px] border-dashed border-[#0A0A0A] bg-[#FAF8F3] hover:bg-[#FFF9E6] p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors"
+              className="w-full border-[2.5px] border-dashed border-[#0A0A0A] bg-[#FAF8F3] hover:bg-[#ECEAE3] p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors"
             >
               {compressingProof ? (
                 <>
@@ -507,7 +507,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium max-w-2xl">
-              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
+              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> langsung dari browser. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
             </p>
           </div>
 
@@ -593,7 +593,7 @@ export function TopUpView({
                   active
                     ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26] sm:shadow-[8px_8px_0px_#D61F26] mr-[4px] sm:mr-0'
                     : pkg.highlight
-                    ? 'bg-[#FFF9E6] text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] sm:shadow-[6px_6px_0px_#0A0A0A] hover:bg-[#FFF3CC] mr-[4px] sm:mr-0'
+                    ? 'bg-[#ECEAE3] screentone-light text-[#0A0A0A] shadow-[4px_4px_0px_#D61F26] sm:shadow-[6px_6px_0px_#D61F26] hover:bg-[#E4E1D7] mr-[4px] sm:mr-0'
                     : 'bg-[#FFFFFF] text-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] sm:shadow-[6px_6px_0px_#0A0A0A] hover:bg-[#FAF8F3] mr-[4px] sm:mr-0'
                 }`}
               >
@@ -1018,7 +1018,7 @@ export function TopUpView({
                             <span>DITOLAK</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FFF9E6] text-[#0A0A0A] font-mono text-[10px] font-bold border border-[#0A0A0A]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] text-[#0A0A0A] font-mono text-[10px] font-bold border border-[#0A0A0A]">
                             <Clock className="w-3 h-3 text-[#D61F26]" />
                             <span>MENUNGGU</span>
                           </span>

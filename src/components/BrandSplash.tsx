@@ -163,212 +163,116 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       data-gh-splash="true"
       className="fixed inset-0 w-full h-full z-[120] overflow-hidden overscroll-none touch-none select-none"
     >
-      {/* Upper Obsidian Lacquer Curtain */}
+      {/* Upper Manga Washi Paper Curtain */}
       <div
-        className={`gh-splash-curtain-top absolute inset-x-0 top-0 h-1/2 bg-[#070707] ${
+        className={`gh-splash-curtain-top absolute inset-x-0 top-0 h-1/2 bg-[#FAF8F3] screentone-light ${
           exiting ? 'gh-splash-curtain-top-exit' : ''
         }`}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_100%,rgba(214,194,155,0.11)_0%,rgba(7,7,7,0)_64%)]" />
-        <div
-          className={`absolute inset-x-0 bottom-0 h-[1.5px] transition-opacity duration-300 ${
-            exiting
-              ? 'opacity-100 bg-gradient-to-r from-transparent via-[#E8D5B0] to-transparent shadow-[0_0_16px_rgba(232,213,176,0.55)]'
-              : 'opacity-40 bg-gradient-to-r from-transparent via-[#D6C29B]/20 to-transparent'
-          }`}
-        />
+        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[#0A0A0A]" />
       </div>
 
-      {/* Lower Obsidian Lacquer Curtain */}
+      {/* Lower Manga Washi Paper Curtain */}
       <div
-        className={`gh-splash-curtain-bottom absolute inset-x-0 bottom-0 h-1/2 bg-[#070707] ${
+        className={`gh-splash-curtain-bottom absolute inset-x-0 bottom-0 h-1/2 bg-[#FAF8F3] screentone-light ${
           exiting ? 'gh-splash-curtain-bottom-exit' : ''
         }`}
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(214,31,38,0.09)_0%,rgba(7,7,7,0)_60%)]" />
-        <div
-          className={`absolute inset-x-0 top-0 h-[1.5px] transition-opacity duration-300 ${
-            exiting
-              ? 'opacity-100 bg-gradient-to-r from-transparent via-[#D6C29B]/85 to-transparent shadow-[0_0_14px_rgba(214,31,38,0.45)]'
-              : 'opacity-30 bg-gradient-to-r from-transparent via-[#D6C29B]/15 to-transparent'
-          }`}
-        />
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-[#D61F26]" />
       </div>
 
-      {/* Center Horizon Split Beam on Curtain Reveal */}
+      {/* Radial Manga Speedlines & Tankōbon Print Registration Frame */}
       <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 flex justify-center transition-opacity duration-300 ${
-          exiting ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <div
-          className={`w-full h-[2px] bg-gradient-to-r from-transparent via-[#F7E8C8] to-transparent shadow-[0_0_22px_rgba(232,213,176,0.85)] ${
-            exiting ? 'gh-splash-beam-split' : 'scale-x-0'
-          }`}
-        />
-      </div>
-
-      {/* Fine Film Grain & Architectural Champagne Corners */}
-      <div
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ${
+        className={`absolute inset-0 pointer-events-none overflow-hidden transition-opacity duration-300 ${
           exiting ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div className="absolute inset-0 gh-splash-grain opacity-[0.045]" />
-        <div className="absolute inset-5 sm:inset-8">
-          <div className="absolute top-0 left-0 w-6 h-6 border-t border-l border-[#D6C29B]/40" />
-          <div className="absolute top-0 right-0 w-6 h-6 border-t border-r border-[#D6C29B]/40" />
-          <div className="absolute bottom-0 left-0 w-6 h-6 border-b border-l border-[#D6C29B]/40" />
-          <div className="absolute bottom-0 right-0 w-6 h-6 border-b border-r border-[#D6C29B]/40" />
+        <div className="absolute inset-[-40%] manga-speedlines opacity-80" />
+        <div className="absolute inset-4 sm:inset-7 border-[3px] border-[#0A0A0A]/15" />
+        <div className="absolute inset-4 sm:inset-7">
+          <div className="absolute -top-[3px] -left-[3px] w-7 h-7 border-t-[3px] border-l-[3px] border-[#0A0A0A]" />
+          <div className="absolute -top-[3px] -right-[3px] w-7 h-7 border-t-[3px] border-r-[3px] border-[#0A0A0A]" />
+          <div className="absolute -bottom-[3px] -left-[3px] w-7 h-7 border-b-[3px] border-l-[3px] border-[#0A0A0A]" />
+          <div className="absolute -bottom-[3px] -right-[3px] w-7 h-7 border-b-[3px] border-r-[3px] border-[#0A0A0A]" />
         </div>
       </div>
 
-      {/* Centerpiece Identity Lockup — Lifted cleanly into true optical center */}
+      {/* Centerpiece Manga Identity Lockup */}
       <div className="relative z-10 h-full w-full flex flex-col items-center justify-center px-5 text-center">
         <div
-          className={`relative flex flex-col items-center justify-center w-full max-w-md -translate-y-11 sm:-translate-y-8 ${
+          className={`relative flex flex-col items-center justify-center w-full max-w-md bg-[#FFFFFF] border-[3px] border-[#0A0A0A] shadow-[8px_8px_0px_#D61F26] px-6 py-8 sm:px-9 sm:py-10 ${
             exiting ? 'gh-splash-content-exit' : ''
           }`}
         >
-          {/* Ambient Concentric Halo Rings Aligned to Centerpiece */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-[43%] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
-          >
-            <div className="w-[320px] h-[320px] sm:w-[460px] sm:h-[460px] rounded-full border border-[#D6C29B]/[0.065] gh-splash-ring-breathe" />
-            <div className="absolute w-[224px] h-[224px] sm:w-[320px] sm:h-[320px] rounded-full border border-[#D6C29B]/[0.09]" />
-          </div>
-
-          {/* Sculpted Monogram Crest */}
-          <div className="relative w-[84px] h-[84px] sm:w-[100px] sm:h-[100px] mb-4 flex items-center justify-center">
-            <div className="absolute inset-1 rounded-full bg-[radial-gradient(circle,rgba(214,194,155,0.18)_0%,rgba(214,31,38,0.07)_54%,transparent_74%)] blur-xl" />
-
+          {/* Manga Hanko Seal & Ink Monogram Crest */}
+          <div className="relative w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] mb-5 flex items-center justify-center bg-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[5px_5px_0px_#D61F26]">
             <svg
-              viewBox="0 0 120 120"
-              className="w-full h-full overflow-visible"
+              viewBox="0 0 100 100"
+              className="w-full h-full"
               aria-hidden="true"
             >
-              <defs>
-                <linearGradient id="gh-gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F5ECD8" />
-                  <stop offset="48%" stopColor="#D6C29B" />
-                  <stop offset="100%" stopColor="#9E8760" />
-                </linearGradient>
-                <linearGradient id="gh-crimson-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#A6141B" />
-                  <stop offset="100%" stopColor="#E62B32" />
-                </linearGradient>
-              </defs>
-
-              <circle
-                cx="60"
-                cy="60"
-                r="54"
+              <rect
+                x="10"
+                y="10"
+                width="80"
+                height="80"
                 fill="none"
-                stroke="url(#gh-gold-grad)"
-                strokeOpacity="0.28"
-                strokeWidth="0.75"
-                strokeDasharray="3 5"
-                className="gh-splash-orbit-slow"
-              />
-
-              <g className="gh-splash-orbit-reverse">
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="47"
-                  fill="none"
-                  stroke="url(#gh-crimson-grad)"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeDasharray="52 244"
-                />
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="47"
-                  fill="none"
-                  stroke="#D6C29B"
-                  strokeOpacity="0.35"
-                  strokeWidth="0.75"
-                  strokeLinecap="round"
-                  strokeDasharray="18 278"
-                  strokeDashoffset="-148"
-                />
-              </g>
-
-              <path
-                d="M60 19 L98 60 L60 101 L22 60 Z"
-                fill="#0D0D0D"
-                stroke="url(#gh-gold-grad)"
-                strokeWidth="1.25"
-                strokeLinejoin="miter"
+                stroke="#FAF8F3"
+                strokeWidth="2.5"
+                strokeOpacity="0.3"
                 className="gh-splash-stroke-draw"
               />
-
               <path
-                d="M60 27 L90 60 L60 93 L30 60 Z"
+                d="M24 31 L34 69 L50 40 L66 69 L76 31"
                 fill="none"
-                stroke="#D6C29B"
-                strokeOpacity="0.22"
-                strokeWidth="0.75"
-              />
-
-              <path
-                d="M73 46 L67 42 C63 40 56 40 51 43 C44 47 41 53 41 60 C41 69 48 77 59 77 C68 77 75 72 76 62 L60 62"
-                fill="none"
-                stroke="url(#gh-gold-grad)"
-                strokeWidth="4.2"
+                stroke="#FAF8F3"
+                strokeWidth="7.5"
                 strokeLinecap="square"
                 strokeLinejoin="miter"
                 className="gh-splash-monogram-draw"
               />
-
               <rect
-                x="71.5"
-                y="71.5"
-                width="6.5"
-                height="6.5"
+                x="72"
+                y="72"
+                width="12"
+                height="12"
                 fill="#D61F26"
-                stroke="#070707"
-                strokeWidth="1"
                 className="gh-splash-seal-pop"
               />
             </svg>
           </div>
 
-          {/* Masked Display Wordmark with Champagne Foil Sheen */}
-          <div className="overflow-hidden max-w-full px-2">
-            <h1 className="font-display text-[clamp(1.2rem,5.4vw,2.65rem)] leading-[1.15] tracking-[0.03em] whitespace-nowrap gh-splash-foil-text gh-splash-wordmark-rise">
+          {/* Bold Ink Display Wordmark */}
+          <div className="overflow-hidden max-w-full">
+            <h1 className="font-display text-[clamp(1.35rem,5.4vw,2.35rem)] leading-[1.1] tracking-tight text-[#0A0A0A] whitespace-nowrap gh-splash-wordmark-rise">
               WAHYUDEV TOOLS
             </h1>
           </div>
 
-          {/* Expanding Hairline Rule with Center Vermilion Diamond */}
-          <div className="relative mt-3 mb-2.5 w-48 sm:w-64 flex items-center justify-center">
-            <div className="w-full h-px bg-gradient-to-r from-transparent via-[#D6C29B]/55 to-transparent gh-splash-rule-expand origin-center" />
-            <span className="absolute w-1.5 h-1.5 bg-[#D61F26] rotate-45 gh-splash-seal-pop" />
+          {/* Ink Divider Rule */}
+          <div className="relative mt-3.5 mb-3 w-40 sm:w-52 flex items-center justify-center">
+            <div className="w-full h-[3px] bg-[#0A0A0A] gh-splash-rule-expand origin-center" />
+            <span className="absolute w-2.5 h-2.5 bg-[#D61F26] border-2 border-[#0A0A0A] rotate-45 gh-splash-seal-pop" />
           </div>
 
           {/* Single-line Editorial Subtitle */}
-          <p className="text-[12px] sm:text-[13px] font-medium tracking-[0.14em] text-[#C8C1B4]/85 whitespace-nowrap gh-splash-fade-up">
-            Tools Web Siap Pakai <span className="mx-1.5 text-[#D6C29B]/50">·</span> Wahyu Ramadhan
+          <p className="font-mono text-[11px] sm:text-xs font-semibold text-[#52504A] whitespace-nowrap gh-splash-fade-up">
+            Tools Web Siap Pakai <span className="mx-1 text-[#D61F26]">·</span> Wahyu Ramadhan
           </p>
 
-          {/* Silky 60fps Calibrated Progress Bar */}
-          <div className="mt-6 w-60 sm:w-72 flex flex-col items-center gap-2.5 gh-splash-fade-up-late">
-            <div className="relative w-full h-[3px] bg-white/[0.12] overflow-hidden rounded-full">
+          {/* Crisp Manga Ink Progress Bar */}
+          <div className="mt-6 w-full max-w-[260px] flex flex-col items-center gap-2 gh-splash-fade-up-late">
+            <div className="relative w-full h-3 bg-[#ECEAE3] border-2 border-[#0A0A0A] overflow-hidden">
               <div
-                className="absolute inset-0 origin-left bg-gradient-to-r from-[#D61F26] via-[#D6C29B] to-[#FFFDF7] will-change-transform shadow-[0_0_10px_rgba(232,213,176,0.45)]"
-                style={{ transform: `scaleX(${Math.max(0.015, progress / 100)})` }}
+                className="absolute inset-0 origin-left bg-[#D61F26] will-change-transform"
+                style={{ transform: `scaleX(${Math.max(0.02, progress / 100)})` }}
               />
             </div>
 
-            <div className="flex items-center justify-center gap-2 font-mono text-[11px] tracking-[0.09em] text-[#A49D91] whitespace-nowrap tabular-nums">
+            <div className="flex items-center justify-center gap-2 font-mono text-[11px] font-semibold text-[#52504A] whitespace-nowrap tabular-nums">
               <span>{statusText}</span>
-              <span aria-hidden="true" className="text-[#D6C29B]/45">·</span>
-              <span className="text-[#E8D5B0]">{pct}%</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-[#0A0A0A] font-bold">{pct}%</span>
             </div>
           </div>
         </div>
@@ -376,12 +280,12 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
       {/* Quiet Footer Copyright Mark */}
       <div
-        className={`absolute inset-x-0 bottom-6 sm:bottom-8 flex justify-center pointer-events-none transition-opacity duration-400 ${
+        className={`absolute inset-x-0 bottom-6 sm:bottom-8 flex justify-center pointer-events-none transition-opacity duration-300 ${
           exiting ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <span className="font-mono text-[10px] tracking-[0.26em] text-[#D6C29B]/35">
-          © WAHYUDEV TOOLS
+        <span className="font-mono text-[11px] font-semibold text-[#52504A]">
+          © WahyuDev Tools
         </span>
       </div>
     </div>

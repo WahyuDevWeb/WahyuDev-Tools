@@ -1387,7 +1387,7 @@ export function AdminDashboardView({
                 </div>
 
                 {!nexaScan.hasUpdates ? (
-                  <div className="p-3.5 bg-[#E9F7F1] border-2 border-[#0A0A0A] text-xs font-semibold text-[#0F7B53] flex items-center gap-2">
+                  <div className="p-3.5 bg-[#FAF8F3] border-2 border-[#0A0A0A] text-xs font-semibold text-[#0F7B53] flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
                       Belum ada penambahan tools, fix, atau perubahan baru di https://api.nexadev.my.id. Tombol Salin Update akan muncul otomatis bila sistem mendeteksi pembaruan.
@@ -1454,7 +1454,7 @@ export function AdminDashboardView({
                                   c.type === 'added'
                                     ? 'bg-[#0F7B53] text-white'
                                     : c.type === 'modified'
-                                      ? 'bg-[#FFF9E6] text-[#0A0A0A]'
+                                      ? 'bg-[#ECEAE3] text-[#0A0A0A]'
                                       : 'bg-[#D61F26] text-white'
                                 }`}
                               >
@@ -1619,7 +1619,7 @@ export function AdminDashboardView({
                       type="button"
                       disabled={nexaAccountSyncing || nexaAccountSaving}
                       onClick={() => setNexaConfirmReset(true)}
-                      className="px-3 py-2 bg-white text-[#D61F26] border-2 border-[#0A0A0A] font-mono text-[11px] font-bold hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-50"
+                      className="px-3 py-2 bg-white text-[#D61F26] border-2 border-[#0A0A0A] font-mono text-[11px] font-bold hover:bg-[#D61F26] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Reset
                     </button>
@@ -1661,7 +1661,7 @@ export function AdminDashboardView({
                       ? nexaAccount.lastSyncOk
                         ? 'bg-[#0F7B53] text-white'
                         : 'bg-[#D61F26] text-white'
-                      : 'bg-[#FFF9E6] text-[#92400E]'
+                      : 'bg-[#ECEAE3] text-[#B45309]'
                   }`}
                 >
                   {nexaAccount?.configured
@@ -2043,17 +2043,17 @@ export function AdminDashboardView({
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] font-bold">
                         {u.passwordStatus === 'protected' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53]/12 text-[#0F7B53] border border-[#0F7B53]/40">
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#0F7B53]">
                             <KeyRound className="w-3 h-3" />
                             Tersandi
                           </span>
                         ) : u.passwordStatus === 'google' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#1D4ED8]/10 text-[#1D4ED8] border border-[#1D4ED8]/35">
+                          <span className="font-mono text-[11px] font-semibold text-[#0A0A0A]">
                             Google
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#D61F26]/10 text-[#D61F26] border border-[#D61F26]/40">
-                            Belum Ada
+                          <span className="font-mono text-[11px] font-semibold text-[#D61F26]">
+                            Belum ada
                           </span>
                         )}
                       </td>
@@ -2209,7 +2209,7 @@ export function AdminDashboardView({
                                 <span>DITOLAK</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#FFF9E6] text-[#0A0A0A] border border-[#0A0A0A] font-mono text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] text-[#0A0A0A] border border-[#0A0A0A] font-mono text-[10px] font-bold">
                                 <Clock className="w-3 h-3 text-[#D61F26]" />
                                 <span>MENUNGGU</span>
                               </span>

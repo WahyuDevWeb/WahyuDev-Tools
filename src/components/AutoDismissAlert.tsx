@@ -34,8 +34,8 @@ interface AutoDismissAlertProps {
 const VARIANT_CLASSES: Record<AutoDismissAlertVariant, string> = {
   ok: 'bg-[#0F7B53] text-white',
   err: 'bg-[#D61F26] text-white',
-  notice: 'bg-[#FFF9E6] text-[#0A0A0A]',
-  softOk: 'bg-[#E9F7F1] text-[#0F7B53]',
+  notice: 'bg-[#FAF8F3] text-[#0A0A0A]',
+  softOk: 'bg-[#FAF8F3] text-[#0F7B53]',
 };
 
 const BAR_CLASSES: Record<AutoDismissAlertVariant, string> = {

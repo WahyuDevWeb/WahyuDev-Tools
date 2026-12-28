@@ -309,7 +309,7 @@ export function ToolRunnerView({
           type="button"
           onClick={onToggleFavorite}
           className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center ${
-            isFavorite ? 'bg-[#FEF2F2] text-[#D61F26]' : ''
+            isFavorite ? 'bg-[#ECEAE3] text-[#D61F26]' : ''
           }`}
         >
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26]' : ''}`} />
@@ -349,7 +349,7 @@ export function ToolRunnerView({
             </div>
 
             {tool.requiresKey && !apiKeyConfigured && (
-              <div className="border-2 border-[#0A0A0A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] font-semibold leading-relaxed">
+              <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 text-xs text-[#B45309] font-semibold leading-relaxed">
                 Fitur ini membutuhkan API Key NexaDev. Silakan aktifkan Auto-Login NexaDev di Panel Admin atau atur variabel{' '}
                 <code className="font-mono bg-white px-1 border border-[#0A0A0A]/20">NEXA_API_KEY</code> di server.
               </div>
@@ -451,7 +451,7 @@ export function ToolRunnerView({
             </div>
 
             {error && (
-              <div className="border-2 border-[#0A0A0A] bg-[#FEF2F2] text-[#B91C1C] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A]">
+              <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] text-[#D61F26] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A]">
                 {error}
               </div>
             )}

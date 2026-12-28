@@ -66,8 +66,8 @@ export function AboutDeveloperSection({
     },
     {
       index: '02',
-      title: 'Langsung Jalan Tanpa Bot WA',
-      desc: 'Seluruh tools langsung bisa dijalankan dari browser dengan antarmuka responsif dan cepat, tanpa perlu memasang bot WhatsApp terlebih dahulu.',
+      title: 'Langsung Jalan di Browser',
+      desc: 'Seluruh tools langsung bisa dijalankan dari browser dengan antarmuka responsif dan cepat, tanpa perlu memasang aplikasi tambahan.',
     },
     {
       index: '03',
@@ -234,7 +234,7 @@ export function AboutDeveloperSection({
             Semua kebutuhan web harian dalam satu tempat, langsung jalan tanpa ribet.
           </h2>
           <p className="text-xs sm:text-sm text-[#DCDAD2] leading-[1.7]">
-            {DEVELOPER.bio} WahyuDev Tools dirancang agar siapa saja bisa menjalankan puluhan tools praktis mulai dari generator, downloader, stalker, AI chat, Al-Quran audio, hingga baca komik tanpa perlu bot WhatsApp.
+            {DEVELOPER.bio} WahyuDev Tools dirancang agar siapa saja bisa menjalankan puluhan tools praktis mulai dari generator, downloader, stalker, AI chat, Al-Quran audio, hingga baca komik langsung dari browser Anda.
           </p>
         </motion.div>
 
