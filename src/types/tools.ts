@@ -69,4 +69,5 @@ export interface NexaHealth {
   upstream: string;
   upstreamReachable: boolean;
   apiKeyConfigured: boolean;
+  autoLoginConfigured?: boolean;
 }

@@ -346,7 +346,8 @@ export function ToolRunnerView({
 
             {tool.requiresKey && !apiKeyConfigured && (
               <div className="border-2 border-[#0A0A0A] bg-[#FFFBEB] p-3.5 text-xs text-[#92400E] font-semibold leading-relaxed">
-                Fitur ini membutuhkan variabel <code className="font-mono bg-white px-1 border border-[#0A0A0A]/20">NEXA_API_KEY</code> di server (diambil dari dashboard NexaDev).
+                Fitur ini membutuhkan API Key NexaDev. Silakan aktifkan Auto-Login NexaDev di Panel Admin atau atur variabel{' '}
+                <code className="font-mono bg-white px-1 border border-[#0A0A0A]/20">NEXA_API_KEY</code> di server.
               </div>
             )}
 

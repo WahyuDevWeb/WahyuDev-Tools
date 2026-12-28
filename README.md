@@ -53,12 +53,12 @@ Dilengkapi sistem **login & auto-login**, **verifikasi OTP 6 digit via Gmail SMT
 | Modul | Ringkasan |
 | :--- | :--- |
 | **Tema Manga Jepang Penuh** | Panel tinta `#0A0A0A`, bayangan tegas, screentone klasik (`VideoBackground` statis per-resize), aksen crimson `#D61F26`, tipografi `Dela Gothic One` + `Amiri` untuk teks Arab. |
-| **Proxy REST API Aman** | Endpoint `/api/nexa` menggunakan strict allowlist path (`NEXA_ALLOWED_PATHS` & `NEXA_KEYED_PATHS`), verifikasi origin, streaming media biner aman (`nosniff`, `no-store`), dan timeout terkontrol. |
+| **Proxy REST API Aman** | Endpoint `/api/nexa` menggunakan strict allowlist path (`NEXA_ALLOWED_PATHS` & `NEXA_KEYED_PATHS`), verifikasi origin, streaming media biner aman (`nosniff`, `no-store`), dan **Auto-Inject API Key** dari sesi Auto-Login NexaDev (`login.php` → `dashboard.php`) atau `NEXA_API_KEY`. |
 | **Tools Tersimpan** | Bookmark tools favorit per akun untuk akses cepat dari menu **Tersimpan**. |
 | **Auth, Auto-Login & OTP** | Pendaftaran wajib `@gmail.com` asli + **OTP 6 digit Gmail SMTP**, **Google Sign-In (Firebase)**, auto-login sesi tersimpan, dan hapus akun permanen. |
 | **PWA Installable & Auto-Update** | Build produksi otomatis menghasilkan `sw.js` dan `site.webmanifest` (`vite-plugin-pwa`, `registerType: 'autoUpdate'`), *maskable icon*, indikator offline, serta **Pull-to-Refresh**. *(Catatan: `devOptions.enabled` dimatikan agar tidak bentrok dengan lingkungan HMR non-aktif.)* |
 | **Live Chat & AI Auto-Reply** | Chat 24 jam ke Admin dengan balasan otomatis AI khusus panduan **WahyuDev Tools** (`server/aiReply.ts`) ketika Admin offline. |
-| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 73 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, broadcast notifikasi, serta **Scanner Update Real-Time (`Chek Update` & `Salin Update`)** untuk mendeteksi pembaruan sekecil apa pun dari `https://api.nexadev.my.id`. |
+| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 73 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, broadcast notifikasi, **Auto-Login & Monitor Limit Real-Time NexaDev (`login.php` → `dashboard.php`)** terenkripsi `AES-256-GCM`, serta **Scanner Update Real-Time (`Chek Update` & `Salin Update`)** untuk `https://api.nexadev.my.id`. |
 
 ---
 
@@ -174,6 +174,11 @@ Salin `.env.example` menjadi `.env` (untuk lokal) atau masukkan di **Vercel → 
 | `DELETE /api/admin/notifications` | **Admin** | Hapus semua notifikasi global |
 | `GET/POST /api/admin/nexa-updates/check` | **Admin** | Pindai real-time perubahan endpoint, parameter, API key, kategori, & skrip dari `https://api.nexadev.my.id` (tombol **Chek Update** & **Salin Update** otomatis bila ada update) |
 | `POST /api/admin/nexa-updates/acknowledge` | **Admin** | Simpan snapshot `https://api.nexadev.my.id` terbaru sebagai baseline yang sudah tersinkron |
+| `GET /api/admin/nexa-account/status` | **Admin** | Ambil status sesi Auto-Login & detail real-time (limit, API key masked, paket, total req) dari `dashboard.php` |
+| `POST /api/admin/nexa-account/config` | **Admin** | Simpan Username, Password & Cookie/Cache Login terenkripsi (`AES-256-GCM`), langsung login ke `login.php` lalu sinkron `dashboard.php` |
+| `POST /api/admin/nexa-account/sync` | **Admin** | Sinkronisasi real-time `dashboard.php` atau paksa login ulang via `login.php` (`forceLogin: true`) |
+| `POST /api/admin/nexa-account/reveal-key` | **Admin** | Tampilkan / salin API Key aktif hasil ekstraksi dashboard NexaDev secara aman khusus Admin |
+| `DELETE /api/admin/nexa-account/config` | **Admin** | Hapus kredensial & cookie sesi Auto-Login NexaDev tersimpan |
 
 ---
 

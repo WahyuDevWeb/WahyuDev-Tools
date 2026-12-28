@@ -39,6 +39,15 @@ import {
   type NexaRemoteSnapshot,
   type NexaStoredBaseline,
 } from './nexaScanner.ts';
+import {
+  NEXA_ACCOUNT_SETTING_KEY,
+  buildAdminNexaAccountView,
+  decryptNexaAccountState,
+  encryptNexaAccountState,
+  sanitizeCookieInput,
+  syncNexaAccountSession,
+  type NexaAccountStoredState,
+} from './nexaAccount.ts';
 import { TOPUP_PACKAGES } from '../src/data/topupPackages.ts';
 
 export interface SessionUser {
@@ -652,6 +661,140 @@ async function writeNexaBaseline(snapshot: NexaRemoteSnapshot): Promise<NexaStor
     await setAppSetting(NEXA_BASELINE_SETTING_KEY, JSON.stringify(payload));
   }
   return payload;
+}
+
+let memoryNexaAccountState: NexaAccountStoredState | null = null;
+let nexaAccountSyncInFlight: Promise<NexaAccountStoredState> | null = null;
+let lastBackgroundToolRefreshAt = 0;
+
+async function readNexaAccountState(): Promise<NexaAccountStoredState | null> {
+  if (memoryNexaAccountState) return memoryNexaAccountState;
+  if (isSqlConfigured()) {
+    try {
+      const raw = await getAppSetting(NEXA_ACCOUNT_SETTING_KEY);
+      if (raw) {
+        const parsed = decryptNexaAccountState(raw, getSigningSecret());
+        if (parsed) {
+          memoryNexaAccountState = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // Fallback to in-memory cache
+    }
+  }
+  return memoryNexaAccountState;
+}
+
+async function writeNexaAccountState(state: NexaAccountStoredState): Promise<NexaAccountStoredState> {
+  memoryNexaAccountState = state;
+  if (isSqlConfigured()) {
+    const encrypted = encryptNexaAccountState(state, getSigningSecret());
+    await setAppSetting(NEXA_ACCOUNT_SETTING_KEY, JSON.stringify(encrypted));
+  }
+  return state;
+}
+
+async function clearNexaAccountState(): Promise<void> {
+  memoryNexaAccountState = null;
+  if (isSqlConfigured()) {
+    await setAppSetting(NEXA_ACCOUNT_SETTING_KEY, '');
+  }
+}
+
+async function syncNexaAccountSerialized(options: { forceLogin?: boolean } = {}): Promise<NexaAccountStoredState> {
+  if (nexaAccountSyncInFlight && !options.forceLogin) {
+    return nexaAccountSyncInFlight;
+  }
+  const run = (async () => {
+    const current = await readNexaAccountState();
+    if (!current || (!current.username && !current.cookieLogin)) {
+      throw new Error('Kredensial auto-login NexaDev belum diatur di Panel Admin.');
+    }
+    try {
+      const updated = await syncNexaAccountSession(current, options);
+      await writeNexaAccountState(updated);
+      return updated;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal sinkronisasi dashboard NexaDev.';
+      const failedState: NexaAccountStoredState = {
+        ...current,
+        lastSyncAt: new Date().toISOString(),
+        lastSyncOk: false,
+        lastSyncError: msg,
+      };
+      await writeNexaAccountState(failedState).catch(() => {});
+      throw err;
+    }
+  })();
+
+  nexaAccountSyncInFlight = run;
+  try {
+    return await run;
+  } finally {
+    if (nexaAccountSyncInFlight === run) {
+      nexaAccountSyncInFlight = null;
+    }
+  }
+}
+
+async function resolveEffectiveNexaApiKey(options: { forceRefresh?: boolean } = {}): Promise<{
+  apiKey: string;
+  source: 'dashboard-auto' | 'env-fallback' | 'none';
+  hasAutoAccount: boolean;
+}> {
+  const envKey = (process.env.NEXA_API_KEY || '').trim();
+  const state = await readNexaAccountState();
+  const hasAutoAccount = Boolean(state && state.username && (state.password || state.cookieLogin));
+
+  if (hasAutoAccount) {
+    if (!options.forceRefresh && state?.profile?.apiKey?.trim()) {
+      return {
+        apiKey: state.profile.apiKey.trim(),
+        source: 'dashboard-auto',
+        hasAutoAccount: true,
+      };
+    }
+    try {
+      const synced = await syncNexaAccountSerialized({ forceLogin: Boolean(options.forceRefresh) });
+      const syncedKey = synced.profile?.apiKey?.trim() || '';
+      if (syncedKey) {
+        return {
+          apiKey: syncedKey,
+          source: 'dashboard-auto',
+          hasAutoAccount: true,
+        };
+      }
+    } catch {
+      // Fallback to envKey below if configured
+    }
+  }
+
+  if (envKey) {
+    return {
+      apiKey: envKey,
+      source: 'env-fallback',
+      hasAutoAccount,
+    };
+  }
+
+  return {
+    apiKey: '',
+    source: 'none',
+    hasAutoAccount,
+  };
+}
+
+function triggerBackgroundDashboardRefresh(): void {
+  const now = Date.now();
+  if (now - lastBackgroundToolRefreshAt < 12_000) return;
+  lastBackgroundToolRefreshAt = now;
+  void readNexaAccountState().then((state) => {
+    if (state && state.username && (state.password || state.cookieLogin)) {
+      return syncNexaAccountSerialized().catch(() => {});
+    }
+    return undefined;
+  });
 }
 
 function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): ComputedVipInfo {
@@ -6828,7 +6971,12 @@ export function createApp() {
   };
 
   app.get('/api/nexa/health', async (_req: Request, res: Response) => {
-    const apiKeyConfigured = Boolean((process.env.NEXA_API_KEY || '').trim());
+    const keyInfo = await resolveEffectiveNexaApiKey().catch(() => ({
+      apiKey: (process.env.NEXA_API_KEY || '').trim(),
+      source: 'none' as const,
+      hasAutoAccount: false,
+    }));
+    const apiKeyConfigured = Boolean(keyInfo.apiKey);
     let upstreamReachable = false;
     try {
       const probe = await fetch(`${NEXA_ORIGIN}/api/doa`, {
@@ -6846,6 +6994,7 @@ export function createApp() {
       upstream: NEXA_ORIGIN,
       upstreamReachable,
       apiKeyConfigured,
+      autoLoginConfigured: keyInfo.hasAutoAccount,
     });
   });
 
@@ -6861,37 +7010,42 @@ export function createApp() {
     }
 
     const isKeyed = NEXA_KEYED_PATHS.has(allowedPath);
-    const nexaKey = (process.env.NEXA_API_KEY || '').trim();
+    const resolvedKey = isKeyed ? await resolveEffectiveNexaApiKey() : null;
+    let nexaKey = resolvedKey?.apiKey || '';
+
     if (isKeyed && !nexaKey) {
       res.status(401).json({
         ok: false,
         error:
-          'Fitur ini memerlukan API Key NexaDev di server. Atur NEXA_API_KEY dari https://api.nexadev.my.id/home/dashboard.php di pengaturan server.',
+          'Fitur ini memerlukan API Key NexaDev. Silakan isi Username, Password, dan Cookie Login NexaDev di Panel Admin (atau atur NEXA_API_KEY di server).',
       });
       return;
     }
 
-    const targetUrl = new URL(`${NEXA_ORIGIN}${allowedPath}`);
-    for (const [k, v] of Object.entries(req.query)) {
-      if (k === 'path' || k === 'key' || k === 'apikey') continue;
-      if (typeof v === 'string' && v.trim() !== '') {
-        targetUrl.searchParams.set(k, v);
-      } else if (Array.isArray(v) && typeof v[0] === 'string' && v[0].trim() !== '') {
-        targetUrl.searchParams.set(k, v[0]);
+    const buildTargetUrl = (keyToUse: string): URL => {
+      const url = new URL(`${NEXA_ORIGIN}${allowedPath}`);
+      for (const [k, v] of Object.entries(req.query)) {
+        if (k === 'path' || k === 'key' || k === 'apikey') continue;
+        if (typeof v === 'string' && v.trim() !== '') {
+          url.searchParams.set(k, v);
+        } else if (Array.isArray(v) && typeof v[0] === 'string' && v[0].trim() !== '') {
+          url.searchParams.set(k, v[0]);
+        }
       }
-    }
+      if (isKeyed && keyToUse) {
+        url.searchParams.set('key', keyToUse);
+      }
+      return url;
+    };
 
-    if (targetUrl.origin !== NEXA_ORIGIN) {
+    const initialTargetUrl = buildTargetUrl(nexaKey);
+    if (initialTargetUrl.origin !== NEXA_ORIGIN) {
       res.status(400).json({ ok: false, error: 'Origin tujuan tidak diizinkan.' });
       return;
     }
 
-    if (isKeyed && nexaKey) {
-      targetUrl.searchParams.set('key', nexaKey);
-    }
-
-    try {
-      const upstreamRes = await fetch(targetUrl.toString(), {
+    const runUpstreamRequest = async (urlStr: string) =>
+      fetch(urlStr, {
         method: 'GET',
         redirect: 'follow',
         signal: AbortSignal.timeout(45000),
@@ -6901,7 +7055,37 @@ export function createApp() {
         },
       });
 
-      const contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+    try {
+      let upstreamRes = await runUpstreamRequest(initialTargetUrl.toString());
+      let contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+
+      // If keyed tool gets rejected (401/403 or invalid key JSON) and auto-login is configured, refresh session + key once
+      const shouldInspectKeyRetry =
+        isKeyed &&
+        resolvedKey?.hasAutoAccount &&
+        (upstreamRes.status === 401 || upstreamRes.status === 403 || !upstreamRes.ok);
+
+      let prefetchedText: string | null = null;
+      if (shouldInspectKeyRetry) {
+        const refreshed = await resolveEffectiveNexaApiKey({ forceRefresh: true });
+        if (refreshed.apiKey && refreshed.apiKey !== nexaKey) {
+          nexaKey = refreshed.apiKey;
+          upstreamRes = await runUpstreamRequest(buildTargetUrl(nexaKey).toString());
+          contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+        }
+      } else if (isKeyed && resolvedKey?.hasAutoAccount && contentType.includes('application/json')) {
+        prefetchedText = await upstreamRes.text();
+        if (/"status"\s*:\s*false|"ok"\s*:\s*false/i.test(prefetchedText) && /key|limit|expired|invalid/i.test(prefetchedText)) {
+          const refreshed = await resolveEffectiveNexaApiKey({ forceRefresh: true });
+          if (refreshed.apiKey && refreshed.apiKey !== nexaKey) {
+            nexaKey = refreshed.apiKey;
+            upstreamRes = await runUpstreamRequest(buildTargetUrl(nexaKey).toString());
+            contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+            prefetchedText = null;
+          }
+        }
+      }
+
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'no-store');
 
@@ -6918,14 +7102,16 @@ export function createApp() {
         res.setHeader('Content-Type', contentType || 'application/octet-stream');
         res.setHeader('Content-Length', String(buf.length));
         res.send(buf);
+        if (isKeyed) triggerBackgroundDashboardRefresh();
         return;
       }
 
-      const rawText = await upstreamRes.text();
+      const rawText = prefetchedText !== null ? prefetchedText : await upstreamRes.text();
       if (contentType.includes('application/json') || rawText.trim().startsWith('{') || rawText.trim().startsWith('[')) {
         try {
           const parsed = JSON.parse(rawText);
           res.status(upstreamRes.status).json(parsed);
+          if (isKeyed && upstreamRes.ok) triggerBackgroundDashboardRefresh();
           return;
         } catch {
           // Fall through to text handling
@@ -6944,6 +7130,7 @@ export function createApp() {
         ok: true,
         raw: rawText,
       });
+      if (isKeyed) triggerBackgroundDashboardRefresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       const isTimeout = msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('abort');
@@ -7054,6 +7241,216 @@ export function createApp() {
         res.status(502).json({
           ok: false,
           error: message,
+        });
+      }
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Admin NexaDev Auto-Login, Cookie Session & Real-Time Dashboard Monitor
+  // ---------------------------------------------------------------------------
+  app.get(
+    '/api/admin/nexa-account/status',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        const envKey = (process.env.NEXA_API_KEY || '').trim();
+        let state = await readNexaAccountState();
+        const wantLive = req.query.live === '1' || req.query.live === 'true';
+
+        if (wantLive && state && state.username && (state.password || state.cookieLogin)) {
+          const lastSyncMs = state.lastSyncAt ? Date.parse(state.lastSyncAt) : 0;
+          if (!lastSyncMs || Date.now() - lastSyncMs > 3000) {
+            try {
+              state = await syncNexaAccountSerialized();
+            } catch {
+              state = await readNexaAccountState();
+            }
+          }
+        }
+
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          account: buildAdminNexaAccountView(state, envKey),
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Gagal memuat status akun NexaDev.';
+        res.status(500).json({ ok: false, error: message });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/nexa-account/config',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        const existing = await readNexaAccountState();
+        const envKey = (process.env.NEXA_API_KEY || '').trim();
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+
+        const username =
+          typeof body.username === 'string' ? body.username.trim().slice(0, 120) : '';
+        const inputPassword =
+          typeof body.password === 'string' ? body.password.slice(0, 200) : '';
+        const inputCookieRaw =
+          typeof body.cookieLogin === 'string' ? body.cookieLogin.slice(0, 4096) : '';
+        const sanitizedCookie = sanitizeCookieInput(inputCookieRaw);
+
+        const effectivePassword = inputPassword || existing?.password || '';
+        const effectiveCookie = sanitizedCookie || existing?.cookieLogin || '';
+
+        if (!username) {
+          res.status(400).json({
+            ok: false,
+            error: 'Username NexaDev wajib diisi.',
+          });
+          return;
+        }
+        if (!effectivePassword) {
+          res.status(400).json({
+            ok: false,
+            error: 'Password NexaDev wajib diisi.',
+          });
+          return;
+        }
+        if (!effectiveCookie) {
+          res.status(400).json({
+            ok: false,
+            error: 'Cookie Login NexaDev wajib diisi (contoh: PHPSESSID=...).',
+          });
+          return;
+        }
+
+        const candidateState: NexaAccountStoredState = {
+          version: 1,
+          username,
+          password: effectivePassword,
+          cookieLogin: effectiveCookie,
+          activeCookie: sanitizedCookie ? effectiveCookie : existing?.activeCookie || effectiveCookie,
+          updatedAt: new Date().toISOString(),
+          lastLoginAt: existing?.lastLoginAt || null,
+          lastLoginMethod: existing?.lastLoginMethod || null,
+          lastSyncAt: existing?.lastSyncAt || null,
+          lastSyncOk: existing?.lastSyncOk || false,
+          lastSyncError: null,
+          lastChangedAt: existing?.lastChangedAt || null,
+          recentChanges: existing?.recentChanges || [],
+          profile: existing?.profile || null,
+        };
+
+        // Strict order on save: login.php (username + password + cookie/cache) first -> dashboard.php second
+        const synced = await syncNexaAccountSession(candidateState, {
+          forceLogin: body.forceLogin !== false,
+        });
+        await writeNexaAccountState(synced);
+
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          account: buildAdminNexaAccountView(synced, envKey),
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal melakukan auto-login atau sinkronisasi ke dashboard NexaDev.';
+        res.status(400).json({
+          ok: false,
+          error: message,
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/nexa-account/sync',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        const envKey = (process.env.NEXA_API_KEY || '').trim();
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+        const forceLogin = Boolean(body.forceLogin);
+        const synced = await syncNexaAccountSerialized({ forceLogin });
+
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          account: buildAdminNexaAccountView(synced, envKey),
+        });
+      } catch (err) {
+        const envKey = (process.env.NEXA_API_KEY || '').trim();
+        const current = await readNexaAccountState().catch(() => null);
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal mengambil detail real-time dari dashboard.php.';
+        res.status(502).json({
+          ok: false,
+          error: message,
+          account: buildAdminNexaAccountView(current, envKey),
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/nexa-account/reveal-key',
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthedRequest, res: Response) => {
+      try {
+        const keyInfo = await resolveEffectiveNexaApiKey();
+        if (!keyInfo.apiKey) {
+          res.status(404).json({
+            ok: false,
+            error: 'API Key belum terdeteksi dari dashboard NexaDev.',
+          });
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          apiKey: keyInfo.apiKey,
+          source: keyInfo.source,
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          error: 'Gagal mengambil API Key.',
+        });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/admin/nexa-account/config',
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthedRequest, res: Response) => {
+      try {
+        await clearNexaAccountState();
+        const envKey = (process.env.NEXA_API_KEY || '').trim();
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          account: buildAdminNexaAccountView(null, envKey),
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          error: 'Gagal menghapus kredensial NexaDev.',
         });
       }
     }

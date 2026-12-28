@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Activity,
   AlertTriangle,
   Bell,
   Check,
@@ -14,6 +15,7 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
+  Lock,
   MessageSquare,
   Radar,
   Radio,
@@ -152,6 +154,51 @@ interface NexaUpdateScanResult {
   copyPayload: string;
 }
 
+interface NexaDashboardDetailItem {
+  label: string;
+  value: string;
+}
+
+interface NexaAccountStatusView {
+  configured: boolean;
+  hasPassword: boolean;
+  hasCookieLogin: boolean;
+  username: string;
+  cookiePreview: string;
+  activeCookiePreview: string;
+  updatedAt: string | null;
+  lastLoginAt: string | null;
+  lastLoginMethod: 'cookie' | 'auto-login' | null;
+  lastSyncAt: string | null;
+  lastSyncOk: boolean;
+  lastSyncError: string | null;
+  lastChangedAt: string | null;
+  recentChanges: string[];
+  apiKeyConfigured: boolean;
+  apiKeySource: 'dashboard-auto' | 'env-fallback' | 'none';
+  apiKeyMasked: string;
+  apiKeyLength: number;
+  profile: {
+    fetchedAt: string;
+    latencyMs: number;
+    dashboardHash: string;
+    accountUsername: string;
+    accountName: string;
+    email: string;
+    plan: string;
+    status: string;
+    limitRemaining: number | null;
+    limitTotal: number | null;
+    limitUsed: number | null;
+    limitText: string;
+    resetInfo: string;
+    expiresAt: string;
+    totalRequests: string;
+    todayRequests: string;
+    details: NexaDashboardDetailItem[];
+  } | null;
+}
+
 interface AdminDashboardViewProps {
   authHeader: string;
   onOpenChatWithUser: (email: string) => void;
@@ -193,6 +240,21 @@ export function AdminDashboardView({
   const [nexaCopied, setNexaCopied] = useState(false);
   const [nexaDetailsExpanded, setNexaDetailsExpanded] = useState(true);
   const nexaScanInFlightRef = useRef(false);
+
+  // NexaDev Auto-Login (login.php) & Real-Time Dashboard (dashboard.php)
+  const [nexaAccount, setNexaAccount] = useState<NexaAccountStatusView | null>(null);
+  const [nexaCredUsername, setNexaCredUsername] = useState('');
+  const [nexaCredPassword, setNexaCredPassword] = useState('');
+  const [nexaShowPassword, setNexaShowPassword] = useState(false);
+  const [nexaCredCookie, setNexaCredCookie] = useState('');
+  const [nexaAccountSaving, setNexaAccountSaving] = useState(false);
+  const [nexaAccountSyncing, setNexaAccountSyncing] = useState(false);
+  const [nexaAccountError, setNexaAccountError] = useState('');
+  const [nexaRevealedApiKey, setNexaRevealedApiKey] = useState('');
+  const [nexaRevealingKey, setNexaRevealingKey] = useState(false);
+  const [nexaCopiedApiKey, setNexaCopiedApiKey] = useState(false);
+  const [nexaConfirmReset, setNexaConfirmReset] = useState(false);
+  const nexaAccountInFlightRef = useRef(false);
   const [updatingVipEmail, setUpdatingVipEmail] = useState<string | null>(null);
 
   // Live Status toggles
@@ -502,10 +564,211 @@ export function AdminDashboardView({
     }
   };
 
+  const loadNexaAccountStatus = useCallback(
+    async (live = true, silent = false) => {
+      if (nexaAccountInFlightRef.current) return;
+      nexaAccountInFlightRef.current = true;
+      if (!silent) {
+        setNexaAccountSyncing(true);
+      }
+      try {
+        const resp = await fetch(`/api/admin/nexa-account/status?live=${live ? '1' : '0'}`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: buildHeaders(),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.account) {
+          const acc = data.account as NexaAccountStatusView;
+          setNexaAccount(acc);
+          setNexaCredUsername((prev) => prev || acc.username || '');
+          if (acc.lastSyncError) {
+            setNexaAccountError(acc.lastSyncError);
+          } else {
+            setNexaAccountError('');
+          }
+        }
+      } catch {
+        // Ignore silent polling failure
+      } finally {
+        nexaAccountInFlightRef.current = false;
+        if (!silent) setNexaAccountSyncing(false);
+      }
+    },
+    [buildHeaders]
+  );
+
+  const handleSaveNexaAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const username = nexaCredUsername.trim();
+    const password = nexaCredPassword;
+    const cookieLogin = nexaCredCookie.trim();
+
+    if (!username) {
+      setNexaAccountError('Username NexaDev wajib diisi.');
+      return;
+    }
+    if (!password && !nexaAccount?.hasPassword) {
+      setNexaAccountError('Password NexaDev wajib diisi.');
+      return;
+    }
+    if (!cookieLogin && !nexaAccount?.hasCookieLogin) {
+      setNexaAccountError('Cookie / Cache Login wajib diisi (contoh: PHPSESSID=...).');
+      return;
+    }
+
+    setNexaAccountSaving(true);
+    setNexaAccountError('');
+    setNexaConfirmReset(false);
+    setBanner(null);
+
+    try {
+      const resp = await fetch('/api/admin/nexa-account/config', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          ...buildHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username,
+          password,
+          cookieLogin,
+          forceLogin: true,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        setNexaAccountError(
+          data.error || 'Gagal login ke https://api.nexadev.my.id/home/login.php.'
+        );
+        return;
+      }
+      const acc = data.account as NexaAccountStatusView;
+      setNexaAccount(acc);
+      setNexaCredPassword('');
+      setNexaCredCookie('');
+      setNexaRevealedApiKey('');
+      setBanner({
+        type: 'ok',
+        text: acc.apiKeyConfigured
+          ? `Auto-login login.php berhasil! API Key & detail limit dari dashboard.php sudah aktif otomatis (${acc.profile?.limitText || 'Terhubung'}).`
+          : 'Auto-login ke login.php dan sinkronisasi dashboard.php berhasil.',
+      });
+    } catch {
+      setNexaAccountError('Koneksi gagal saat menghubungi server auto-login NexaDev.');
+    } finally {
+      setNexaAccountSaving(false);
+    }
+  };
+
+  const handleSyncNexaAccount = async (forceLogin = false) => {
+    setNexaAccountSyncing(true);
+    setNexaAccountError('');
+    setNexaConfirmReset(false);
+    try {
+      const resp = await fetch('/api/admin/nexa-account/sync', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          ...buildHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ forceLogin }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (data.account) {
+        setNexaAccount(data.account as NexaAccountStatusView);
+      }
+      if (!resp.ok || !data.ok) {
+        setNexaAccountError(
+          data.error || 'Gagal sinkronisasi real-time dengan dashboard.php.'
+        );
+        return;
+      }
+      setNexaRevealedApiKey('');
+      setBanner({
+        type: 'ok',
+        text: forceLogin
+          ? 'Login ulang via login.php berhasil dan detail dashboard.php diperbarui!'
+          : 'Detail limit & API Key dari dashboard.php berhasil diperbarui secara real-time.',
+      });
+    } catch {
+      setNexaAccountError('Koneksi gagal saat menyinkronkan dashboard NexaDev.');
+    } finally {
+      setNexaAccountSyncing(false);
+    }
+  };
+
+  const handleRevealOrCopyNexaKey = async (copyAlso: boolean) => {
+    let key = nexaRevealedApiKey;
+    if (!key) {
+      setNexaRevealingKey(true);
+      try {
+        const resp = await fetch('/api/admin/nexa-account/reveal-key', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildHeaders(),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.apiKey) {
+          setNexaAccountError(data.error || 'API Key belum terdeteksi.');
+          return;
+        }
+        key = String(data.apiKey);
+        setNexaRevealedApiKey(key);
+      } catch {
+        setNexaAccountError('Gagal mengambil API Key dari server.');
+        return;
+      } finally {
+        setNexaRevealingKey(false);
+      }
+    }
+    if (copyAlso && key) {
+      try {
+        await navigator.clipboard.writeText(key);
+        setNexaCopiedApiKey(true);
+        window.setTimeout(() => setNexaCopiedApiKey(false), 2000);
+      } catch {
+        // Ignore clipboard errors
+      }
+    }
+  };
+
+  const handleDeleteNexaAccount = async () => {
+    setNexaAccountSyncing(true);
+    setNexaAccountError('');
+    try {
+      const resp = await fetch('/api/admin/nexa-account/config', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: buildHeaders(),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.account) {
+        setNexaAccount(data.account as NexaAccountStatusView);
+      }
+      setNexaCredUsername('');
+      setNexaCredPassword('');
+      setNexaCredCookie('');
+      setNexaRevealedApiKey('');
+      setNexaConfirmReset(false);
+      setBanner({
+        type: 'ok',
+        text: 'Kredensial auto-login & cookie NexaDev berhasil dihapus.',
+      });
+    } catch {
+      setNexaAccountError('Gagal menghapus kredensial NexaDev.');
+    } finally {
+      setNexaAccountSyncing(false);
+    }
+  };
+
   useEffect(() => {
     loadOverview(false);
     loadVipOrders();
     void handleCheckNexaUpdates(false);
+    void loadNexaAccountStatus(true, true);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadOverview(true);
@@ -517,11 +780,17 @@ export function AdminDashboardView({
         void handleCheckNexaUpdates(true);
       }
     }, 45_000);
+    const nexaAccountTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadNexaAccountStatus(true, true);
+      }
+    }, 20_000);
     return () => {
       window.clearInterval(timer);
       window.clearInterval(nexaTimer);
+      window.clearInterval(nexaAccountTimer);
     };
-  }, [loadOverview, loadVipOrders, handleCheckNexaUpdates]);
+  }, [loadOverview, loadVipOrders, handleCheckNexaUpdates, loadNexaAccountStatus]);
 
   const handleToggleAdminOnline = async (nextAdminOnline: boolean) => {
     setTogglingStatus(true);
@@ -1232,6 +1501,388 @@ export function AdminDashboardView({
                           )}
                       </div>
                     )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* NexaDev Auto-Login (login.php) & Real-Time Limit/API Key Monitor (dashboard.php) */}
+        <section>
+          <div className="manga-panel bg-[#FFFFFF] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] pb-4">
+              <div className="space-y-1.5 min-w-0">
+                <div className="inline-flex flex-wrap items-center gap-2">
+                  <span className="manga-stamp px-2.5 py-0.5 text-[10px] inline-flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" />
+                    <span>AUTO-LOGIN · REAL-TIME DASHBOARD</span>
+                  </span>
+                  <span className="font-mono text-[10px] font-bold text-[#52504A] break-all">
+                    login.php → dashboard.php
+                  </span>
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A]">
+                  Auto-Login API Key &amp; Limit Real-Time NexaDev
+                </h2>
+                <p className="text-xs text-[#52504A] font-medium max-w-2xl leading-relaxed">
+                  Alur otomatis: sistem login terlebih dahulu ke{' '}
+                  <span className="font-mono font-bold text-[#0A0A0A]">
+                    https://api.nexadev.my.id/home/login.php
+                  </span>{' '}
+                  memakai Username, Password &amp; Cookie/Cache Login, lalu membaca API Key, sisa limit, dan detail akun secara real-time dari{' '}
+                  <span className="font-mono font-bold text-[#0A0A0A]">
+                    https://api.nexadev.my.id/home/dashboard.php
+                  </span>
+                  . Seluruh tools ber-API Key otomatis memakai kunci aktif ini.
+                </p>
+              </div>
+
+              {nexaAccount?.configured && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <motion.button
+                    type="button"
+                    disabled={nexaAccountSyncing || nexaAccountSaving}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => void handleSyncNexaAccount(false)}
+                    className="manga-btn-ink px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${nexaAccountSyncing ? 'animate-spin' : ''}`} />
+                    <span>{nexaAccountSyncing ? 'Menyinkron...' : 'Sync Real-Time'}</span>
+                  </motion.button>
+
+                  <motion.button
+                    type="button"
+                    disabled={nexaAccountSyncing || nexaAccountSaving}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => void handleSyncNexaAccount(true)}
+                    className="manga-btn-paper px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#D61F26]" />
+                    <span>Login Ulang (login.php)</span>
+                  </motion.button>
+
+                  {!nexaConfirmReset ? (
+                    <button
+                      type="button"
+                      disabled={nexaAccountSyncing || nexaAccountSaving}
+                      onClick={() => setNexaConfirmReset(true)}
+                      className="px-3 py-2 bg-white text-[#D61F26] border-2 border-[#0A0A0A] font-mono text-[11px] font-bold hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-50"
+                    >
+                      Reset
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteNexaAccount()}
+                        className="px-2.5 py-2 bg-[#D61F26] text-white border-2 border-[#0A0A0A] font-mono text-[11px] font-bold cursor-pointer"
+                      >
+                        Ya, Hapus
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNexaConfirmReset(false)}
+                        className="px-2.5 py-2 bg-white text-[#0A0A0A] border-2 border-[#0A0A0A] font-mono text-[11px] font-bold cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {nexaAccountError && (
+              <div className="bg-[#D61F26] text-white border-2 border-[#0A0A0A] p-3 text-xs font-bold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{nexaAccountError}</span>
+              </div>
+            )}
+
+            {/* Status Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] border-2 border-[#0A0A0A] px-3.5 py-2.5 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`px-2 py-0.5 border border-[#0A0A0A] font-bold ${
+                    nexaAccount?.configured
+                      ? nexaAccount.lastSyncOk
+                        ? 'bg-[#0F7B53] text-white'
+                        : 'bg-[#D61F26] text-white'
+                      : 'bg-[#FFF9E6] text-[#92400E]'
+                  }`}
+                >
+                  {nexaAccount?.configured
+                    ? nexaAccount.lastSyncOk
+                      ? 'TERHUBUNG REAL-TIME'
+                      : 'PERLU CEK SESI'
+                    : 'WAJIB ISI KREDENSIAL'}
+                </span>
+                <span className="font-bold text-[#0A0A0A]">
+                  {nexaAccount?.apiKeyConfigured
+                    ? `API Key Aktif (${nexaAccount.apiKeySource === 'dashboard-auto' ? 'Auto dashboard.php' : 'Env Server'})`
+                    : 'API Key Belum Aktif'}
+                </span>
+                {nexaAccount?.lastLoginMethod && (
+                  <span className="px-2 py-0.5 bg-[#FFFFFF] border border-[#0A0A0A] text-[10px] font-bold text-[#0A0A0A]">
+                    METODE: {nexaAccount.lastLoginMethod === 'auto-login' ? 'LOGIN.PHP AUTO-LOGIN' : 'COOKIE / CACHE AKTIF'}
+                  </span>
+                )}
+              </div>
+              <div className="text-[#52504A] text-[10px]">
+                {nexaAccount?.lastSyncAt
+                  ? `Sync real-time: ${new Date(nexaAccount.lastSyncAt).toLocaleTimeString('id-ID')}${nexaAccount.profile ? ` · ${nexaAccount.profile.latencyMs} ms` : ''}`
+                  : 'Menunggu konfigurasi Admin'}
+              </div>
+            </div>
+
+            {/* Required Admin Credential Form */}
+            <form onSubmit={handleSaveNexaAccount} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-[#FAF8F3] border-2 border-[#0A0A0A] p-4">
+              <div className="md:col-span-4 space-y-1.5">
+                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A]">
+                  <span>USERNAME LOGIN.PHP</span>
+                  <span className="text-[#D61F26]">WAJIB</span>
+                </label>
+                <input
+                  type="text"
+                  value={nexaCredUsername}
+                  onChange={(e) => setNexaCredUsername(e.target.value)}
+                  placeholder="Username akun api.nexadev.my.id"
+                  autoComplete="off"
+                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white"
+                />
+              </div>
+
+              <div className="md:col-span-4 space-y-1.5">
+                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A]">
+                  <span>PASSWORD LOGIN.PHP</span>
+                  <span className={nexaAccount?.hasPassword ? 'text-[#0F7B53]' : 'text-[#D61F26]'}>
+                    {nexaAccount?.hasPassword ? 'TERSIMPAN AMAN' : 'WAJIB'}
+                  </span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={nexaShowPassword ? 'text' : 'password'}
+                    value={nexaCredPassword}
+                    onChange={(e) => setNexaCredPassword(e.target.value)}
+                    placeholder={
+                      nexaAccount?.hasPassword
+                        ? '•••••••• (kosongkan jika tidak diubah)'
+                        : 'Password akun api.nexadev.my.id'
+                    }
+                    autoComplete="new-password"
+                    className="manga-input w-full pr-9 pl-3 py-2 text-xs font-mono bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setNexaShowPassword((v) => !v)}
+                    aria-label={nexaShowPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52504A] hover:text-[#0A0A0A] cursor-pointer"
+                  >
+                    {nexaShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="md:col-span-4 space-y-1.5 flex flex-col justify-end">
+                <motion.button
+                  type="submit"
+                  disabled={nexaAccountSaving || nexaAccountSyncing}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="manga-btn-crimson w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {nexaAccountSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="w-4 h-4" />
+                  )}
+                  <span>{nexaAccountSaving ? 'Login & Sinkron...' : 'Simpan & Auto-Login'}</span>
+                </motion.button>
+              </div>
+
+              <div className="md:col-span-12 space-y-1.5">
+                <label className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#0A0A0A]">
+                  <span>COOKIE / CACHE LOGIN (DARI BROWSER / LOGIN.PHP)</span>
+                  <span className={nexaAccount?.hasCookieLogin ? 'text-[#0F7B53]' : 'text-[#D61F26]'}>
+                    {nexaAccount?.hasCookieLogin
+                      ? `TERSIMPAN: ${nexaAccount.activeCookiePreview}`
+                      : 'WAJIB (misal: PHPSESSID=...; cf_clearance=...)'}
+                  </span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={nexaCredCookie}
+                  onChange={(e) => setNexaCredCookie(e.target.value)}
+                  placeholder={
+                    nexaAccount?.hasCookieLogin
+                      ? 'Cookie/Cache tersimpan aman terenkripsi (kosongkan jika tidak perlu ganti, atau tempel cookie baru)'
+                      : 'Tempel cookie login di sini, contoh: PHPSESSID=abc123...; cf_clearance=...'
+                  }
+                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white resize-y"
+                />
+              </div>
+            </form>
+
+            {/* Real-Time Dashboard Telemetry & API Key Display */}
+            {nexaAccount?.profile && (
+              <div className="space-y-4">
+                {/* Highlighted Metrics Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {/* API Key Card */}
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-2">
+                    <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase flex items-center justify-between">
+                      <span>API KEY TERDETEKSI</span>
+                      <span className="text-[#0F7B53]">OTOMATIS</span>
+                    </div>
+                    <div className="font-mono text-xs font-bold text-[#0A0A0A] break-all bg-white border border-[#0A0A0A] px-2.5 py-1.5">
+                      {nexaRevealedApiKey || nexaAccount.apiKeyMasked || 'Belum terdeteksi'}
+                    </div>
+                    {nexaAccount.apiKeyConfigured && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          disabled={nexaRevealingKey}
+                          onClick={() =>
+                            nexaRevealedApiKey
+                              ? setNexaRevealedApiKey('')
+                              : void handleRevealOrCopyNexaKey(false)
+                          }
+                          className="px-2 py-1 bg-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3]"
+                        >
+                          {nexaRevealedApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          <span>{nexaRevealedApiKey ? 'Tutup' : 'Lihat'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={nexaRevealingKey}
+                          onClick={() => void handleRevealOrCopyNexaKey(true)}
+                          className="px-2 py-1 bg-[#0A0A0A] text-white border border-[#0A0A0A] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {nexaCopiedApiKey ? <Check className="w-3 h-3 text-[#4ADE80]" /> : <Copy className="w-3 h-3" />}
+                          <span>{nexaCopiedApiKey ? 'Tersalin' : 'Salin Key'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Limit Card */}
+                  <div className="border-2 border-[#0A0A0A] bg-[#E9F7F1] p-3.5 space-y-2">
+                    <div className="font-mono text-[10px] font-bold text-[#0F7B53] uppercase flex items-center justify-between">
+                      <span>LIMIT API REAL-TIME</span>
+                      <Activity className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="font-display text-lg text-[#0A0A0A] leading-tight">
+                      {nexaAccount.profile.limitText || 'Terhubung'}
+                    </div>
+                    {nexaAccount.profile.limitTotal !== null &&
+                      nexaAccount.profile.limitRemaining !== null &&
+                      nexaAccount.profile.limitTotal > 0 && (
+                        <div className="w-full h-2 bg-white border border-[#0A0A0A] overflow-hidden">
+                          <div
+                            className="h-full bg-[#0F7B53] transition-all"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.max(
+                                  0,
+                                  Math.round(
+                                    (nexaAccount.profile.limitRemaining /
+                                      nexaAccount.profile.limitTotal) *
+                                      100
+                                  )
+                                )
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    <div className="font-mono text-[10px] text-[#35332E]">
+                      {nexaAccount.profile.limitUsed !== null
+                        ? `Terpakai: ${nexaAccount.profile.limitUsed.toLocaleString('id-ID')}`
+                        : nexaAccount.profile.resetInfo || 'Dipantau otomatis'}
+                    </div>
+                  </div>
+
+                  {/* Plan & Status Card */}
+                  <div className="border-2 border-[#0A0A0A] bg-[#FFF9E6] p-3.5 space-y-1.5">
+                    <div className="font-mono text-[10px] font-bold text-[#92400E] uppercase">
+                      PAKET &amp; STATUS AKUN
+                    </div>
+                    <div className="font-display text-lg text-[#0A0A0A] leading-tight">
+                      {nexaAccount.profile.plan || 'Standar'}
+                    </div>
+                    <div className="font-mono text-[11px] font-bold text-[#0F7B53]">
+                      Status: {nexaAccount.profile.status || 'Aktif'}
+                    </div>
+                    <div className="font-mono text-[10px] text-[#52504A] break-all">
+                      Akun: {nexaAccount.profile.accountUsername || nexaAccount.username}
+                    </div>
+                  </div>
+
+                  {/* Requests & Expiry Card */}
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-1.5">
+                    <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase">
+                      AKTIVITAS &amp; MASA AKTIF
+                    </div>
+                    <div className="font-mono text-xs font-bold text-[#0A0A0A]">
+                      Total Req: {nexaAccount.profile.totalRequests || '—'}
+                    </div>
+                    <div className="font-mono text-xs text-[#35332E]">
+                      Hari Ini: {nexaAccount.profile.todayRequests || '—'}
+                    </div>
+                    <div className="font-mono text-[10px] text-[#52504A]">
+                      {nexaAccount.profile.expiresAt
+                        ? `Expired: ${nexaAccount.profile.expiresAt}`
+                        : nexaAccount.profile.resetInfo
+                          ? `Reset: ${nexaAccount.profile.resetInfo}`
+                          : 'Dashboard hash: ' + nexaAccount.profile.dashboardHash.slice(0, 10)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* All Detected Details from dashboard.php */}
+                {nexaAccount.profile.details.length > 0 && (
+                  <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] p-3.5 space-y-2.5">
+                    <div className="font-mono text-[10px] font-bold text-[#0A0A0A] uppercase">
+                      DETAIL LENGKAP TERDETEKSI DARI DASHBOARD.PHP ({nexaAccount.profile.details.length} ITEM)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {nexaAccount.profile.details.map((item) => (
+                        <div
+                          key={`${item.label}-${item.value}`}
+                          className="bg-white border border-[#0A0A0A] px-2.5 py-2 flex flex-col gap-0.5"
+                        >
+                          <span className="font-mono text-[10px] font-bold text-[#52504A] uppercase">
+                            {item.label}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-[#0A0A0A] break-words">
+                            {item.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Real-Time Change Log */}
+                {nexaAccount.recentChanges.length > 0 && (
+                  <div className="border-2 border-[#0A0A0A] bg-[#FFFBEB] p-3.5 space-y-1.5">
+                    <div className="font-mono text-[10px] font-bold text-[#92400E] uppercase flex items-center justify-between">
+                      <span>RIWAYAT PERUBAHAN LIMIT / KEY REAL-TIME</span>
+                      {nexaAccount.lastChangedAt && (
+                        <span>
+                          {new Date(nexaAccount.lastChangedAt).toLocaleString('id-ID')}
+                        </span>
+                      )}
+                    </div>
+                    <ul className="space-y-1 font-mono text-[11px] text-[#0A0A0A]">
+                      {nexaAccount.recentChanges.map((chg, idx) => (
+                        <li key={`${chg}-${idx}`}>• {chg}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
