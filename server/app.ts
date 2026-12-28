@@ -643,10 +643,10 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     amActive && ccActive ? 'both' : amActive ? 'am-weekly' : 'capcut-weekly';
   const vipLabel =
     amActive && ccActive
-      ? 'VIP Combo (AM + CapCut)'
+      ? 'VIP Full Combo'
       : amActive
-        ? 'VIP Alight Motion'
-        : 'VIP Template CapCut';
+        ? 'VIP Paket A'
+        : 'VIP Paket B';
   const numericExps = [
     amActive && typeof amExp === 'number' ? amExp : null,
     ccActive && typeof ccExp === 'number' ? ccExp : null,
@@ -3690,7 +3690,7 @@ export function createApp() {
     const proofImage = sanitizeImageDataUrl(req.body?.proofImage);
     const pkg = TOPUP_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
-      res.status(400).json({ error: 'Pilih paket VIP yang valid (Paket VIP Alight Motion, Paket VIP Template CapCut, atau Paket VIP Combo).' });
+      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Paket A, VIP Paket B, atau VIP Full Combo).' });
       return;
     }
     if (!senderName) {
@@ -3806,20 +3806,20 @@ export function createApp() {
       const pkgLabel =
         order.packageName ||
         (pkgId === 'am-weekly'
-          ? 'Paket VIP Alight Motion'
+          ? 'VIP Paket A (Tools & Media)'
           : pkgId === 'capcut-weekly'
-            ? 'Paket VIP Template CapCut'
-            : 'Paket VIP Combo (AM + CapCut)');
+            ? 'VIP Paket B (Pro & API)'
+            : 'VIP Full Combo WahyuDev Tools');
       const platformScopeText =
         pkgId === 'am-weekly'
-          ? 'Preset Alight Motion'
+          ? 'tools Generator & Media'
           : pkgId === 'capcut-weekly'
-            ? 'Template CapCut'
-            : 'Preset Alight Motion & Template CapCut';
+            ? 'tools Downloader, Stalker & AI Chat'
+            : 'seluruh 64+ tools WahyuDev Tools';
       addNotification(
         targetEmail,
         `${pkgLabel} Aktif!`,
-        `Selamat! ${pkgLabel} (7 Hari Aktif) disetujui Admin. Resolusi 720p (HD), 1080p (FHD), dan 1440p (QHD) hingga 120fps untuk ${platformScopeText} kini terbuka.`,
+        `Selamat! ${pkgLabel} (7 Hari Aktif) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif.`,
         'topup'
       );
       flushStoreSync();
@@ -3885,14 +3885,14 @@ export function createApp() {
       addNotification(
         email,
         'Status VIP Dinonaktifkan',
-        'Status VIP pada akun WahyuDev Tools Anda telah diubah kembali ke paket Gratis (540p) oleh Admin.',
+        'Status VIP pada akun WahyuDev Tools Anda telah diubah kembali ke paket Gratis oleh Admin.',
         'system'
       );
     } else {
       addNotification(
         email,
         `${vip.vipLabel} Diaktifkan Admin`,
-        `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Ekspor 720p, 1080p, dan 1440p hingga 120fps siap digunakan.`,
+        `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Akses prioritas seluruh fitur siap digunakan.`,
         'topup'
       );
     }

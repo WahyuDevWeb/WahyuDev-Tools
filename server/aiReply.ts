@@ -1,9 +1,11 @@
 /**
  * Zero-API-Key rule-based AI Auto-Reply engine for WahyuDev Tools.
- * Strictly answers ONLY questions about WahyuDev Tools (CapCut templates,
- * Alight Motion presets, TikTok/YouTube link paste, photo replacement, MP4 export,
- * account/OTP/Google login), refuses personal/private queries, and points users
- * to menu Tentang -> Telegram @WahyuDevWeb (24 Jam) for direct Admin support.
+ * Strictly answers ONLY questions about WahyuDev Tools (64+ web tools:
+ * Generator, Downloader, Stalker, AI Chat, Islami / Al-Quran Audio,
+ * Jadwal Sholat, Doa Harian, Komiku Reader, Hiburan & Info, saved tools,
+ * Upgrade VIP, and account/OTP/Google/PWA/update flows), refuses personal or
+ * private queries, and points users to menu Tentang -> Telegram @WahyuDevWeb
+ * (24 Jam) for direct Admin support.
  */
 
 const TELEGRAM_TIP =
@@ -31,101 +33,125 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   if (personalPatterns.some((re) => re.test(q))) {
     return (
       'Maaf ya, saya AI asisten khusus panduan **WahyuDev Tools** dan tidak dapat menjawab informasi pribadi pemilik website maupun kredensial rahasia server.\n\n' +
-      'Silakan tanyakan seputar cara pakai **template CapCut**, **preset Alight Motion**, **tempel link TikTok/YouTube**, **ekspor video MP4**, atau **Upgrade VIP**.' +
+      'Silakan tanyakan seputar cara pakai **Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Komiku Reader**, **Upgrade VIP**, atau **akun**.' +
       TELEGRAM_TIP
     );
   }
 
-  // 2. Paste link TikTok / YouTube / CapCut / Alight Motion
-  if (/\b(link|tautan|tempel|paste|tiktok|youtube|yt|youtu|shorts|url|salin link)\b/.test(q)) {
+  // 2. Downloader tools
+  if (/\b(download|downloader|unduh|tiktok|instagram|ig|youtube|yt|youtu|shorts|spotify|mediafire|link|tautan|url|mp3|mp4)\b/.test(q)) {
     return (
-      '**Cara Pakai Link TikTok, YouTube, CapCut & Alight Motion:**\n' +
-      '1. Salin tautan video dari **TikTok**, **YouTube / Shorts**, **CapCut**, atau **Alight Motion**.\n' +
-      '2. Tempel di kotak **Tempel Link Video Viral** di halaman **Beranda** atau menu **Studio Link**.\n' +
-      '3. Sistem otomatis mendeteksi judul, thumbnail, dan gaya preset yang paling cocok.\n' +
-      '4. Klik **Pakai Preset Ini** → ganti dengan fotomu → simpan langsung menjadi **MP4**!' +
+      '**Cara Menggunakan Tools Downloader di WahyuDev Tools:**\n' +
+      '1. Buka menu **Tools** lalu pilih kategori **Downloader**.\n' +
+      '2. Pilih layanan (**TikTok**, **Instagram**, **YouTube**, **Spotify**, atau **MediaFire**).\n' +
+      '3. Tempel tautan publik berformat lengkap (`https://...`) ke kolom input.\n' +
+      '4. Tekan tombol **Jalankan** lalu simpan hasil langsung dari browser tanpa bot WA!' +
       TELEGRAM_TIP
     );
   }
 
-  // 3. MP4 Export / Render / Download / Audio / Watermark / VIP
-  if (/\b(mp4|export|ekspor|render|simpan|download|unduh|hasil|kualitas|540|720|1080|1440|qhd|fhd|hd|sd|30fps|45fps|60fps|90fps|120fps|fps|vip|upgrade|seabank|transfer|lagu|musik|audio|mp3|watermark)\b/.test(q)) {
+  // 3. Islami tools (Al-Quran Audio, Jadwal Sholat, Doa Harian)
+  if (/\b(quran|al quran|alquran|surah|surat|sholat|salat|adzan|azan|jadwal|doa|islami|islam|arab|audio)\b/.test(q)) {
     return (
-      '**Panduan Ekspor Video MP4 & Upgrade VIP:**\n' +
-      '1. Di dalam **Editor Studio**, buka tab **3. Simpan MP4**.\n' +
-      '2. Pilih resolusi: **540p (SD)** gratis untuk semua pengguna, atau **720p (HD)**, **1080p (FHD)**, dan **1440p (QHD)** khusus member **VIP**.\n' +
-      '3. Pilih FPS **30 / 45 / 60 / 90 / 120 fps** — sistem otomatis menyesuaikan perangkat HP agar tidak gagal atau error.\n' +
-      '4. Untuk **Upgrade VIP**, buka menu **VIP** → pilih paket → transfer manual **SeaBank** → kirim bukti via **Live Chat** atau **Telegram**!' +
+      '**Fitur Islami di WahyuDev Tools:**\n' +
+      '• **Al-Quran Audio**: Dengarkan bacaan lengkap **114 Surah** beserta terjemahan langsung di browser.\n' +
+      '• **Jadwal Sholat**: Cek jadwal sholat harian otomatis sesuai kota.\n' +
+      '• **Doa Harian**: Kumpulan **50 doa harian** lengkap dengan teks Arab, latin, dan artinya.\n' +
+      'Semuanya ada di menu **Tools → Islami**.' +
       TELEGRAM_TIP
     );
   }
 
-  // 4. CapCut / Alight Motion / Template / Preset / Foto
-  if (/\b(capcut|alight|motion|am|preset|template|jedag|jedug|jj|velocity|phonk|vhs|aesthetic|foto|slot|ganti foto|edit|rasio|9 16)\b/.test(q)) {
+  // 4. Komiku Reader
+  if (/\b(komik|komiku|manga|manhwa|manhua|baca|chapter|reader)\b/.test(q)) {
     return (
-      '**Cara Menggunakan Template CapCut & Preset Alight Motion:**\n' +
-      '1. Buka menu **Template**, lalu filter **CapCut**, **Alight Motion**, atau kategori favorit (Jedag Jedug, Velocity, Phonk, Aesthetic, Retro VHS, Couple Story).\n' +
-      '2. Klik **Pakai Template** pada kartu yang Anda suka.\n' +
-      '3. Di tab **1. Foto**, unggah banyak foto sekaligus (batch) atau ganti satu per satu, atur urutan, zoom, dan geser posisi.\n' +
-      '4. Atur rasio (**9:16**, **1:1**, atau **16:9**), efek & teks di tab **2. Efek & Teks**, lalu unduh di tab **3. Simpan MP4**!' +
+      '**Cara Menggunakan Komiku Reader:**\n' +
+      '1. Buka menu **Tools → Komiku Reader**.\n' +
+      '2. Cari judul komik favorit atau pilih daftar rekomendasi terbaru.\n' +
+      '3. Pilih chapter dan baca langsung dengan nyaman di ponsel maupun desktop.' +
       TELEGRAM_TIP
     );
   }
 
-  // 5. Saved / Favorites
-  if (/\b(favorit|tersimpan|simpan template|bookmark|koleksi)\b/.test(q)) {
+  // 5. Generator & Stalker & AI Chat
+  if (/\b(generator|brat|fake|ff|ml|roblox|github|stalk|stalker|quote|qr|qrcode|ai|chatgpt|deepseek|gpt|hiburan|info|utilitas|tools|tool|cara pakai|pakai)\b/.test(q)) {
     return (
-      '**Fitur Template Tersimpan:**\n' +
-      'Klik ikon **hati/simpan** pada kartu template mana pun untuk menyimpannya. Semua template favorit Anda bisa diakses cepat di menu **Tersimpan**.' +
+      '**Panduan Menggunakan WahyuDev Tools (64+ Tools Web Tanpa Bot WA):**\n' +
+      '1. Buka menu **Tools** untuk menjelajahi **8 chapter**: **Generator** (Brat, Fake FF/ML, iPhone Quote, QR Code), **Downloader**, **Stalker** (FF, Roblox, ML, IG, TikTok, GitHub), **AI Chat** (ChatGPT Pro, DeepSeek, GPT-4), **Islami**, **Komiku Reader**, **Hiburan**, dan **Info & Utilitas**.\n' +
+      '2. Klik tools yang ingin dipakai, isi kolom input sesuai panduan.\n' +
+      '3. Tekan **Jalankan** — hasil langsung tampil dan bisa disimpan tanpa perlu memasang bot WhatsApp!' +
       TELEGRAM_TIP
     );
   }
 
-  // 6. Error / Bug / Kendala render
-  if (/\b(error|eror|gagal|rusak|lemot|lambat|macet|bug|tidak bisa|gak bisa|ga bisa|kendala|masalah)\b/.test(q)) {
+  // 6. VIP / Upgrade / SeaBank / Payment
+  if (/\b(vip|upgrade|paket|harga|bayar|seabank|qris|transfer|langganan|combo|premium)\b/.test(q)) {
     return (
-      '**Tips Jika Terjadi Kendala Saat Ekspor Video:**\n' +
-      '• Gunakan browser terbaru (**Chrome / Edge / Safari**).\n' +
-      '• Untuk link TikTok/YouTube, pastikan link berformat lengkap (`https://...`) dan video bersifat publik.' +
+      '**Panduan Upgrade VIP WahyuDev Tools:**\n' +
+      '1. Buka menu **VIP** di navigasi.\n' +
+      '2. Pilih paket: **VIP Paket A (Tools & Media)**, **VIP Paket B (Pro & API)**, atau **VIP Full Combo** (masa aktif 7 hari, otomatis terhapus saat masa habis).\n' +
+      '3. Lakukan transfer manual **SeaBank** lalu unggah foto bukti transaksi di formulir konfirmasi atau kirim via **Live Chat** / **Telegram**.\n' +
+      '4. Admin akan memverifikasi dan mengaktifkan status VIP akun Anda.' +
       TELEGRAM_TIP
     );
   }
 
-  // 7. Account / Login / Register / OTP / Delete account
-  if (/\b(daftar|register|login|masuk|logout|keluar|hapus akun|reset password|lupa password|otp|google|akun|apk|install|instal)\b/.test(q)) {
+  // 7. Saved / Favorites
+  if (/\b(favorit|tersimpan|simpan|bookmark|koleksi)\b/.test(q)) {
     return (
-      '**Bantuan Akun & Aplikasi WahyuDev Tools:**\n' +
+      '**Fitur Tools Tersimpan:**\n' +
+      'Klik ikon **simpan/favorit** pada kartu tools mana pun agar tersimpan. Semua tools favorit Anda bisa dibuka cepat dari menu **Tersimpan**.' +
+      TELEGRAM_TIP
+    );
+  }
+
+  // 8. Error / Bug / API key notice
+  if (/\b(error|eror|gagal|rusak|lemot|lambat|macet|bug|tidak bisa|gak bisa|ga bisa|kendala|masalah|401|apikey|api key)\b/.test(q)) {
+    return (
+      '**Tips Jika Terjadi Kendala Saat Menjalankan Tools:**\n' +
+      '• Pastikan koneksi internet stabil dan gunakan browser terbaru (**Chrome / Edge / Safari**).\n' +
+      '• Untuk tools Downloader, pastikan tautan diawali `https://` dan konten bersifat publik.\n' +
+      '• Beberapa endpoint tertentu memerlukan **NEXA_API_KEY** yang dikonfigurasi Admin pada server.\n' +
+      '• Bila kendala berlanjut, kirim tangkapan layar melalui **Live Chat** atau **Telegram @WahyuDevWeb**.' +
+      TELEGRAM_TIP
+    );
+  }
+
+  // 9. Account / Login / Register / OTP / PWA / Auto-update / Delete account
+  if (/\b(daftar|register|login|masuk|logout|keluar|hapus akun|reset password|lupa password|otp|google|akun|apk|install|instal|update|pwa|auto)\b/.test(q)) {
+    return (
+      '**Bantuan Akun, Login & Update Aplikasi WahyuDev Tools:**\n' +
       '• **Daftar / Masuk**: Wajib verifikasi **OTP Email** atau bisa memakai **Lanjutkan dengan Google**.\n' +
-      '• **Ganti / Lupa Password**: Password lama otomatis tergantikan dengan password baru yang tersimpan aman di database.\n' +
-      '• **Instal Aplikasi (APK/PWA)**: Buka menu titik tiga (`⋮`) di kanan atas → **Instal Aplikasi (APK)** agar selalu otomatis ikut update dari web.\n' +
-      '• **Hapus Akun Permanen**: Tersedia di menu `⋮` → **Hapus Akun Permanen** (seluruh data terhapus bersih tanpa sisa).' +
+      '• **Auto-Login & Ganti Password**: Sesi login tetap aktif otomatis dan password baru langsung tersimpan aman di database.\n' +
+      '• **Instal & Auto-Update (APK/PWA)**: Buka menu titik tiga (`⋮`) di kanan atas → **Instal Aplikasi**. Aplikasi selalu otomatis mengikuti pembaruan terbaru dari web.\n' +
+      '• **Hapus Akun Permanen**: Tersedia di menu `⋮` → **Hapus Akun Permanen**.' +
       TELEGRAM_TIP
     );
   }
 
-  // 8. Greeting or general question
+  // 10. Greeting or general question
   if (/\b(halo|hai|hi|hello|p|assalamualaikum|selamat|pagi|siang|sore|malam|admin|min|bang|kak|tanya|bantuan|help|info)\b/.test(q)) {
     const statusLine = adminOnline
       ? 'Saat ini status Admin: **ONLINE 24 JAM** — pesan Anda juga sudah masuk ke inbox Admin.'
       : 'Saat ini Admin sedang **OFFLINE**, jadi saya (AI Auto-Reply WahyuDev Tools) membantu menjawab terlebih dahulu.';
     return (
       `Halo! ${statusLine}\n\n` +
-      'Saya bisa membantu seputar **WahyuDev Tools**:\n' +
-      '• Pilih **template CapCut** & **preset Alight Motion** dari Creator pilihan\n' +
-      '• **Tempel link TikTok / YouTube** jadi preset siap pakai\n' +
-      '• Cara ganti foto, filter, teks, & **musik MP3 sendiri**\n' +
-      '• Cara ekspor MP4 **540p–1440p (30–120fps)** & **Upgrade VIP**' +
+      'Saya bisa membantu seputar **WahyuDev Tools** (64+ tools web tanpa bot WA):\n' +
+      '• **Generator**, **Downloader**, **Stalker**, & **AI Chat**\n' +
+      '• **Al-Quran Audio (114 Surah)**, **Jadwal Sholat**, & **50 Doa Harian**\n' +
+      '• **Komiku Reader**, **Hiburan**, & **Info & Utilitas**\n' +
+      '• **Akun, Auto-Login, PWA Auto-Update** & **Upgrade VIP**' +
       TELEGRAM_TIP
     );
   }
 
-  // 9. Fallback for unrelated / unknown questions
+  // 11. Fallback for unrelated / unknown questions
   const statusNote = adminOnline
     ? 'Pesan Anda sudah diteruskan ke Admin (status **ONLINE 24 JAM**).'
     : 'Pesan Anda sudah dicatat di inbox Admin dan akan dibaca begitu Admin online.';
   return (
     `Terima kasih atas pesannya! ${statusNote}\n\n` +
-    'Sebagai **AI Auto-Reply WahyuDev Tools**, saya menjawab pertanyaan seputar template CapCut, preset Alight Motion, tempel link TikTok/YouTube, ekspor MP4, Upgrade VIP, dan akun.' +
+    'Sebagai **AI Auto-Reply WahyuDev Tools**, saya menjawab pertanyaan seputar koleksi 64+ tools web (Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Doa, Komiku), Upgrade VIP, serta akun.' +
     TELEGRAM_TIP
   );
 }

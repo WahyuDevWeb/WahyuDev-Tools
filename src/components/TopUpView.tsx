@@ -272,13 +272,13 @@ export function TopUpView({
   const vipSummaryLine = isAdmin
     ? 'Akses Penuh Pemilik'
     : !hasAnyVip
-      ? 'Maks. 540p (SD) · Gratis'
+      ? 'Akses Standar · Gratis'
       : [
           vipAlightMotion
-            ? `AM s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
+            ? `Paket A s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
             : null,
           vipCapcut
-            ? `CapCut s/d ${formatDateShort(vipCapcutExpiresAt) || '7 Hari'}`
+            ? `Paket B s/d ${formatDateShort(vipCapcutExpiresAt) || '7 Hari'}`
             : null,
         ]
           .filter(Boolean)
@@ -501,14 +501,14 @@ export function TopUpView({
             <div className="inline-flex items-center gap-2">
               <span className="manga-stamp px-2.5 py-0.5 text-[10px]">UPGRADE VIP</span>
               <span className="font-mono text-[11px] font-bold text-[#0A0A0A]">
-                AKSES 720p · 1080p · 1440p
+                AKSES FITUR PREMIUM
               </span>
             </div>
             <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] leading-[1.08]">
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] leading-relaxed font-medium max-w-2xl">
-              Buka ekspor video <strong>720p (HD)</strong>, <strong>1080p (FHD)</strong>, dan <strong>1440p (QHD)</strong> hingga <strong>120 FPS</strong> di semua HP. Paket <strong>Alight Motion</strong> hanya untuk preset Alight Motion, paket <strong>Template CapCut</strong> hanya untuk template CapCut, atau pilih <strong>Paket VIP Combo</strong> untuk membuka keduanya sekaligus!
+              Nikmati akses prioritas ke seluruh koleksi <strong>64+ tools web WahyuDev Tools</strong> tanpa bot WA. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
             </p>
           </div>
 
@@ -538,20 +538,20 @@ export function TopUpView({
               className="bg-[#FFFFFF] text-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[4px_4px_0px_#0A0A0A] p-4 space-y-1.5"
             >
               <div className="font-mono text-[10px] font-bold text-[#52504A]">
-                RESOLUSI &amp; FPS
+                AKSES TOOLS
               </div>
               <div className="font-mono text-lg sm:text-xl font-bold text-[#0A0A0A]">
-                {hasAnyVip ? '540–1440p' : '540p (SD)'}
+                {hasAnyVip ? 'VIP PENUH' : 'GRATIS'}
               </div>
               <div className="font-mono text-[10px] text-[#0F7B53] font-bold leading-snug">
-                30–120 FPS · Auto-hapus VIP saat masa habis
+                64+ tools web · Auto-hapus VIP saat masa habis
               </div>
             </motion.div>
           </div>
         </div>
       </motion.section>
 
-      {/* Step 1: 3 Manga Pricing Cards (Alight Motion, Template CapCut, & Combo) */}
+      {/* Step 1: 3 Manga Pricing Cards (Paket A, Paket B, & Full Combo) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] pb-3">
           <h2 className="font-display text-2xl text-[#0A0A0A]">1. Pilih Paket VIP</h2>
@@ -954,7 +954,7 @@ export function TopUpView({
             </div>
           ) : orders.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#52504A] font-medium bg-[#FFFFFF]">
-              Belum ada riwayat konfirmasi Upgrade VIP. Pilih paket di atas untuk membuka resolusi 720p, 1080p, dan 1440p.
+              Belum ada riwayat konfirmasi Upgrade VIP. Pilih paket di atas untuk menikmati akses prioritas WahyuDev Tools.
             </div>
           ) : (
             <div className="overflow-x-auto">

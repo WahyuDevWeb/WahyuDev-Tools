@@ -11,9 +11,9 @@ export const ASSETS = {
 
 export const DEVELOPER = {
   name: 'Wahyu Ramadhan',
-  role: 'Full-Stack Web & Motion Developer',
+  role: 'Full-Stack Web Developer',
   location: 'Indonesia',
-  bio: 'Merancang website berkarakter, studio video motion cepat, dan tools kreatif praktis dengan estetika berani yang nyaman dipakai setiap hari.',
+  bio: 'Merancang website berkarakter, koleksi tools web siap pakai, dan utilitas kreatif praktis dengan estetika berani yang nyaman dipakai setiap hari.',
   email: 'wahyuramadhandev@gmail.com',
   telegram: 'https://t.me/WahyuDevWeb',
   telegramHandle: '@WahyuDevWeb',

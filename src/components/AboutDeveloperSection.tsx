@@ -11,7 +11,7 @@ import {
   Video,
 } from 'lucide-react';
 import { ASSETS, DEVELOPER, SOCIAL_LINKS } from '../data/developer';
-import { TEMPLATE_CATEGORIES } from '../data/videoTemplates';
+import { TOOL_CATEGORIES } from '../data/toolsCatalog';
 
 function BlueVerifiedBadge({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const dim = size === 'lg' ? 'w-6 h-6 sm:w-7 sm:h-7' : size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
@@ -38,7 +38,7 @@ interface AboutDeveloperSectionProps {
 
 export function AboutDeveloperSection({
   totalTemplates = 0,
-  totalCategories = TEMPLATE_CATEGORIES.length,
+  totalCategories = TOOL_CATEGORIES.length,
 }: AboutDeveloperSectionProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [bannerFailed, setBannerFailed] = useState(false);

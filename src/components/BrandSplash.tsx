@@ -149,10 +149,10 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
   const statusText = exiting || pct >= 100
     ? 'Selamat datang'
     : pct < 32
-      ? 'Menyiapkan studio video'
+      ? 'Menyiapkan ruang kerja'
       : pct < 68
-        ? 'Memuat template CapCut & AM'
-        : 'Menyiapkan ekspor MP4';
+        ? 'Memuat 64+ tools web'
+        : 'Menyiapkan layanan WahyuDev Tools';
 
   return (
     <div

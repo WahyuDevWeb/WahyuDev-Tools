@@ -886,7 +886,7 @@ export function AuthGate({
             WAHYUDEV TOOLS
           </div>
           <div className="manga-stamp px-3 py-1 text-xs shadow-[4px_4px_0px_#0A0A0A] -rotate-2">
-            STUDIO VIDEO MP4
+            64+ TOOLS WEB
           </div>
         </div>
 
@@ -899,11 +899,11 @@ export function AuthGate({
         >
           <div className="bg-[#FAF8F3] text-[#0A0A0A] border-[3px] border-[#0A0A0A] shadow-[8px_8px_0px_#D61F26] p-5 space-y-2">
             <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#D61F26]">
-              <span className="bg-[#0A0A0A] text-white px-2 py-0.5">VIRAL</span>
-              <span>TEMPLATE CAPCUT &amp; ALIGHT MOTION</span>
+              <span className="bg-[#0A0A0A] text-white px-2 py-0.5">SIAP PAKAI</span>
+              <span>TOOLS WEB TANPA BOT WA</span>
             </div>
             <p className="font-display text-2xl xl:text-3xl leading-[1.1] text-[#0A0A0A]">
-              Tempel Link, Ganti Foto, Simpan Jadi Video MP4.
+              Generator, Downloader, Stalker, AI, Al-Quran &amp; Komiku.
             </p>
           </div>
         </motion.div>
@@ -950,10 +950,10 @@ export function AuthGate({
               className="w-full h-full object-cover object-[50%_22%]"
             />
             <div className="absolute top-3 left-3 manga-stamp px-2.5 py-0.5 text-[10px] shadow-[3px_3px_0px_#0A0A0A] -rotate-2">
-              TRENDING · SIAP PAKAI
+              GRATIS · TANPA BOT WA
             </div>
             <div className="absolute bottom-3 left-3 right-3 bg-[#FAF8F3] border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] leading-snug text-center">
-              CapCut · Alight Motion · Ekspor MP4 HD
+              Generator · Downloader · Stalker · AI · Komiku
             </div>
           </motion.div>
         )}
@@ -1078,14 +1078,14 @@ export function AuthGate({
                   <div className="inline-flex items-center gap-2">
                     <span className="manga-stamp px-2 py-0.5 text-[10px]">WAHYUDEV TOOLS</span>
                     <span className="font-mono text-[11px] font-bold text-[#52504A]">
-                      CAPCUT &amp; AM
+                      TANPA BOT WA
                     </span>
                   </div>
                   <h1 className="font-display text-2xl sm:text-[1.85rem] text-[#0A0A0A] leading-[1.12] tracking-tight">
-                    Template CapCut &amp; Preset Alight Motion Viral
+                    Koleksi Tools Web Siap Pakai
                   </h1>
                   <p className="text-xs sm:text-sm text-[#35332E] leading-[1.65] font-medium">
-                    Pilih template viral atau <span className="font-bold">tempel link TikTok &amp; YouTube</span>. Ganti pakai fotomu sendiri, lalu simpan jadi video MP4.
+                    Akses langsung dari browser: <span className="font-bold">Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat</span> &amp; Komiku Reader.
                   </p>
                 </div>
 
@@ -1155,32 +1155,38 @@ export function AuthGate({
                   <motion.div
                     whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.95 }}
-                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A]"
+                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A] min-w-0"
                   >
-                    <div className="font-mono text-xl font-bold tabular-nums text-[#0A0A0A]">
-                      120fps
+                    <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0A0A0A]">
+                      64+
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#52504A]">SUPER HALUS</div>
+                    <div className="font-mono text-[10px] font-bold text-[#52504A] leading-tight">
+                      TOOLS AKTIF
+                    </div>
                   </motion.div>
                   <motion.div
                     whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.95 }}
-                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#D61F26]"
+                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#D61F26] min-w-0"
                   >
-                    <div className="font-mono text-xl font-bold tabular-nums text-[#D61F26]">
+                    <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#D61F26]">
                       24/7
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#52504A]">LIVE CHAT</div>
+                    <div className="font-mono text-[10px] font-bold text-[#52504A] leading-tight">
+                      LIVE CHAT
+                    </div>
                   </motion.div>
                   <motion.div
                     whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.95 }}
-                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A]"
+                    className="bg-[#FAF8F3] border-2 border-[#0A0A0A] p-2.5 text-center shadow-[2px_2px_0px_#0A0A0A] min-w-0"
                   >
-                    <div className="font-mono text-xl font-bold tabular-nums text-[#0A0A0A]">
-                      1440p
+                    <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0A0A0A]">
+                      8
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-[#52504A]">QHD MP4</div>
+                    <div className="font-mono text-[10px] font-bold text-[#52504A] leading-tight">
+                      CHAPTER
+                    </div>
                   </motion.div>
                 </div>
               </motion.div>
@@ -1358,7 +1364,7 @@ export function AuthGate({
                     Login Admin / Pemilik
                   </h2>
                   <p className="text-xs text-[#52504A] font-medium leading-relaxed">
-                    Akses terbatas khusus pemilik website WahyuDev Tools untuk kelola user, sandi, status VIP, creator, dan notifikasi.
+                    Akses terbatas khusus pemilik website WahyuDev Tools untuk kelola user, sandi, status VIP, dan notifikasi.
                   </p>
                 </div>
 

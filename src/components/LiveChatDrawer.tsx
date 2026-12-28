@@ -532,7 +532,7 @@ export function LiveChatDrawer({
                   <div ref={endRef} />
                 </div>
 
-                {/* Quick Chips (User only — includes instant zero-key AI Vortex Motion) */}
+                {/* Quick Chips (User only — includes instant zero-key AI WahyuDev Tools) */}
                 {!isAdmin && (
                   <div className="px-3 py-2 border-t-2 border-[#0A0A0A] bg-[#ECEAE3] flex items-center gap-2 overflow-x-auto shrink-0">
                     {!adminOnline24h && aiAutoReplyEnabled && (
@@ -541,7 +541,7 @@ export function LiveChatDrawer({
                         disabled={sending}
                         onClick={() =>
                           handleSend(
-                            'Halo AI, bagaimana cara pakai template CapCut & simpan jadi MP4?',
+                            'Halo AI, bagaimana cara pakai WahyuDev Tools?',
                             true
                           )
                         }
@@ -554,10 +554,10 @@ export function LiveChatDrawer({
                     <button
                       type="button"
                       disabled={sending}
-                      onClick={() => handleSend('Cara tempel link TikTok & YouTube lalu simpan MP4?')}
+                      onClick={() => handleSend('Bagaimana cara pakai Downloader & Al-Quran Audio?')}
                       className="px-3 py-1 bg-[#FFFFFF] border-2 border-[#0A0A0A] shadow-[2px_2px_0px_#0A0A0A] text-[11px] font-bold text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
                     >
-                      Cara Pakai Link
+                      Cara Pakai Tools
                     </button>
                     <button
                       type="button"

@@ -22,7 +22,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { AdminCreatorsPanel } from './AdminCreatorsPanel';
+import { TOOL_CATEGORIES, TOOLS } from '../data/toolsCatalog';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import type { TopUpOrderItem } from './TopUpView';
 
@@ -87,7 +87,7 @@ interface AdminDashboardViewProps {
 export function AdminDashboardView({
   authHeader,
   onOpenChatWithUser,
-  onTemplatesChanged,
+  onTemplatesChanged: _onTemplatesChanged,
   onLiveStatusChanged,
   onNotificationsChanged,
   onPresenceChanged,
@@ -95,7 +95,6 @@ export function AdminDashboardView({
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [recentNotifications, setRecentNotifications] = useState<AdminNotificationRow[]>([]);
-  const [customTemplateCount, setCustomTemplateCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -144,18 +143,6 @@ export function AdminDashboardView({
     if (authHeader) h.Authorization = authHeader;
     return h;
   }, [authHeader]);
-
-  const loadCustomTemplateCount = useCallback(async () => {
-    try {
-      const resp = await fetch('/api/templates/custom', { cache: 'no-store' });
-      const data = await resp.json().catch(() => ({}));
-      if (resp.ok && Array.isArray(data.templates)) {
-        setCustomTemplateCount(data.templates.length);
-      }
-    } catch {
-      // Ignore transient error
-    }
-  }, []);
 
   const loadVipOrders = useCallback(async () => {
     try {
@@ -215,7 +202,7 @@ export function AdminDashboardView({
         type: 'ok',
         text: data.isVip
           ? `Status ${data.vipLabel} berhasil diaktifkan untuk ${email} (otomatis terhapus saat masa 7 hari habis).`
-          : `Status VIP untuk ${email} dinonaktifkan (kembali ke Gratis 540p).`,
+          : `Status VIP untuk ${email} dinonaktifkan (kembali ke paket Gratis).`,
       });
       onNotificationsChanged?.();
     } catch {
@@ -316,7 +303,6 @@ export function AdminDashboardView({
 
   useEffect(() => {
     loadOverview(false);
-    loadCustomTemplateCount();
     loadVipOrders();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -325,7 +311,7 @@ export function AdminDashboardView({
       }
     }, 25_000);
     return () => window.clearInterval(timer);
-  }, [loadOverview, loadCustomTemplateCount, loadVipOrders]);
+  }, [loadOverview, loadVipOrders]);
 
   const handleToggleAdminOnline = async (nextAdminOnline: boolean) => {
     setTogglingStatus(true);
@@ -640,10 +626,10 @@ export function AdminDashboardView({
             <span>PANEL PEMILIK · WAHYUDEV TOOLS</span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A]">
-            Manajemen User, Creator, VIP &amp; Notif
+            Manajemen User, VIP &amp; Notif
           </h1>
           <p className="text-sm text-[#52504A] font-medium max-w-2xl">
-            Atur status Admin Online &amp; AI Auto-Reply dalam 1 tombol, kelola Creator TikTok dengan sinkronisasi real-time otomatis, verifikasi Upgrade VIP AM &amp; CapCut, serta kelola akun user.
+            Atur status Admin Online &amp; AI Auto-Reply dalam 1 tombol, pantau Live Chat WahyuDev Tools, verifikasi Upgrade VIP, serta kelola akun user dan notifikasi.
           </p>
         </div>
       </div>
@@ -721,9 +707,9 @@ export function AdminDashboardView({
                 color: 'text-[#0F7B53]',
               },
               {
-                label: 'Template Creator',
-                value: String(customTemplateCount),
-                sub: 'Sinkron Otomatis Real-time',
+                label: 'Tools Aktif',
+                value: String(TOOLS.length),
+                sub: `${TOOL_CATEGORIES.length} Chapter Siap Pakai`,
                 color: 'text-[#D61F26]',
               },
               {
@@ -749,15 +735,6 @@ export function AdminDashboardView({
             ))}
           </section>
         )}
-
-        {/* TikTok Creator Manager (CapCut & Alight Motion Real-Time) */}
-        <AdminCreatorsPanel
-          authHeader={authHeader}
-          onChanged={() => {
-            loadCustomTemplateCount();
-            onTemplatesChanged?.();
-          }}
-        />
 
         {/* User Management Table */}
         <section className="space-y-4">
@@ -845,19 +822,19 @@ export function AdminDashboardView({
                                   : 'bg-[#FAF8F3] text-[#0A0A0A]'
                               }`}
                             >
-                              <option value="none">Gratis (540p)</option>
-                              <option value="am-weekly">VIP Alight Motion (7 Hari)</option>
-                              <option value="capcut-weekly">VIP Template CapCut (7 Hari)</option>
-                              <option value="both">VIP Combo AM + CapCut (7 Hari)</option>
+                              <option value="none">Gratis (Standar)</option>
+                              <option value="am-weekly">VIP Paket A (7 Hari)</option>
+                              <option value="capcut-weekly">VIP Paket B (7 Hari)</option>
+                              <option value="both">VIP Full Combo (7 Hari)</option>
                             </select>
                             {u.isVip && (u.vipAlightMotionExpiresAt || u.vipCapcutExpiresAt) && (
                               <div className="font-mono text-[9px] text-[#52504A]">
                                 {u.vipAlightMotionExpiresAt
-                                  ? `AM s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
+                                  ? `A s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
                                   : ''}
                                 {u.vipAlightMotionExpiresAt && u.vipCapcutExpiresAt ? ' · ' : ''}
                                 {u.vipCapcutExpiresAt
-                                  ? `CC s/d ${new Date(u.vipCapcutExpiresAt).toLocaleDateString('id-ID')}`
+                                  ? `B s/d ${new Date(u.vipCapcutExpiresAt).toLocaleDateString('id-ID')}`
                                   : ''}
                               </div>
                             )}
