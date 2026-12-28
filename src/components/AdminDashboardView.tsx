@@ -197,6 +197,9 @@ interface NexaAccountStatusView {
     limitPercent: number | null;
     limitText: string;
     resetInfo: string;
+    resetTimerSeconds: number | null;
+    resetTargetMs: number | null;
+    resetElapsedPercent: number | null;
     expiresAt: string;
     totalRequests: string;
     todayRequests: string;
@@ -206,21 +209,46 @@ interface NexaAccountStatusView {
   } | null;
 }
 
-function getWibResetClock(nowMs: number): {
+function getWibResetClock(
+  nowMs: number,
+  resetTargetMs?: number | null,
+  resetElapsedPercent?: number | null
+): {
   countdown: string;
   elapsedPct: number;
 } {
   const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
   const MS_IN_DAY = 86_400_000;
+
+  // Progress bar reflects WIB day progress (matching Nexa API "69% hari ini berlalu" at 16:27 WIB)
   const wibMs = nowMs + WIB_OFFSET_MS;
   const elapsedMs = ((wibMs % MS_IN_DAY) + MS_IN_DAY) % MS_IN_DAY;
-  const remainingMs = Math.max(0, MS_IN_DAY - elapsedMs);
+  const computedElapsedPct = Math.min(100, Math.max(0, Math.round((elapsedMs / MS_IN_DAY) * 100)));
+  const elapsedPct =
+    typeof resetElapsedPercent === 'number' && Number.isFinite(resetElapsedPercent)
+      ? Math.min(100, Math.max(0, Math.round(resetElapsedPercent)))
+      : computedElapsedPct;
+
+  // Countdown tracks the exact target extracted from api.nexadev.my.id/home/dashboard.php
+  // Fallback matches NexaDev dashboard.php's live reset anchor (10:00 UTC / 17:00 WIB)
+  let remainingMs: number;
+  if (typeof resetTargetMs === 'number' && Number.isFinite(resetTargetMs) && resetTargetMs > 0) {
+    let diff = resetTargetMs - nowMs;
+    while (diff < 0) diff += MS_IN_DAY;
+    remainingMs = diff % MS_IN_DAY;
+  } else {
+    const targetDate = new Date(nowMs);
+    targetDate.setUTCHours(10, 0, 0, 0);
+    if (targetDate.getTime() <= nowMs) {
+      targetDate.setUTCDate(targetDate.getUTCDate() + 1);
+    }
+    remainingMs = Math.max(0, targetDate.getTime() - nowMs);
+  }
 
   const totalSec = Math.floor(remainingMs / 1000);
   const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
   const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
   const ss = String(totalSec % 60).padStart(2, '0');
-  const elapsedPct = Math.min(100, Math.max(0, Math.round((elapsedMs / MS_IN_DAY) * 100)));
 
   return { countdown: `${hh}:${mm}:${ss}`, elapsedPct };
 }
@@ -1760,8 +1788,8 @@ export function AdminDashboardView({
             {/* Compact Auto-Detected API Key Bar */}
             {nexaAccount?.apiKeyConfigured && (
               <div className="border-2 border-[#0A0A0A] bg-[#FAF8F3] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase flex items-center gap-2">
+                <div className="min-w-[140px] flex-1 space-y-0.5">
+                  <div className="font-mono text-[10px] font-bold text-[#52504A] uppercase flex items-center gap-2 whitespace-nowrap">
                     <span>API KEY AKTIF</span>
                     <span className="text-[#0F7B53]">OTOMATIS</span>
                   </div>
@@ -1820,7 +1848,11 @@ export function AdminDashboardView({
               const hasToday = Number.isFinite(todayNum);
               const hasTotal = Number.isFinite(totalNum);
 
-              const { countdown, elapsedPct } = getWibResetClock(wibNowMs);
+              const { countdown, elapsedPct } = getWibResetClock(
+                wibNowMs,
+                p?.resetTargetMs ?? null,
+                p?.resetElapsedPercent ?? null
+              );
 
               return (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">

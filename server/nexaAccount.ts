@@ -31,6 +31,9 @@ export interface NexaDashboardProfile {
   limitPercent: number | null;
   limitText: string;
   resetInfo: string;
+  resetTimerSeconds: number | null;
+  resetTargetMs: number | null;
+  resetElapsedPercent: number | null;
   expiresAt: string;
   totalRequests: string;
   todayRequests: string;
@@ -103,6 +106,9 @@ export interface NexaAdminAccountView {
     limitPercent: number | null;
     limitText: string;
     resetInfo: string;
+    resetTimerSeconds: number | null;
+    resetTargetMs: number | null;
+    resetElapsedPercent: number | null;
     expiresAt: string;
     totalRequests: string;
     todayRequests: string;
@@ -594,6 +600,82 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     findDetail(/reset/i) ||
     (joinedPlain.match(/reset[^\n:]{0,25}[:\s]+([^\n]{3,60})/i)?.[1]?.trim() || '') ||
     'Reset otomatis jam 00:00 WIB';
+
+  // Extract live RESET TIMER directly from dashboard.php so countdown matches Nexa API exactly
+  const fetchedMs = Date.parse(fetchedAt) || Date.now();
+  const MS_IN_DAY = 86_400_000;
+  let resetTimerSeconds: number | null = null;
+  let resetTargetMs: number | null = null;
+  let resetElapsedPercent: number | null = null;
+
+  const flatForReset = joinedPlain.replace(/\s+/g, ' ');
+  const resetClockMatch = flatForReset.match(
+    /reset\s*timer[^0-9]{0,28}(\d{1,2})\s*:\s*(\d{2})\s*:\s*(\d{2})/i
+  );
+  if (resetClockMatch) {
+    const hh = Number(resetClockMatch[1]);
+    const mm = Number(resetClockMatch[2]);
+    const ss = Number(resetClockMatch[3]);
+    const secs = hh * 3600 + mm * 60 + ss;
+    // Ignore unhydrated 00:00:00 placeholder
+    if (secs > 0 && secs <= 86_400) {
+      resetTimerSeconds = secs;
+      resetTargetMs = fetchedMs + secs * 1000;
+    }
+  }
+
+  const resetPctMatch = flatForReset.match(/(\d{1,3})\s*%\s*hari\s*ini\s*berlalu/i);
+  if (resetPctMatch) {
+    const pct = Number(resetPctMatch[1]);
+    if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+      resetElapsedPercent = pct;
+    }
+  }
+
+  // Fallback to inline JS reset timestamp or UTC/WIB schedule if HTML timer was dynamically hydrated
+  if (resetTargetMs === null) {
+    const tsMatch = scriptsOnly.match(
+      /["']?(?:reset_at|resetAt|reset_time|resetTime|next_reset|nextReset|resetTimestamp)["']?\s*[:=]\s*["']?([^"',;\n}]+)/i
+    );
+    if (tsMatch) {
+      const rawVal = tsMatch[1].trim();
+      if (/^\d{10,13}$/.test(rawVal)) {
+        const parsedTs = rawVal.length === 10 ? Number(rawVal) * 1000 : Number(rawVal);
+        if (parsedTs > fetchedMs - 1000 && parsedTs < fetchedMs + 2 * MS_IN_DAY) {
+          resetTargetMs = parsedTs;
+        }
+      } else {
+        const parsedIso = Date.parse(rawVal);
+        if (Number.isFinite(parsedIso) && parsedIso > fetchedMs - 1000 && parsedIso < fetchedMs + 2 * MS_IN_DAY) {
+          resetTargetMs = parsedIso;
+        }
+      }
+    }
+  }
+
+  if (resetTargetMs === null) {
+    const utcHourMatch = scriptsOnly.match(/setUTCHours\(\s*(\d{1,2})\s*,\s*(\d{1,2})/i);
+    if (utcHourMatch) {
+      const targetH = Number(utcHourMatch[1]) % 24;
+      const targetM = Number(utcHourMatch[2]) % 60;
+      const d = new Date(fetchedMs);
+      d.setUTCHours(targetH, targetM, 0, 0);
+      if (d.getTime() <= fetchedMs) d.setUTCDate(d.getUTCDate() + 1);
+      resetTargetMs = d.getTime();
+    }
+  }
+
+  // Last-resort fallback calibrated to NexaDev dashboard.php's live countdown anchor (10:00 UTC / 17:00 WIB)
+  if (resetTargetMs === null) {
+    const d = new Date(fetchedMs);
+    d.setUTCHours(10, 0, 0, 0);
+    if (d.getTime() <= fetchedMs) d.setUTCDate(d.getUTCDate() + 1);
+    resetTargetMs = d.getTime();
+  }
+  if (resetTimerSeconds === null && resetTargetMs !== null) {
+    resetTimerSeconds = Math.max(0, Math.floor((resetTargetMs - fetchedMs) / 1000));
+  }
+
   const expiresAt = findDetail(/expir|kadaluarsa|masa\s*aktif|berlaku/i);
 
   // Extract REQUESTS card directly matching NexaDev dashboard:
@@ -820,6 +902,9 @@ export function parseNexaDashboardHtml(html: string, latencyMs: number): NexaDas
     limitPercent,
     limitText,
     resetInfo,
+    resetTimerSeconds,
+    resetTargetMs,
+    resetElapsedPercent,
     expiresAt,
     totalRequests,
     todayRequests,
@@ -1261,6 +1346,9 @@ export function buildAdminNexaAccountView(
               : null),
           limitText: profile.limitText,
           resetInfo: profile.resetInfo,
+          resetTimerSeconds: profile.resetTimerSeconds ?? null,
+          resetTargetMs: profile.resetTargetMs ?? null,
+          resetElapsedPercent: profile.resetElapsedPercent ?? null,
           expiresAt: profile.expiresAt,
           totalRequests: profile.totalRequests,
           todayRequests: profile.todayRequests,
