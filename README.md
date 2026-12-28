@@ -58,7 +58,7 @@ Dilengkapi sistem **login & auto-login**, **verifikasi OTP 6 digit via Gmail SMT
 | **Auth, Auto-Login & OTP** | Pendaftaran wajib `@gmail.com` asli + **OTP 6 digit Gmail SMTP**, **Google Sign-In (Firebase)**, auto-login sesi tersimpan, dan hapus akun permanen. |
 | **PWA Installable & Auto-Update** | Build produksi otomatis menghasilkan `sw.js` dan `site.webmanifest` (`vite-plugin-pwa`, `registerType: 'autoUpdate'`), *maskable icon*, indikator offline, serta **Pull-to-Refresh**. *(Catatan: `devOptions.enabled` dimatikan agar tidak bentrok dengan lingkungan HMR non-aktif.)* |
 | **Live Chat & AI Auto-Reply** | Chat 24 jam ke Admin dengan balasan otomatis AI khusus panduan **WahyuDev Tools** (`server/aiReply.ts`) ketika Admin offline. |
-| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 73 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, serta broadcast notifikasi. |
+| **Panel Admin Terpadu** | Toggle status Admin Online & AI Auto-Reply, pantau jumlah user & 73 tools aktif, verifikasi order VIP, kelola status VIP/password/hapus user, broadcast notifikasi, serta **Scanner Update Real-Time (`Chek Update` & `Salin Update`)** untuk mendeteksi pembaruan sekecil apa pun dari `https://api.nexadev.my.id`. |
 
 ---
 
@@ -172,6 +172,8 @@ Salin `.env.example` menjadi `.env` (untuk lokal) atau masukkan di **Vercel → 
 | `POST /api/notifications/read` | Wajib | Tandai notifikasi dibaca |
 | `POST /api/admin/users/notify` | **Admin** | Kirim notifikasi personal atau broadcast (`"all"`) |
 | `DELETE /api/admin/notifications` | **Admin** | Hapus semua notifikasi global |
+| `GET/POST /api/admin/nexa-updates/check` | **Admin** | Pindai real-time perubahan endpoint, parameter, API key, kategori, & skrip dari `https://api.nexadev.my.id` (tombol **Chek Update** & **Salin Update** otomatis bila ada update) |
+| `POST /api/admin/nexa-updates/acknowledge` | **Admin** | Simpan snapshot `https://api.nexadev.my.id` terbaru sebagai baseline yang sudah tersinkron |
 
 ---
 

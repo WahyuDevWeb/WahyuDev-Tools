@@ -30,6 +30,15 @@ import {
   upsertDbUser,
 } from '../src/db/users.ts';
 import { generateWebsiteAiReply } from './aiReply.ts';
+import {
+  NEXA_BASELINE_SETTING_KEY,
+  compareNexaSnapshot,
+  fetchLiveNexaSnapshot,
+  getBundledBaselineSnapshot,
+  parseStoredBaseline,
+  type NexaRemoteSnapshot,
+  type NexaStoredBaseline,
+} from './nexaScanner.ts';
 import { TOPUP_PACKAGES } from '../src/data/topupPackages.ts';
 
 export interface SessionUser {
@@ -590,6 +599,59 @@ async function writeVipMap(nextMap: Record<string, VipRecord>): Promise<void> {
   if (isSqlConfigured()) {
     await setAppSetting(VIP_MEMBERSHIPS_SETTING_KEY, JSON.stringify(nextMap));
   }
+}
+
+let memoryNexaBaseline: NexaStoredBaseline | null = null;
+let memoryLastLiveNexaSnapshot: { snapshot: NexaRemoteSnapshot; latencyMs: number; fetchedAt: number } | null = null;
+
+async function readNexaBaseline(): Promise<{
+  baseline: NexaRemoteSnapshot;
+  source: 'database' | 'bundled-seed';
+  stored: NexaStoredBaseline | null;
+}> {
+  const bundled = getBundledBaselineSnapshot();
+  if (isSqlConfigured()) {
+    try {
+      const raw = await getAppSetting(NEXA_BASELINE_SETTING_KEY);
+      const parsed = parseStoredBaseline(raw);
+      if (parsed) {
+        memoryNexaBaseline = parsed;
+        return {
+          baseline: parsed.snapshot,
+          source: 'database',
+          stored: parsed,
+        };
+      }
+    } catch {
+      // Fallback to in-memory or bundled baseline
+    }
+  }
+  if (memoryNexaBaseline) {
+    return {
+      baseline: memoryNexaBaseline.snapshot,
+      source: 'database',
+      stored: memoryNexaBaseline,
+    };
+  }
+  return {
+    baseline: bundled,
+    source: 'bundled-seed',
+    stored: null,
+  };
+}
+
+async function writeNexaBaseline(snapshot: NexaRemoteSnapshot): Promise<NexaStoredBaseline> {
+  const bundled = getBundledBaselineSnapshot();
+  const payload: NexaStoredBaseline = {
+    bundledCatalogHash: bundled.catalogHash,
+    savedAt: new Date().toISOString(),
+    snapshot,
+  };
+  memoryNexaBaseline = payload;
+  if (isSqlConfigured()) {
+    await setAppSetting(NEXA_BASELINE_SETTING_KEY, JSON.stringify(payload));
+  }
+  return payload;
 }
 
 function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): ComputedVipInfo {
@@ -6893,6 +6955,109 @@ export function createApp() {
       });
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // Admin Real-time Update Scanner for https://api.nexadev.my.id
+  // ---------------------------------------------------------------------------
+  const handleNexaUpdateCheck = async (_req: AuthedRequest, res: Response) => {
+    try {
+      const [{ snapshot: liveSnapshot, latencyMs }, baselineState] = await Promise.all([
+        fetchLiveNexaSnapshot(),
+        readNexaBaseline(),
+      ]);
+
+      memoryLastLiveNexaSnapshot = {
+        snapshot: liveSnapshot,
+        latencyMs,
+        fetchedAt: Date.now(),
+      };
+
+      const bundled = getBundledBaselineSnapshot();
+      let effectiveBaseline = baselineState.baseline;
+      let effectiveSource = baselineState.source;
+
+      // If a newer code deployment includes an updated bundled baseline that
+      // already matches live upstream, promote the stored DB baseline silently.
+      if (
+        baselineState.stored &&
+        baselineState.stored.bundledCatalogHash !== bundled.catalogHash &&
+        liveSnapshot.catalogHash === bundled.catalogHash &&
+        liveSnapshot.pageHash === bundled.pageHash
+      ) {
+        await writeNexaBaseline(liveSnapshot).catch(() => {});
+        effectiveBaseline = bundled;
+        effectiveSource = 'bundled-seed';
+      }
+
+      const result = compareNexaSnapshot({
+        live: liveSnapshot,
+        baseline: effectiveBaseline,
+        baselineSource: effectiveSource,
+        latencyMs,
+        allowedPaths: NEXA_ALLOWED_PATHS,
+        keyedPaths: NEXA_KEYED_PATHS,
+      });
+
+      const { latestSnapshot: _omitLargeSnapshot, ...compactResult } = result;
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(compactResult);
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal memindai pembaruan dari https://api.nexadev.my.id.';
+      res.status(502).json({
+        ok: false,
+        error: message,
+      });
+    }
+  };
+
+  app.get('/api/admin/nexa-updates/check', requireAuth, requireAdmin, handleNexaUpdateCheck);
+  app.post('/api/admin/nexa-updates/check', requireAuth, requireAdmin, handleNexaUpdateCheck);
+
+  app.post(
+    '/api/admin/nexa-updates/acknowledge',
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthedRequest, res: Response) => {
+      try {
+        const useCached =
+          memoryLastLiveNexaSnapshot &&
+          Date.now() - memoryLastLiveNexaSnapshot.fetchedAt < 60_000;
+        const { snapshot: liveSnapshot, latencyMs } = useCached && memoryLastLiveNexaSnapshot
+          ? {
+              snapshot: memoryLastLiveNexaSnapshot.snapshot,
+              latencyMs: memoryLastLiveNexaSnapshot.latencyMs,
+            }
+          : await fetchLiveNexaSnapshot();
+
+        await writeNexaBaseline(liveSnapshot);
+
+        const result = compareNexaSnapshot({
+          live: liveSnapshot,
+          baseline: liveSnapshot,
+          baselineSource: 'database',
+          latencyMs,
+          allowedPaths: NEXA_ALLOWED_PATHS,
+          keyedPaths: NEXA_KEYED_PATHS,
+        });
+
+        const { latestSnapshot: _omitLargeSnapshot, ...compactResult } = result;
+        res.setHeader('Cache-Control', 'no-store');
+        res.json(compactResult);
+      } catch (err) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal menyimpan baseline pembaruan NexaDev.';
+        res.status(502).json({
+          ok: false,
+          error: message,
+        });
+      }
+    }
+  );
 
   return app;
 }
