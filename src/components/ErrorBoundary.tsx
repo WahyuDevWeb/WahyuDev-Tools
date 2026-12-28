@@ -27,13 +27,36 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
             <span className="manga-stamp px-2.5 py-0.5 text-[10px]">SYSTEM NOTICE</span>
             <h1 className="font-display text-2xl text-[#0A0A0A]">Terjadi Kendala Tampilan</h1>
             <p className="text-sm text-[#52504A] font-medium break-words">{this.state.message}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="manga-btn-crimson px-5 py-2.5 text-sm cursor-pointer"
-            >
-              Muat Ulang Halaman
-            </button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="manga-btn-crimson px-5 py-2.5 text-sm cursor-pointer w-full sm:w-auto"
+              >
+                Muat Ulang Halaman
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    if ('serviceWorker' in navigator) {
+                      const regs = await navigator.serviceWorker.getRegistrations();
+                      await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+                    }
+                    if ('caches' in window) {
+                      const keys = await window.caches.keys();
+                      await Promise.all(keys.map((k) => window.caches.delete(k).catch(() => false)));
+                    }
+                  } catch {
+                    // Ignore cleanup errors
+                  }
+                  window.location.reload();
+                }}
+                className="manga-btn-paper px-5 py-2.5 text-sm cursor-pointer w-full sm:w-auto"
+              >
+                Bersihkan Cache
+              </button>
+            </div>
           </div>
         </div>
       );

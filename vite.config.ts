@@ -102,10 +102,15 @@ export default defineConfig(({mode}) => {
           skipWaiting: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/node_modules/**/*', '**/assets/aistudio/**/*'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/__\//,
+            /^\/assets\//,
+            /^\/src\//,
+            /^\/sw\.js$/,
+            /^\/workbox-/,
             /^\/site\.webmanifest$/,
             /^\/sitemap\.xml$/,
             /^\/robots\.txt$/,
@@ -174,6 +179,9 @@ export default defineConfig(({mode}) => {
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react', 'framer-motion'],
+    },
+    build: {
+      target: 'es2020',
     },
     resolve: {
       dedupe: ['react', 'react-dom'],
