@@ -13,10 +13,16 @@ async function bootstrap() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
+    const disableHmr = process.env.DISABLE_HMR === 'true';
+    app.use('/@vite-plugin-pwa/pwa-entry-point-loaded', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end('export default function registerDevSW() {}\n');
+    });
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        ws: { server: httpServer },
+        ...(disableHmr ? { hmr: false, ws: false } : { ws: { server: httpServer } }),
       },
       appType: 'spa',
     });
