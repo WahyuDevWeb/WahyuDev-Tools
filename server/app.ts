@@ -6844,6 +6844,8 @@ export function createApp() {
     '/api/text2music/',
     '/api/text2musicget/',
     '/api/cekprime/',
+    '/api/deepseek-v4-flash',
+    '/api/capcutpreset',
   ]);
 
   const NEXA_ALLOWED_PATHS = new Set<string>([
@@ -6945,6 +6947,16 @@ export function createApp() {
     '/api/wink',
     '/api/remini',
     '/api/ss',
+    '/api/ig',
+    '/api/ytplaylist',
+    '/api/spotifypl',
+    '/api/efootbal',
+    '/animasu',
+    '/api/chords',
+    '/api/chordsdetail',
+    '/api/stickerget',
+    '/api/upscale',
+    '/api/mcpdl/',
     // Keyed endpoints
     ...Array.from(NEXA_KEYED_PATHS),
   ]);
