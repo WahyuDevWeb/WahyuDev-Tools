@@ -206,49 +206,6 @@ interface NexaAccountStatusView {
   } | null;
 }
 
-function buildSparklineGeometry(
-  points: NexaHistoryPoint[],
-  width: number,
-  height: number,
-  padY = 6
-): { linePath: string; areaPath: string; hasTrend: boolean } {
-  const safeValues = points
-    .map((p) => Number(p.value))
-    .filter((v) => Number.isFinite(v));
-
-  if (safeValues.length === 0) {
-    const y = height - padY;
-    return {
-      linePath: `M 0 ${y.toFixed(1)} L ${width} ${y.toFixed(1)}`,
-      areaPath: `M 0 ${y.toFixed(1)} L ${width} ${y.toFixed(1)} L ${width} ${height} L 0 ${height} Z`,
-      hasTrend: false,
-    };
-  }
-
-  const series = safeValues.length === 1 ? [safeValues[0], safeValues[0]] : safeValues;
-  const minVal = Math.min(...series);
-  const maxVal = Math.max(...series);
-  const range = maxVal - minVal;
-  const usableH = Math.max(4, height - padY * 2);
-
-  const coords = series.map((val, idx) => {
-    const x = (idx / (series.length - 1)) * width;
-    const y =
-      range <= 0
-        ? height - padY - usableH * 0.2
-        : padY + usableH - ((val - minVal) / range) * usableH;
-    return { x, y };
-  });
-
-  const linePath = coords
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
-    .join(' ');
-  const last = coords[coords.length - 1];
-  const areaPath = `${linePath} L ${last.x.toFixed(1)} ${height} L 0 ${height} Z`;
-
-  return { linePath, areaPath, hasTrend: range > 0 };
-}
-
 function getWibResetClock(nowMs: number): {
   countdown: string;
   elapsedPct: number;
@@ -1839,7 +1796,7 @@ export function AdminDashboardView({
               </div>
             )}
 
-            {/* 3 Real-Time Dashboard Cards: LIMIT TERSISA, REQUESTS, RESET TIMER */}
+            {/* 3 Compact Real-Time Metrics: LIMIT TERSISA, REQUESTS, RESET TIMER */}
             {(nexaAccount?.profile || nexaAccount?.configured) && (() => {
               const p = nexaAccount?.profile;
               const limitRem = p?.limitRemaining ?? null;
@@ -1853,14 +1810,6 @@ export function AdminDashboardView({
               const limitBarWidth =
                 computedPct !== null ? Math.min(100, Math.max(0, computedPct)) : 0;
 
-              const limitPoints =
-                nexaAccount?.limitHistory && nexaAccount.limitHistory.length > 0
-                  ? nexaAccount.limitHistory
-                  : limitRem !== null
-                    ? [{ ts: Date.now(), value: limitRem }]
-                    : [];
-              const limitSpark = buildSparklineGeometry(limitPoints, 280, 62, 6);
-
               const todayNum =
                 p?.todayRequestsCount ??
                 (p?.todayRequests ? Number.parseInt(p.todayRequests.replace(/[^\d]/g, ''), 10) : NaN);
@@ -1871,195 +1820,98 @@ export function AdminDashboardView({
               const hasToday = Number.isFinite(todayNum);
               const hasTotal = Number.isFinite(totalNum);
 
-              const requestPoints =
-                nexaAccount?.requestHistory && nexaAccount.requestHistory.length > 0
-                  ? nexaAccount.requestHistory
-                  : hasToday
-                    ? [{ ts: Date.now(), value: todayNum }]
-                    : [];
-              const reqSpark = buildSparklineGeometry(requestPoints, 280, 48, 5);
-
               const { countdown, elapsedPct } = getWibResetClock(wibNowMs);
 
               return (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
-                  {/* Card 1: LIMIT TERSISA */}
-                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#6366F1] via-[#818CF8] to-[#38BDF8]"
-                    />
-                    <div className="space-y-2.5 pl-1.5">
-                      <div className="flex items-center gap-2 text-[#9AA4C7]">
-                        <Gauge className="w-4 h-4 text-[#818CF8]" />
-                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase">
-                          LIMIT TERSISA
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                  {/* LIMIT TERSISA */}
+                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#4F46E5] bg-[#F5F5FF] px-3 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#4F46E5]">
+                        <Gauge className="w-3.5 h-3.5" />
+                        LIMIT TERSISA
+                      </span>
+                      {computedPct !== null && (
+                        <span className="font-mono text-[10px] font-bold text-[#35332E] tabular-nums">
+                          {computedPct.toLocaleString('id-ID')}%
                         </span>
-                      </div>
-                      <div className="flex items-baseline gap-1 font-sans tabular-nums">
-                        <span className="text-[38px] leading-none font-extrabold text-[#8B98FF] tracking-tight">
-                          {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
-                        </span>
-                        {limitTot !== null && (
-                          <span className="text-lg font-bold text-[#60A5FA]">
-                            /{limitTot.toLocaleString('id-ID')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-mono text-xs text-[#9AA4C7]">
-                        {computedPct !== null
-                          ? `${computedPct.toLocaleString('id-ID')}% tersisa dari limit harian`
-                          : p?.limitText || 'Menunggu sinkron dashboard.php...'}
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#1C213B] overflow-hidden">
-                        <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-[#6366F1] to-[#8B98FF]"
-                          initial={false}
-                          animate={{ width: `${limitBarWidth}%` }}
-                          transition={{ duration: 0.45, ease: 'easeOut' }}
-                        />
-                      </div>
+                      )}
                     </div>
-                    <div className="mt-4 pl-1.5">
-                      <svg
-                        viewBox="0 0 280 62"
-                        className="w-full h-[54px] overflow-visible"
-                        preserveAspectRatio="none"
-                        role="img"
-                        aria-label="Grafik limit tersisa real-time"
-                      >
-                        <defs>
-                          <linearGradient id="nexaLimitGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.34" />
-                            <stop offset="100%" stopColor="#818CF8" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path d={limitSpark.areaPath} fill="url(#nexaLimitGrad)" />
-                        <path
-                          d={limitSpark.linePath}
-                          fill="none"
-                          stroke="#8B98FF"
-                          strokeWidth="2.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                    <div className="flex items-baseline gap-1 font-mono tabular-nums">
+                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
+                        {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
+                      </span>
+                      {limitTot !== null && (
+                        <span className="text-xs font-bold text-[#4F46E5]">
+                          /{limitTot.toLocaleString('id-ID')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="w-full h-1.5 bg-white border border-[#0A0A0A] overflow-hidden">
+                      <div
+                        className="h-full bg-[#4F46E5] transition-all duration-300"
+                        style={{ width: `${limitBarWidth}%` }}
+                      />
                     </div>
                   </div>
 
-                  {/* Card 2: REQUESTS (REALTIME · 5S) */}
-                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#10B981] to-[#34D399]"
-                    />
-                    <div className="space-y-2.5 pl-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Activity className="w-4 h-4 text-[#10B981]" />
-                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase text-[#9AA4C7]">
-                          REQUESTS
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#092C25] border border-[#10B981]/35 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] text-[#10B981]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-                          REALTIME · 5S
-                        </span>
-                      </div>
-                      <div className="text-[38px] leading-none font-extrabold text-[#10B981] tabular-nums tracking-tight">
+                  {/* REQUESTS (REALTIME · 5S) */}
+                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#0F7B53] bg-[#E9F7F1] px-3 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#0F7B53]">
+                        <Activity className="w-3.5 h-3.5" />
+                        REQUESTS
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border border-[#0F7B53] font-mono text-[9px] font-bold text-[#0F7B53]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                        LIVE · 5S
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2 font-mono tabular-nums">
+                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
                         {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
-                      </div>
-                      <div className="font-mono text-xs text-[#9AA4C7]">
-                        {hasToday
-                          ? `${todayNum.toLocaleString('id-ID')} hari ini · Total ${
-                              hasTotal ? totalNum.toLocaleString('id-ID') : '—'
-                            }`
-                          : hasTotal
-                            ? `Total ${totalNum.toLocaleString('id-ID')} request`
-                            : 'Menunggu data request real-time...'}
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 pt-1 max-w-[260px]">
-                        <div>
-                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
-                            TODAY
-                          </div>
-                          <div className="font-mono text-base font-extrabold text-[#10B981] tabular-nums">
-                            {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
-                            TOTAL
-                          </div>
-                          <div className="font-mono text-base font-extrabold text-[#8B98FF] tabular-nums">
-                            {hasTotal ? totalNum.toLocaleString('id-ID') : '—'}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="font-mono text-[10px] font-bold tracking-[0.08em] text-[#9AA4C7]">
-                            SUCCESS
-                          </div>
-                          <div className="font-mono text-base font-extrabold text-[#10B981] tabular-nums">
-                            {successNum !== null ? successNum.toLocaleString('id-ID') : '—'}
-                          </div>
-                        </div>
-                      </div>
+                      </span>
+                      <span className="text-[10px] text-[#35332E]">
+                        hari ini
+                      </span>
                     </div>
-                    <div className="mt-3 pl-1.5">
-                      <svg
-                        viewBox="0 0 280 48"
-                        className="w-full h-[38px] overflow-visible"
-                        preserveAspectRatio="none"
-                        role="img"
-                        aria-label="Grafik requests real-time 5 detik"
-                      >
-                        <defs>
-                          <linearGradient id="nexaReqGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
-                            <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path d={reqSpark.areaPath} fill="url(#nexaReqGrad)" />
-                        <path
-                          d={reqSpark.linePath}
-                          fill="none"
-                          stroke="#10B981"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                    <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-[#0A0A0A]/15 font-mono text-[10px] tabular-nums">
+                      <span className="text-[#35332E]">
+                        TODAY <strong className="text-[#0F7B53]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
+                      </span>
+                      <span className="text-[#35332E]">
+                        TOTAL <strong className="text-[#4F46E5]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
+                      </span>
+                      <span className="text-[#35332E]">
+                        OK <strong className="text-[#0F7B53]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
+                      </span>
                     </div>
                   </div>
 
-                  {/* Card 3: RESET TIMER */}
-                  <div className="relative overflow-hidden rounded-2xl border border-[#1E2440] bg-[#0D1021] p-5 shadow-lg flex flex-col justify-between min-h-[218px]">
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-[#F59E0B] to-[#FBBF24]"
-                    />
-                    <div className="space-y-3 pl-1.5">
-                      <div className="flex items-center gap-2 text-[#9AA4C7]">
-                        <Timer className="w-4 h-4 text-[#F59E0B]" />
-                        <span className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase">
-                          RESET TIMER
-                        </span>
-                      </div>
-                      <div className="text-[38px] leading-none font-extrabold text-[#F59E0B] font-mono tabular-nums tracking-tight">
-                        {countdown}
-                      </div>
-                      <div className="font-mono text-xs text-[#9AA4C7]">
-                        {p?.resetInfo || 'Reset otomatis jam 00:00 WIB'}
-                      </div>
+                  {/* RESET TIMER */}
+                  <div className="border-2 border-[#0A0A0A] border-l-4 border-l-[#D97706] bg-[#FFFBEB] px-3 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider uppercase text-[#92400E]">
+                        <Timer className="w-3.5 h-3.5" />
+                        RESET TIMER
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[#92400E] tabular-nums">
+                        {elapsedPct}%
+                      </span>
                     </div>
-                    <div className="space-y-2.5 pl-1.5 mt-6">
-                      <div className="w-full h-1.5 rounded-full bg-[#1C213B] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#D97706] to-[#FBBF24] transition-all duration-700"
-                          style={{ width: `${elapsedPct}%` }}
-                        />
-                      </div>
-                      <div className="font-mono text-xs text-[#9AA4C7] tabular-nums">
-                        {elapsedPct}% hari ini berlalu
-                      </div>
+                    <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                      <span className="text-xl leading-none font-extrabold text-[#0A0A0A]">
+                        {countdown}
+                      </span>
+                      <span className="text-[10px] text-[#52504A] truncate">
+                        00:00 WIB
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-white border border-[#0A0A0A] overflow-hidden">
+                      <div
+                        className="h-full bg-[#F59E0B] transition-all duration-700"
+                        style={{ width: `${elapsedPct}%` }}
+                      />
                     </div>
                   </div>
                 </div>
