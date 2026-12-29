@@ -98,8 +98,7 @@ const epLabelOf = (ep: AnimeEpisode): string => {
   const n = epNumOf(ep);
   if (!Number.isNaN(n)) return `Ep ${n}`;
   return String(ep.title || `Episode ${ep.episode || ''}`)
-    .replace(/^nonton\s+/i, '')
-    .slice(0, 40);
+    .replace(/^nonton\s+/i, '');
 };
 
 function getEpisodesAsc(d: AnimeDetail | null): AnimeEpisode[] {
@@ -421,11 +420,11 @@ export function AnimeViewer() {
           ) : null}
         </div>
         <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-          <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] line-clamp-2 leading-snug">
+          <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] break-words leading-snug">
             {item.title || 'Tanpa judul'}
           </h4>
           {ep && (
-            <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] truncate">
+            <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] break-words">
               {ep}
             </p>
           )}
@@ -454,7 +453,7 @@ export function AnimeViewer() {
               </div>
             )}
             <div className="min-w-0">
-              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF] truncate">
+              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF] break-words">
                 {mode === 'watch'
                   ? episodeTitle
                   : mode === 'detail'
@@ -724,7 +723,7 @@ export function AnimeViewer() {
                     key={`${epUrlOf(ep)}-${idx}`}
                     type="button"
                     onClick={() => void openEpisode(epUrlOf(ep), detailUrl)}
-                    className="manga-btn-paper px-3 py-2 text-xs font-bold text-center truncate cursor-pointer"
+                    className="manga-btn-paper px-3 py-2 text-xs font-bold text-center break-words leading-snug cursor-pointer"
                   >
                     {epLabelOf(ep)}
                   </button>
@@ -846,7 +845,7 @@ export function AnimeViewer() {
                       key={`${u}-${idx}`}
                       type="button"
                       onClick={() => void openEpisode(u, detailUrl)}
-                      className={`px-3 py-2 text-xs font-bold border-2 text-center truncate cursor-pointer ${
+                      className={`px-3 py-2 text-xs font-bold border-2 text-center break-words leading-snug cursor-pointer ${
                         isCurrent
                           ? 'bg-[#D61F26] text-white border-[#0A0A0A]'
                           : 'manga-btn-paper'

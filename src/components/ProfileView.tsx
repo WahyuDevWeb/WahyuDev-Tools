@@ -469,7 +469,7 @@ export function ProfileView({
 
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-2xl sm:text-3xl text-[#E4E8F0] leading-tight truncate">
+            <h2 className="font-display text-2xl sm:text-3xl text-[#E4E8F0] leading-tight break-words">
               {name.trim() || user.name}
             </h2>
             {isVerifiedBadge && (
@@ -501,7 +501,7 @@ export function ProfileView({
             )}
           </div>
 
-          <p className="font-mono text-xs text-[#8993A6] truncate">{user.email}</p>
+          <p className="font-mono text-xs text-[#8993A6] break-all">{user.email}</p>
 
           <div className="pt-1 flex flex-wrap items-center gap-2">
             {avatarUrl && (
@@ -971,20 +971,20 @@ export function ProfileView({
                   Identitas &amp; Autentikasi
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#8993A6]">ID Akun</span>
-                  <span className="text-[#E4E8F0] font-bold truncate max-w-[190px]">{user.id}</span>
+                  <span className="text-[#8993A6] shrink-0">ID Akun</span>
+                  <span className="text-[#E4E8F0] font-bold break-all text-right">{user.id}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#8993A6]">Nama Lengkap</span>
-                  <span className="text-[#E4E8F0] font-bold text-right">{user.name}</span>
+                  <span className="text-[#8993A6] shrink-0">Nama Lengkap</span>
+                  <span className="text-[#E4E8F0] font-bold break-words text-right">{user.name}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#8993A6]">Username</span>
-                  <span className="text-[#E4E8F0] font-bold">@{username || defaultUsername}</span>
+                  <span className="text-[#8993A6] shrink-0">Username</span>
+                  <span className="text-[#E4E8F0] font-bold break-all text-right">@{username || defaultUsername}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#8993A6]">Email Terdaftar</span>
-                  <span className="text-[#E4E8F0] font-bold truncate max-w-[200px]">{user.email}</span>
+                  <span className="text-[#8993A6] shrink-0">Email Terdaftar</span>
+                  <span className="text-[#E4E8F0] font-bold break-all text-right">{user.email}</span>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-[#8993A6]">Verifikasi Email</span>

@@ -210,7 +210,7 @@ export function UploaderView() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <h4 className="font-bold text-sm text-[#0A0A0A] dark:text-[#E6E9EF] truncate">
+                    <h4 className="font-bold text-sm text-[#0A0A0A] dark:text-[#E6E9EF] break-all">
                       {m?.name || item.fileName}
                     </h4>
                     {item.status === 'uploading' && (

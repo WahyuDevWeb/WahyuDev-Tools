@@ -1025,7 +1025,7 @@ export function AuthGate({
               rel="noopener noreferrer"
               className="manga-tap inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] transition-colors whitespace-nowrap min-w-0"
             >
-              <span className="truncate">{DEVELOPER.telegramHandle}</span>
+              <span className="break-all">{DEVELOPER.telegramHandle}</span>
               <BadgeCheck className="w-4 h-4 text-[#1D9BF0] shrink-0" />
             </a>
           </div>

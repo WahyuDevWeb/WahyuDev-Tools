@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig, useScroll, useSpring } from 'framer-motion';
+import { initSmoothWheelScroll } from './lib/smoothScroll';
 import {
   ArrowRight,
   BadgeCheck,
@@ -445,6 +446,11 @@ export default function App() {
   useEffect(() => {
     setSavedIds(readSavedTemplates(sessionEmailKey));
   }, [sessionEmailKey]);
+
+  // 120fps momentum wheel scroll on desktop fine pointers
+  useEffect(() => {
+    return initSmoothWheelScroll();
+  }, []);
 
   const noopRefresh = useCallback(() => {
     void fetchNexaHealth().then((h) => {
@@ -1503,7 +1509,7 @@ export default function App() {
   const userInitial = (sessionUser?.name?.trim()?.[0] || sessionUser?.email?.[0] || 'K').toUpperCase();
 
   return (
-    <>
+    <MotionConfig reducedMotion="user" transition={{ ease: [0.22, 1, 0.36, 1], duration: 0.2 }}>
       {splashMounted && <BrandSplash ready={authReady} onFinished={handleSplashFinished} />}
 
       {!authReady ? (
@@ -1537,7 +1543,7 @@ export default function App() {
 
           {/* Compact Ink Status Bar with Real-Time Online Counter */}
           <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] border-b border-white/15 dark:border-[#2E3646]/25">
-            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-9 py-1 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
               <div
                 className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#12171F] border border-[#242F3D] rounded-sm"
                 title={
@@ -1567,7 +1573,7 @@ export default function App() {
                 <LiveWorldClock variant="inline" />
               </div>
 
-              <div className="inline-flex items-center gap-1.5 min-w-0">
+              <div className="inline-flex flex-wrap items-center gap-1.5 min-w-0">
                 <div className="inline-flex items-center gap-1.5 min-w-0">
                   {sessionUser.avatarUrl ? (
                     <img
@@ -1580,7 +1586,7 @@ export default function App() {
                       {userInitial}
                     </span>
                   )}
-                  <span className="font-bold truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[200px]">
+                  <span className="font-bold break-words">
                     {sessionUser.name}
                   </span>
                   {(isAdmin || sessionUser.isVip) && (
@@ -1595,7 +1601,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vip')}
-                    className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#0F7B53] text-white text-[9px] font-bold cursor-pointer"
+                    className="manga-tap hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#0F7B53] text-white text-[9px] font-bold cursor-pointer"
                   >
                     <Crown className="w-2.5 h-2.5" />
                     <span>VIP</span>
@@ -1604,7 +1610,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vip')}
-                    className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold cursor-pointer"
+                    className="manga-tap hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold cursor-pointer"
                   >
                     <Crown className="w-2.5 h-2.5" />
                     <span>AKSES VIP</span>
@@ -1638,7 +1644,7 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => navigateTo(item.id)}
-                      className={`px-3.5 py-2 text-xs font-bold border-2 transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`manga-tap px-3.5 py-2 text-xs font-bold border-2 whitespace-nowrap cursor-pointer ${
                         active
                           ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26]'
                           : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] hover:bg-white dark:hover:bg-[#12151B]'
@@ -1697,12 +1703,12 @@ export default function App() {
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1 min-w-0">
-                              <span className="font-display text-sm truncate">{sessionUser.name}</span>
+                              <span className="font-display text-sm break-words">{sessionUser.name}</span>
                               {(isAdmin || sessionUser.isVip) && (
                                 <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" />
                               )}
                             </div>
-                            <div className="font-mono text-[10px] text-[#BFC6D4] truncate">
+                            <div className="font-mono text-[10px] text-[#BFC6D4] break-all">
                               @{sessionUser.username || (isAdmin ? 'wahyudev' : sessionUser.email.split('@')[0])}
                             </div>
                           </div>
@@ -1904,19 +1910,19 @@ export default function App() {
                         <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#FAF8F3]/90">
                           <span>{TOOLS.length} Tools</span>
                           <span>·</span>
-                          <span>8 Chapter</span>
+                          <span>{TOOL_CATEGORIES.length} Chapter</span>
                           <span>·</span>
                           <span>Langsung Pakai</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
-                            const brat = TOOLS.find((t) => t.id === 'brat-generator');
-                            if (brat) openTool(brat);
+                            const botStiker = TOOLS.find((t) => t.id === 'bot-stiker');
+                            if (botStiker) openTool(botStiker);
                           }}
-                          className="inline-flex items-center gap-1.5 font-display text-xs bg-[#D61F26] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#e32c33]"
+                          className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#D61F26] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#e32c33]"
                         >
-                          <span>Coba Brat Generator</span>
+                          <span>Coba Bot Stiker WA</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -1928,7 +1934,7 @@ export default function App() {
                     {[
                       { id: 'islami-quran', label: 'Al-Quran Audio', sub: '114 Surah + Murottal', color: '#0F7B53' },
                       { id: 'komiku-reader', label: 'Komiku Reader', sub: 'Baca Manga & Manhwa', color: '#D61F26' },
-                      { id: 'brat-generator', label: 'Brat Generator', sub: 'Bikin Teks Viral', color: '#0A0A0A' },
+                      { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Kirim ke WA & Saluran', color: '#0A0A0A' },
                       { id: 'dl-tiktok', label: 'TikTok Downloader', sub: 'Tanpa Watermark', color: '#D61F26' },
                     ].map((quick) => {
                       const target = TOOLS.find((t) => t.id === quick.id);
@@ -1947,10 +1953,10 @@ export default function App() {
                             <ToolIcon name={target.icon} className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] truncate">
+                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] break-words">
                               {quick.label}
                             </div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] truncate">
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] break-words">
                               {quick.sub}
                             </div>
                           </div>
@@ -2414,7 +2420,7 @@ export default function App() {
       )}
       <PullToRefresh />
       <OfflineIndicator />
-    </>
+    </MotionConfig>
   );
 }
 
@@ -2484,7 +2490,7 @@ const ToolCard = memo(function ToolCard({
           </button>
         </div>
 
-        <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium line-clamp-2">
+        <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium break-words">
           {tool.subtitle}
         </p>
       </div>

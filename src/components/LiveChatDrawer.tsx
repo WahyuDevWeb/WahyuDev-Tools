@@ -314,15 +314,15 @@ export function LiveChatDrawer({
                   {headerInitial}
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display text-sm sm:text-base leading-tight truncate">
+                  <div className="font-display text-sm sm:text-base leading-tight break-words">
                     {chatHeaderTitle}
                   </div>
                   <div
-                    className={`font-mono text-[10px] truncate ${
+                    className={`font-mono text-[10px] break-words ${
                       adminOnline24h ? 'text-[#4ADE80]' : 'text-[#FFD166]'
                     }`}
                   >
-                    <span className="truncate">
+                    <span className="break-all">
                       {isAdmin
                         ? activeEmail ||
                           (adminOnline24h
@@ -413,7 +413,7 @@ export function LiveChatDrawer({
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-bold truncate">{t.name}</span>
+                            <span className="text-xs font-bold break-words">{t.name}</span>
                             {t.unreadCount > 0 && (
                               <span className="px-1.5 py-0.5 bg-[#D61F26] text-white font-mono text-[9px] font-bold shrink-0">
                                 {t.unreadCount}
@@ -421,7 +421,7 @@ export function LiveChatDrawer({
                             )}
                           </div>
                           <div
-                            className={`font-mono text-[10px] truncate mt-0.5 ${
+                            className={`font-mono text-[10px] break-words mt-0.5 ${
                               active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#8B95A7]'
                             }`}
                           >
@@ -596,7 +596,7 @@ export function LiveChatDrawer({
                           <div className="font-mono text-[10px] font-bold text-[#0F7B53] dark:text-[#34D399]">
                             FOTO SIAP DIKIRIM
                           </div>
-                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] truncate">
+                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] break-all">
                             {pendingImageName || 'lampiran.jpg'}
                           </div>
                         </div>

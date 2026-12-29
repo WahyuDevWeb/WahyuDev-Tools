@@ -113,13 +113,13 @@ export function LiveWorldClock({ variant = 'inline' }: LiveWorldClockProps) {
       aria-label={`Waktu lokal ${localCity} ${localAbbr}: ${localParts.h}:${localParts.m}:${localParts.s}`}
       className={
         variant === 'bar'
-          ? 'w-full h-8 px-3 flex items-center justify-between gap-3 bg-[#0C0F14] font-mono text-[11px] select-none'
+          ? 'w-full min-h-8 py-1 px-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 bg-[#0C0F14] font-mono text-[11px] select-none'
           : 'inline-flex items-center gap-2.5 px-2.5 py-0.5 border border-[#2B3444] bg-[#131720]/90 font-mono text-[11px] select-none'
       }
     >
-      <span className="inline-flex items-center gap-1.5 min-w-0 text-[#8993A6]">
+      <span className="inline-flex flex-wrap items-center gap-1.5 min-w-0 text-[#8993A6]">
         <Globe className="w-3 h-3 text-[#E5484D] shrink-0" />
-        <span className="truncate font-semibold text-[#BFC6D4]">{localCity}</span>
+        <span className="font-semibold text-[#BFC6D4] break-words">{localCity}</span>
         <span aria-hidden="true" className="text-[#4B5568]">
           ·
         </span>
@@ -139,7 +139,7 @@ export function LiveWorldClock({ variant = 'inline' }: LiveWorldClockProps) {
             <span
               className={
                 variant === 'bar'
-                  ? 'hidden min-[380px]:inline text-[#8993A6] truncate'
+                  ? 'hidden min-[380px]:inline text-[#8993A6] break-words'
                   : 'hidden lg:inline text-[#8993A6]'
               }
             >

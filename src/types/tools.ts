@@ -2,11 +2,14 @@ export type ToolCategoryId =
   | 'generator'
   | 'downloader'
   | 'stalker'
-  | 'ai'
   | 'islami'
+  | 'bot'
   | 'komik'
-  | 'hiburan'
-  | 'info';
+  | 'ai'
+  | 'tools'
+  | 'anime'
+  | 'info'
+  | 'hiburan';
 
 export type ToolResponseKind =
   | 'image'
@@ -18,7 +21,7 @@ export type ToolResponseKind =
   | 'sfx'
   | 'quran'
   | 'sholat'
-  | 'doa'
+  | 'stiker'
   | 'komik'
   | 'anime'
   | 'uploader';
@@ -70,6 +73,9 @@ export interface ToolDefinition {
   fixedParams?: Record<string, string>;
   note?: string;
   transparentChecker?: boolean;
+  botMode?: 'teks' | 'ch';
+  shareWa?: boolean;
+  paginatedQuery?: boolean;
 }
 
 export interface NexaHealth {

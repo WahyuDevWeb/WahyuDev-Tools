@@ -63,11 +63,11 @@ export function applyFieldNormalizer(
   return value.trim();
 }
 
-export function currentClock(): string {
+export function currentClock(sep = ':'): string {
   const now = new Date();
   const h = String(now.getHours()).padStart(2, '0');
   const m = String(now.getMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
+  return `${h}${sep}${m}`;
 }
 
 export function currentDateSlash(): string {

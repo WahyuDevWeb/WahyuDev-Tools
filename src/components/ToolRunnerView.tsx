@@ -21,7 +21,9 @@ import {
   Newspaper,
   Play,
   RefreshCw,
+  Share2,
   Shield,
+  Shuffle,
   Upload,
   Volume2,
   X,
@@ -51,7 +53,8 @@ import {
 } from '../lib/nexaParsers';
 import type { ToolDefinition, ToolField } from '../types/tools';
 import { AnimeViewer } from './AnimeViewer';
-import { DoaView, QuranView, SholatView } from './IslamiTools';
+import { BotStikerView } from './BotStikerView';
+import { QuranView, SholatView } from './IslamiTools';
 import { KomikuView } from './KomikuReader';
 import { ToolIcon } from './ToolIcon';
 import { UploaderView } from './UploaderView';
@@ -71,15 +74,12 @@ const IMAGE_TOOL_IDS = new Set([
   'fake-ml',
   'ig-story',
   'fake-call',
-  'ai-imgtoprompt',
   'tools-removebg',
   'tools-removebg-v2',
-  'tools-remini',
   'tools-autotrace',
   'tools-pngtojpg',
   'tools-pngtoascii',
   'tools-wink',
-  'tools-upscale',
 ]);
 
 const LOCAL_CONVERTER_IDS = new Set(['tools-pngtojpg', 'tools-pngtoascii']);
@@ -421,7 +421,7 @@ function extractFlatFields(obj: unknown): { key: string; value: string }[] {
       } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
         const str = String(v).trim();
         if (!str || str.startsWith('http://') || str.startsWith('https://')) continue;
-        rows.push({ key: keyName, value: str.slice(0, 600) });
+        rows.push({ key: keyName, value: str });
       }
     }
   };
@@ -534,13 +534,14 @@ export function ToolRunnerView({
   const [localFileNames, setLocalFileNames] = useState<Record<string, string>>({});
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [lightboxName, setLightboxName] = useState<string>('wahyudev-hd.png');
+  const [searchPage, setSearchPage] = useState<number>(1);
   const outputPanelRef = useRef<HTMLDivElement | null>(null);
   const shouldScrollOutputRef = useRef(false);
 
   const isSpecialView =
     tool.kind === 'quran' ||
     tool.kind === 'sholat' ||
-    tool.kind === 'doa' ||
+    tool.kind === 'stiker' ||
     tool.kind === 'komik' ||
     tool.kind === 'anime' ||
     tool.kind === 'uploader';
@@ -556,6 +557,7 @@ export function ToolRunnerView({
     setLaheluItems([]);
     setLaheluPage(1);
     setLaheluHasMore(false);
+    setSearchPage(1);
     setAsciiText('');
     setShowRaw(false);
     setSfxAudio(null);
@@ -572,7 +574,7 @@ export function ToolRunnerView({
     });
 
     if (tool.autoRun && !isSpecialView) {
-      void runTool(buildInitialValues(tool), false);
+      void runTool(buildInitialValues(tool), false, 1);
     }
   }, [tool.id]);
 
@@ -721,7 +723,7 @@ export function ToolRunnerView({
     }
   };
 
-  const runTool = async (overrideVals?: Record<string, string>, fromUserClick = true) => {
+  const runTool = async (overrideVals?: Record<string, string>, fromUserClick = true, pageOverride?: number) => {
     if (uploadingField) {
       setError('Tunggu sebentar hingga proses unggah berkas selesai.');
       return;
@@ -750,6 +752,9 @@ export function ToolRunnerView({
       }
     }
 
+    const targetPage = Math.max(1, pageOverride ?? 1);
+    setSearchPage(targetPage);
+
     shouldScrollOutputRef.current = fromUserClick;
     setLoading(true);
     setError('');
@@ -776,6 +781,12 @@ export function ToolRunnerView({
           params[f.key] = val;
           if (f.aliasKey) params[f.aliasKey] = val;
         }
+      }
+      if (tool.paginatedQuery && targetPage > 1) {
+        params.page = String(targetPage);
+      }
+      if (tool.autoRun) {
+        params._ = String(Date.now());
       }
 
       if (tool.id === 'tools-pngtojpg') {
@@ -920,6 +931,26 @@ export function ToolRunnerView({
     }
   };
 
+  const handleShareWhatsApp = async (srcUrl: string, dlName: string) => {
+    try {
+      const fetchTarget = srcUrl.startsWith('blob:') ? srcUrl : buildDownloadUrl(srcUrl, dlName);
+      const res = await fetch(fetchTarget);
+      const blob = await res.blob();
+      const file = new File([blob], dlName || 'foto-live.gif', { type: blob.type || 'image/gif' });
+      const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+      if (nav.share && nav.canShare?.({ files: [file] })) {
+        await nav.share({ files: [file], title: tool.title });
+        return;
+      }
+    } catch {
+      // fallback below
+    }
+    const shareText = encodeURIComponent(
+      !srcUrl.startsWith('blob:') ? `${tool.title}: ${srcUrl}` : `${tool.title} dari WahyuDev Tools`
+    );
+    window.location.href = `https://wa.me/?text=${shareText}`;
+  };
+
   const openLightbox = (src: string, filename = 'wahyudev-hd.png') => {
     setLightboxSrc(src);
     setLightboxName(filename);
@@ -1062,7 +1093,7 @@ export function ToolRunnerView({
       {/* Specialized Full-Width Interactive Views */}
       {tool.kind === 'quran' && <QuranView />}
       {tool.kind === 'sholat' && <SholatView />}
-      {tool.kind === 'doa' && <DoaView />}
+      {tool.kind === 'stiker' && <BotStikerView defaultMode={tool.botMode} />}
       {tool.kind === 'komik' && <KomikuView />}
       {tool.kind === 'anime' && <AnimeViewer />}
       {tool.kind === 'uploader' && <UploaderView />}
@@ -1074,7 +1105,7 @@ export function ToolRunnerView({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void runTool();
+              void runTool(undefined, true, 1);
             }}
             className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
           >
@@ -1262,7 +1293,7 @@ export function ToolRunnerView({
                                 />
                               )}
                               <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-bold text-[#E4E8F0] truncate">
+                                <p className="text-[11px] font-bold text-[#E4E8F0] break-all">
                                   {localName || 'Berkas terpilih'}
                                 </p>
                                 <p className="font-mono text-[10px] text-[#34D399]">
@@ -1316,8 +1347,17 @@ export function ToolRunnerView({
                 </>
               ) : (
                 <>
-                  {tool.autoRun ? <RefreshCw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                  <span>{tool.autoRun ? 'Muat Ulang' : 'Jalankan Tool'}</span>
+                  {tool.id === 'hiburan-anime' || tool.id === 'hiburan-pap' ? (
+                    <>
+                      <Shuffle className="w-4 h-4" />
+                      <span>Acak lagi</span>
+                    </>
+                  ) : (
+                    <>
+                      {tool.autoRun ? <RefreshCw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                      <span>{tool.autoRun ? 'Muat Ulang' : 'Jalankan Tool'}</span>
+                    </>
+                  )}
                 </>
               )}
             </button>
@@ -1467,16 +1507,26 @@ export function ToolRunnerView({
                   <a
                     href={mediaResult.blobUrl}
                     download={mediaResult.filename}
-                    className="manga-btn-ink px-5 py-2.5 text-xs inline-flex items-center gap-2"
+                    className="manga-btn-ink manga-tap px-5 py-2.5 text-xs inline-flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     <span>Unduh HD ({mediaResult.filename.split('.').pop()?.toUpperCase()})</span>
                   </a>
+                  {tool.shareWa && (
+                    <button
+                      type="button"
+                      onClick={() => void handleShareWhatsApp(mediaResult.blobUrl, mediaResult.filename)}
+                      className="manga-btn-paper manga-tap px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4 text-[#0F7B53]" />
+                      <span>Share ke WhatsApp</span>
+                    </button>
+                  )}
                   {asciiText && (
                     <button
                       type="button"
                       onClick={() => void handleCopy(asciiText)}
-                      className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                      className="manga-btn-paper manga-tap px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       {copied ? (
                         <Check className="w-4 h-4 text-[#34D399]" />
@@ -1563,16 +1613,31 @@ export function ToolRunnerView({
                       )
                     )}
                     download
-                    className="manga-btn-crimson px-5 py-2.5 text-xs inline-flex items-center gap-2"
+                    className="manga-btn-crimson manga-tap px-5 py-2.5 text-xs inline-flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     <span>Unduh {remoteMedia.kind === 'video' ? 'Video' : 'Gambar'}</span>
                   </a>
+                  {tool.shareWa && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleShareWhatsApp(
+                          remoteMedia.url,
+                          makeDownloadName(tool.id, 0, guessExtFromUrl(remoteMedia.url, 'gif'))
+                        )
+                      }
+                      className="manga-btn-paper manga-tap px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4 text-[#0F7B53]" />
+                      <span>Share ke WhatsApp</span>
+                    </button>
+                  )}
                   <a
                     href={remoteMedia.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
+                    className="manga-btn-paper manga-tap px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
                   >
                     <ExternalLink className="w-4 h-4" />
                     <span>Buka Link</span>
@@ -1682,7 +1747,7 @@ export function ToolRunnerView({
                             </p>
                           )}
                           {Boolean(desc) && (
-                            <p className="text-[11px] text-[#52504A] dark:text-[#8993A6] line-clamp-2">
+                            <p className="text-[11px] text-[#52504A] dark:text-[#8993A6] break-words leading-relaxed">
                               {String(desc)}
                             </p>
                           )}
@@ -1701,6 +1766,38 @@ export function ToolRunnerView({
                       </div>
                     );
                   })
+                )}
+
+                {tool.paginatedQuery && (listItems.length > 0 || searchPage > 1) && (
+                  <div className="flex items-center justify-between gap-2 pt-2">
+                    {searchPage > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => void runTool(undefined, true, searchPage - 1)}
+                        className="manga-btn-paper manga-tap px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Sebelumnya</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8993A6]">
+                      Hal. {searchPage}
+                    </span>
+                    {listItems.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => void runTool(undefined, true, searchPage + 1)}
+                        className="manga-btn-paper manga-tap px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Berikutnya</span>
+                        <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -1759,7 +1856,7 @@ export function ToolRunnerView({
                               />
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                              <p className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                                 {title}
                               </p>
                               {username && (
@@ -1888,12 +1985,12 @@ export function ToolRunnerView({
                   </div>
                 )}
                 <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444] border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720]">
-                  {dedupedSfxItems.slice(0, 18).map((item, idx) => {
+                  {dedupedSfxItems.map((item, idx) => {
                     const title = cleanSoundTitle(item.title || item.name || `SFX #${idx + 1}`);
                     const rawUrl = safeUrl(item.url || item.link) || '';
                     return (
-                      <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                      <div key={idx} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] break-words min-w-0 flex-1">
                           {title}
                         </span>
                         {rawUrl && (
@@ -1901,7 +1998,7 @@ export function ToolRunnerView({
                             type="button"
                             onClick={() => void playSfxDetail(rawUrl)}
                             disabled={sfxLoading === rawUrl}
-                            className="manga-btn-ink px-3 py-1.5 text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="manga-btn-ink manga-tap px-3 py-1.5 text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0"
                           >
                             {sfxLoading === rawUrl ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
@@ -1915,6 +2012,38 @@ export function ToolRunnerView({
                     );
                   })}
                 </div>
+
+                {tool.paginatedQuery && (dedupedSfxItems.length > 0 || searchPage > 1) && (
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    {searchPage > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => void runTool(undefined, true, searchPage - 1)}
+                        className="manga-btn-paper manga-tap px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Sebelumnya</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8993A6]">
+                      Hal. {searchPage}
+                    </span>
+                    {dedupedSfxItems.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => void runTool(undefined, true, searchPage + 1)}
+                        className="manga-btn-paper manga-tap px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Berikutnya</span>
+                        <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -2034,7 +2163,7 @@ export function ToolRunnerView({
                         ))}
                       </div>
                       {structuredCard.sub && (
-                        <p className="text-xs text-[#8993A6] line-clamp-2">{structuredCard.sub}</p>
+                        <p className="text-xs text-[#8993A6] break-words leading-relaxed">{structuredCard.sub}</p>
                       )}
                     </div>
                   </div>
@@ -2166,7 +2295,7 @@ export function ToolRunnerView({
                                     )}
                                   </div>
                                   <div className="min-w-0">
-                                    <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] truncate">
+                                    <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] break-words">
                                       {item.label}
                                     </p>
                                     {item.sub && (
@@ -2280,7 +2409,7 @@ export function ToolRunnerView({
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Gamepad2 className="w-4 h-4 text-[#D61F26] shrink-0" />
                             <div className="min-w-0">
-                              <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                              <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                                 {g.name}
                               </b>
                               <span className="font-mono text-[10px] text-[#8993A6]">
@@ -2311,7 +2440,7 @@ export function ToolRunnerView({
                           rel="noopener noreferrer"
                           className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#D61F26]"
                         >
-                          <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                          <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                             {inv.name}
                           </b>
                           <span className="block font-mono text-xs font-bold text-[#0F7B53] dark:text-[#34D399]">
@@ -2348,8 +2477,8 @@ export function ToolRunnerView({
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <b className="text-sm text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <b className="text-sm text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                                 {clan.name}
                               </b>
                               <span className="px-1.5 py-0.5 font-mono text-[10px] font-bold bg-[#D61F26] text-white">
@@ -2482,7 +2611,7 @@ export function ToolRunnerView({
                               )}
                               <div className="min-w-0 flex-1 space-y-1.5">
                                 {extractedMedia?.title && (
-                                  <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-snug line-clamp-3">
+                                  <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-snug break-words">
                                     {extractedMedia.title}
                                   </p>
                                 )}
@@ -2781,7 +2910,7 @@ export function ToolRunnerView({
             className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="font-mono text-[11px] font-bold text-[#BFC6D4] truncate">
+            <span className="font-mono text-[11px] font-bold text-[#BFC6D4] break-all">
               {lightboxName}
             </span>
             <div className="flex items-center gap-2 shrink-0">

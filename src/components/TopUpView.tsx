@@ -429,7 +429,7 @@ export function TopUpView({
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Foto bukti siap dikirim</span>
                 </div>
-                <div className="font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
+                <div className="font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] break-all">
                   {proofName || 'bukti-transaksi.jpg'}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -830,7 +830,7 @@ export function TopUpView({
                     <div className="min-w-0">
                       <div className="font-display text-base leading-tight">Manual SeaBank</div>
                       <div
-                        className={`font-mono text-[11px] truncate ${
+                        className={`font-mono text-[11px] break-words ${
                           selectedMethod === 'seabank'
                             ? 'text-[#19C37D]'
                             : 'text-[#0F7B53] dark:text-[#34D399] font-bold'
@@ -863,7 +863,7 @@ export function TopUpView({
                     <div className="min-w-0">
                       <div className="font-display text-base leading-tight">Otomatis QRIS 24 Jam</div>
                       <div
-                        className={`font-mono text-[11px] truncate ${
+                        className={`font-mono text-[11px] break-words ${
                           selectedMethod === 'qris'
                             ? 'text-[#FF6B6B]'
                             : 'text-[#D61F26] dark:text-[#F87171] font-bold'

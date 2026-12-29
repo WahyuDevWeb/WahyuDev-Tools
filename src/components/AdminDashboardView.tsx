@@ -1540,7 +1540,7 @@ export function AdminDashboardView({
                   <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                     {countdown}
                   </span>
-                  <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
+                  <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] shrink-0">
                     00:00 WIB
                   </span>
                 </div>

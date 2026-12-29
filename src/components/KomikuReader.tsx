@@ -677,7 +677,7 @@ export function KomikuView() {
               </div>
             )}
             <div className="min-w-0">
-              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF] truncate">
+              <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF] break-words">
                 {mode === 'reader'
                   ? chapterTitle
                   : mode === 'detail'
@@ -820,11 +820,11 @@ export function KomikuView() {
                     )}
                   </div>
                   <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-                    <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] line-clamp-2 leading-snug">
+                    <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] break-words leading-snug">
                       {title}
                     </h4>
                     {ch && (
-                      <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] truncate">
+                      <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] break-words">
                         {ch}
                       </p>
                     )}
@@ -1009,7 +1009,7 @@ export function KomikuView() {
       {/* Reader Mode */}
       {!loading && mode === 'reader' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               disabled={!prevSlug}
@@ -1019,7 +1019,7 @@ export function KomikuView() {
               <ChevronLeft className="w-4 h-4" />
               <span>Sebelumnya</span>
             </button>
-            <span className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] truncate">
+            <span className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] text-center break-words">
               {chapterTitle}
             </span>
             <button

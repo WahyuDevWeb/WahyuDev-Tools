@@ -161,7 +161,7 @@ export function NotificationBell({
               <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <Bell className="w-4 h-4 text-[#FF6B6B] shrink-0" />
-                  <span className="font-display text-sm truncate">Notifikasi</span>
+                  <span className="font-display text-sm">Notifikasi</span>
                   {unreadCount > 0 && (
                     <span className="font-mono text-[11px] font-semibold text-[#FF6B6B] tabular-nums shrink-0">
                       · {unreadCount} baru
@@ -219,7 +219,7 @@ export function NotificationBell({
                     ) : (
                       <BellOff className="w-3.5 h-3.5 shrink-0" />
                     )}
-                    <span className="truncate">
+                    <span className="break-words">
                       {permission === 'granted'
                         ? 'Notifikasi Browser Aktif'
                         : permission === 'denied'

@@ -7882,132 +7882,87 @@ export function createApp() {
   // WahyuDev Tools — Server-side NexaDev REST API Proxy
   // ---------------------------------------------------------------------------
   const NEXA_ORIGIN = 'https://api.nexadev.my.id';
-  const NEXA_KEYED_PATHS = new Set<string>([
-    '/api/bypass',
-    '/api/bypassv2/',
-    '/api/stalkml/',
-    '/api/buildml/',
-    '/api/suno/',
-    '/api/sunotask/',
-    '/api/text2music/',
-    '/api/text2musicget/',
-    '/api/cekprime/',
-    '/api/deepseek-v4-flash',
-    '/api/capcutpreset',
-  ]);
+  const NEXA_KEYED_PATHS = new Set<string>();
 
   const NEXA_ALLOWED_PATHS = new Set<string>([
-    // Generator
+    // Generator (17)
     '/fakeffduo',
     '/fakeff',
     '/api/fakeffold/',
     '/api/fakeff4/',
     '/api/fakeff5/',
     '/api/fakeml/',
-    '/api/canvas/brat',
-    '/api/canvas/bratvid',
-    '/api/bratvid2',
-    '/api/ttp',
+    '/api/musiccard/',
+    '/wmp1',
+    '/wmp2',
+    '/nokia',
     '/api/canvas/iqc',
     '/iqc-dark',
     '/ttqc',
     '/qcwa',
-    '/wmp1',
-    '/wmp2',
-    '/nokia',
     '/igstory-img',
     '/fakecall',
-    '/api/musiccard/',
     '/tools/toqr',
-    '/drakmeme',
-    '/smeme',
-    // Downloader
+    // Downloader (8)
     '/api/snaptik/',
     '/api/sanapsave',
     '/api/capcut',
     '/api/spotify',
-    '/api/spotifyplay',
     '/api/applemusic',
     '/api/soundcloud/',
-    '/tools/ytsearch',
-    '/api/ytplay',
-    '/api/ytvideo',
-    '/api/ytmp4',
-    '/api/aio',
     '/api/mediafire',
     '/api/pin',
-    '/api/fb',
-    // Stalker
+    // Stalker (4)
     '/api/ff',
     '/api/roblox',
     '/api/instagramstalker',
-    '/api/tiktokstalker',
-    '/api/githubstalker',
-    '/api/ml',
-    '/api/pubg',
-    '/api/supersusstalk',
     '/api/coc/',
-    '/api/stalkertwiter',
-    // AI
-    '/ai/chatgptpro',
-    '/ai/chatgptpro/',
-    '/ai/deepsek',
-    '/ai/gpt4',
-    '/ai/llama',
-    '/ai/cai',
-    '/ai/felo',
-    '/ai/imgtopromt',
-    // Islami
+    // Islami (2 + sub-endpoints)
     '/api/quranaudio/',
-    '/api/quran/',
-    '/api/doa',
     '/jadwalsholat/provinsi',
     '/jadwalsholat/kabkota',
     '/jadwalsholat/jadwal',
-    // Komik
+    // Bot (2 + endpoints)
+    '/bot/pair',
+    '/bot/status',
+    '/bot/sticker/send',
+    '/bot/sticker/brat',
+    '/bot/sticker/brathd',
+    '/bot/sticker/bratvid',
+    '/bot/sticker/bratvid1',
+    '/bot/sticker/drakememe',
+    // Komik (1 + sub-endpoints)
     '/komiku/home',
     '/komiku/latest',
     '/komiku/search',
     '/komiku/details',
     '/komiku/chapter',
-    // Hiburan
-    '/api/lahelu',
-    '/api/soundeffect',
-    '/api/soundeffect/detail',
-    '/api/random/anime',
-    '/api/random/pap',
-    '/api/random/quotebucin',
-    '/api/lyric',
-    // Info & Tools
-    '/api/detiknews',
-    '/api/detik',
-    '/api/kompasnews',
-    '/berita/ffnews/',
-    '/tools/infogempa/',
+    // AI (1)
+    '/ai/chatgptpro',
+    // Tools (11)
     '/tools/remove/',
     '/api/removebgv2/',
     '/api/autotrace/',
     '/api/pngtojpg/',
-    '/api/pngtoascli/',
     '/api/toascli/',
+    '/api/pngtoascli/',
     '/api/fotolive/',
     '/api/ampreset',
     '/api/wink',
-    '/api/remini',
-    '/api/ss',
-    '/api/ig',
-    '/api/ytplaylist',
-    '/api/spotifypl',
-    '/api/efootbal',
-    '/animasu',
-    '/api/chords',
-    '/api/chordsdetail',
-    '/api/stickerget',
-    '/api/upscale',
-    '/api/mcpdl/',
     '/tools/nglspam/',
-    // Keyed endpoints
-    ...Array.from(NEXA_KEYED_PATHS),
+    // Anime (2)
+    '/animasu',
+    '/api/random/anime',
+    // Info (4)
+    '/tools/infogempa/',
+    '/api/detiknews',
+    '/api/detik',
+    '/berita/ffnews/',
+    // Hiburan (3 + sub-endpoints)
+    '/api/lahelu',
+    '/api/soundeffect',
+    '/api/soundeffect/detail',
+    '/api/random/pap',
   ]);
 
   const resolveAllowedNexaPath = (rawPath: string): string | null => {
@@ -8040,7 +7995,7 @@ export function createApp() {
     const apiKeyConfigured = Boolean(keyInfo.apiKey);
     let upstreamReachable = false;
     try {
-      const probe = await fetch(`${NEXA_ORIGIN}/api/doa`, {
+      const probe = await fetch(`${NEXA_ORIGIN}/tools/infogempa/`, {
         method: 'GET',
         redirect: 'follow',
         signal: AbortSignal.timeout(8000),
@@ -8479,6 +8434,129 @@ export function createApp() {
       }
     }
   });
+
+  const BOT_POST_PATHS = new Set<string>([
+    '/bot/sticker/send',
+    '/bot/sticker',
+    '/bot/tochannel',
+  ]);
+
+  app.post(
+    '/api/nexa/bot',
+    express.raw({
+      type: '*/*',
+      limit: '25mb',
+    }),
+    async (req: Request, res: Response) => {
+      const rawTarget = typeof req.query.target === 'string' ? req.query.target.trim() : '';
+      if (!BOT_POST_PATHS.has(rawTarget)) {
+        res.status(400).json({ ok: false, error: 'Endpoint Bot WA tidak valid.' });
+        return;
+      }
+
+      const mode = typeof req.query.mode === 'string' ? req.query.mode.trim().toLowerCase() : 'multipart';
+      const upstreamUrl = new URL(`${NEXA_ORIGIN}${rawTarget}`);
+      const formFields: Record<string, string> = {};
+      for (const [k, v] of Object.entries(req.query)) {
+        if (k === 'target' || k === 'mode') continue;
+        const val = typeof v === 'string' ? v : Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '';
+        if (val !== '') {
+          upstreamUrl.searchParams.set(k, val);
+          formFields[k] = val;
+        }
+      }
+
+      const rawFilenameHeader = typeof req.headers['x-bot-filename'] === 'string'
+        ? req.headers['x-bot-filename']
+        : 'file.bin';
+      let filename = rawFilenameHeader;
+      try {
+        filename = decodeURIComponent(rawFilenameHeader);
+      } catch {
+        // ignore decode error
+      }
+      const headerCt = String(req.headers['x-bot-mime'] || req.headers['content-type'] || 'application/octet-stream')
+        .split(';')[0]
+        .trim() || 'application/octet-stream';
+
+      const bodyBuffer = Buffer.isBuffer(req.body)
+        ? req.body
+        : typeof req.body === 'string'
+        ? Buffer.from(req.body, 'utf8')
+        : req.body && typeof req.body === 'object'
+        ? Buffer.from(JSON.stringify(req.body), 'utf8')
+        : Buffer.alloc(0);
+
+      if (bodyBuffer.length === 0) {
+        res.status(400).json({ ok: false, error: 'Data unggahan Bot WA kosong.' });
+        return;
+      }
+
+      try {
+        let fetchBody: BodyInit;
+        const headers: Record<string, string> = {
+          Accept: 'application/json, text/plain, */*',
+          'User-Agent': 'WahyuDevTools/1.0 (+https://api.nexadev.my.id)',
+        };
+
+        if (mode === 'json') {
+          headers['Content-Type'] = 'application/json';
+          fetchBody = bodyBuffer.toString('utf8');
+        } else if (mode === 'raw') {
+          headers['Content-Type'] = headerCt;
+          fetchBody = new Uint8Array(bodyBuffer);
+        } else {
+          const fd = new FormData();
+          for (const [fk, fv] of Object.entries(formFields)) {
+            fd.append(fk, fv);
+          }
+          fd.append('file', new Blob([new Uint8Array(bodyBuffer)], { type: headerCt }), filename || 'file');
+          fetchBody = fd;
+        }
+
+        const upstreamRes = await fetch(upstreamUrl.toString(), {
+          method: 'POST',
+          body: fetchBody,
+          headers,
+          redirect: 'follow',
+          signal: AbortSignal.timeout(120000),
+        });
+
+        const ct = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+        const rawText = await upstreamRes.text();
+        res.setHeader('Cache-Control', 'no-store');
+
+        if (ct.includes('application/json') || rawText.trim().startsWith('{') || rawText.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(rawText);
+            res.status(upstreamRes.status).json(parsed);
+            return;
+          } catch {
+            // fallback
+          }
+        }
+
+        if (!upstreamRes.ok) {
+          res.status(upstreamRes.status).json({
+            ok: false,
+            error: rawText.slice(0, 300) || `Server layanan mengembalikan status ${upstreamRes.status}.`,
+          });
+          return;
+        }
+
+        res.status(upstreamRes.status).json({ ok: true, raw: rawText });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        const isTimeout = msg.toLowerCase().includes('timeout') || msg.toLowerCase().includes('abort');
+        res.status(isTimeout ? 504 : 502).json({
+          ok: false,
+          error: isTimeout
+            ? 'Permintaan Bot WA melebihi batas 2 menit. Coba lagi.'
+            : 'Gagal terhubung ke layanan Bot WhatsApp.',
+        });
+      }
+    }
+  );
 
   app.get('/api/nexa', async (req: Request, res: Response) => {
     const rawPath = typeof req.query.path === 'string' ? req.query.path : '';
