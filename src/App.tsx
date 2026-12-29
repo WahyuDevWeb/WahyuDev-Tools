@@ -43,7 +43,12 @@ import {
 import type { NexaHealth, ToolCategoryId, ToolDefinition } from './types/tools';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandSplash } from './components/BrandSplash';
-import { AuthGate, type AuthSessionUser, type PendingGoogleAuth } from './components/AuthGate';
+import {
+  AuthGate,
+  type AuthSessionUser,
+  type PendingGoogleAuth,
+  type RegistrationLimitNotice,
+} from './components/AuthGate';
 import { ChannelJoinGate, clearChannelOpenedState } from './components/ChannelJoinGate';
 import { DeleteAccountModal } from './components/DeleteAccountModal';
 import { ToolRunnerView } from './components/ToolRunnerView';
@@ -283,6 +288,7 @@ export default function App() {
   const [otpToken, setOtpToken] = useState<string>(() => readStoredToken());
   const [sessionUser, setSessionUser] = useState<AuthSessionUser | null>(() => readStoredUser());
   const [pendingGoogleAuth, setPendingGoogleAuth] = useState<PendingGoogleAuth | null>(null);
+  const [authLimitPopup, setAuthLimitPopup] = useState<RegistrationLimitNotice | null>(null);
   const googlePopupBusyRef = useRef(false);
   const [channelGateConfirmed, setChannelGateConfirmed] = useState<boolean>(() => {
     const stored = readStoredUser();
@@ -524,10 +530,24 @@ export default function App() {
                 const nextVipTier = srv.vipTier || 'none';
                 const nextVipExpiresAt = srv.vipExpiresAt ?? null;
                 const nextVipLabel = srv.vipLabel || '';
+                const nextUsername = srv.username || prev.username || '';
+                const nextAvatarUrl = srv.avatarUrl !== undefined ? srv.avatarUrl : prev.avatarUrl || '';
+                const nextHasPassword =
+                  typeof srv.hasPassword === 'boolean' ? srv.hasPassword : prev.hasPassword;
+                const nextLastSeenAt =
+                  typeof srv.lastSeenAt === 'number' ? srv.lastSeenAt : prev.lastSeenAt;
+                const nextCreatedAt = srv.createdAt || prev.createdAt;
+                const nextTotalRequests =
+                  typeof srv.totalRequests === 'number' ? srv.totalRequests : prev.totalRequests;
                 if (
                   prev.channelJoined === nextJoined &&
                   prev.isAdmin === Boolean(srv.isAdmin) &&
                   prev.name === (srv.name || prev.name) &&
+                  (prev.username || '') === nextUsername &&
+                  (prev.avatarUrl || '') === nextAvatarUrl &&
+                  prev.hasPassword === nextHasPassword &&
+                  prev.lastSeenAt === nextLastSeenAt &&
+                  prev.totalRequests === nextTotalRequests &&
                   Boolean(prev.isVip) === nextIsVip &&
                   Boolean(prev.vipAlightMotion) === nextVipAM &&
                   Boolean(prev.vipCapcut) === nextVipCapcut &&
@@ -541,6 +561,12 @@ export default function App() {
                 const merged: AuthSessionUser = {
                   ...prev,
                   name: srv.name || prev.name,
+                  username: nextUsername || undefined,
+                  avatarUrl: nextAvatarUrl || undefined,
+                  hasPassword: nextHasPassword,
+                  lastSeenAt: nextLastSeenAt,
+                  createdAt: nextCreatedAt,
+                  totalRequests: nextTotalRequests,
                   channelJoined: nextJoined,
                   isAdmin: Boolean(srv.isAdmin),
                   role: srv.role === 'admin' ? 'admin' : 'user',
@@ -657,7 +683,7 @@ export default function App() {
       if (document.visibilityState === 'visible') {
         void sendHeartbeat();
       }
-    }, 20_000);
+    }, 10_000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void sendHeartbeat();
@@ -732,6 +758,22 @@ export default function App() {
           }
 
           if (!googleResp.ok || !googleData?.ok || !googleData?.user || !googleData?.token) {
+            if (googleData?.code === 'REGISTRATION_LIMIT_REACHED') {
+              clearChannelOpenedState(fbUser.email);
+              clearLocalSession();
+              setOtpToken('');
+              setSessionUser(null);
+              signOutFirebase().catch(() => {});
+              setAuthLimitPopup({
+                message:
+                  String(googleData?.error || '') ||
+                  'Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik website.',
+                maxUsers: typeof googleData?.maxUsers === 'number' ? googleData.maxUsers : undefined,
+                currentUsers: typeof googleData?.currentUsers === 'number' ? googleData.currentUsers : undefined,
+              });
+              setAuthReady(true);
+              return;
+            }
             if (googleResp.status === 401 || googleResp.status === 403) {
               clearChannelOpenedState(fbUser.email);
               clearLocalSession();
@@ -789,6 +831,11 @@ export default function App() {
             vipTier: serverUser?.vipTier || 'none',
             vipExpiresAt: serverUser?.vipExpiresAt ?? null,
             vipLabel: serverUser?.vipLabel || '',
+            createdAt: serverUser?.createdAt,
+            lastSeenAt: serverUser?.lastSeenAt,
+            hasPassword: serverUser?.hasPassword,
+            username: serverUser?.username,
+            avatarUrl: serverUser?.avatarUrl,
           };
           if (serverToken) setOtpToken(serverToken);
           setSessionUser(nextUser);
@@ -1467,6 +1514,8 @@ export default function App() {
           pendingGoogleAuth={pendingGoogleAuth}
           onCancelPendingGoogle={handleCancelPendingGoogle}
           onGooglePopupBusyChange={handleGooglePopupBusyChange}
+          externalLimitPopup={authLimitPopup}
+          onDismissExternalLimitPopup={() => setAuthLimitPopup(null)}
         />
       ) : needsChannelGate ? (
         <ChannelJoinGate
@@ -1493,8 +1542,8 @@ export default function App() {
                 className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#12171F] border border-[#242F3D] rounded-sm"
                 title={
                   presence
-                    ? `${presence.onlineCount} online (User & Admin digabung)`
-                    : 'Menyinkronkan user online...'
+                    ? `${presence.onlineCount} akun terdaftar terdeteksi (${presence.userCount ?? 0} User · ${presence.adminCount ?? 0} Admin/Pemilik)`
+                    : 'Mendeteksi akun terdaftar otomatis...'
                 }
               >
                 <span className="wd-beacon" aria-hidden="true">

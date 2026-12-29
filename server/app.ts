@@ -69,6 +69,8 @@ export interface SessionUser {
   limitUpdatedAt?: number;
   createdAt: string;
   totalRequests: number;
+  hasPassword?: boolean;
+  lastSeenAt?: number;
   adminOnline24h?: boolean;
   aiAutoReplyEnabled?: boolean;
 }
@@ -80,6 +82,7 @@ interface StoredAccount extends SessionUser {
 
 interface GlobalConfig {
   defaultSignupLimit: number;
+  maxRegisteredUsers: number;
   adminOnline24h: boolean;
   aiAutoReplyEnabled: boolean;
   updatedAt: string;
@@ -128,7 +131,7 @@ interface AppNotification {
 interface OtpRecord {
   jti: string;
   email: string;
-  purpose: 'register' | 'reset' | 'google-register';
+  purpose: 'register' | 'reset' | 'google-register' | 'change-password';
   codeHash: string;
   otpToken: string;
   expiresAt: number;
@@ -141,7 +144,7 @@ interface OtpRecord {
 interface OtpChallengePayload {
   jti: string;
   email: string;
-  purpose: 'register' | 'reset' | 'google-register';
+  purpose: 'register' | 'reset' | 'google-register' | 'change-password';
   codeHash: string;
   exp: number;
 }
@@ -340,9 +343,9 @@ function buildPresenceFromRows(
   let onlineAdminCount = 0;
   let onlineUserCount = 0;
   const totalRegistered = byCanonical.size;
+  // Auto-detect ALL registered verified accounts (Admin + VIP & Non-VIP Users).
+  // Accounts stay counted regardless of logout/inactivity until permanently deleted from DB.
   for (const entry of byCanonical.values()) {
-    const isOnline = entry.lastSeenAt > 0 && now - entry.lastSeenAt <= ONLINE_WINDOW_MS;
-    if (!isOnline) continue;
     if (entry.isAdmin) onlineAdminCount += 1;
     else onlineUserCount += 1;
   }
@@ -364,6 +367,19 @@ function getPresenceSnapshot(forceOnlineEmail?: string): PresenceSnapshot {
     emailVerified: Boolean(acc.emailVerified),
     lastSeenAt: Math.max(Number(acc.lastSeenAt || 0), onlinePresenceByEmail.get(acc.email.toLowerCase()) || 0),
   }));
+  const adminEmail = getAdminEmail();
+  const adminCanonical = canonicalizeEmail(adminEmail);
+  const hasAdmin = memRows.some(
+    (r) => canonicalizeEmail(r.email) === adminCanonical || r.isAdmin
+  );
+  if (!hasAdmin) {
+    memRows.push({
+      email: adminEmail,
+      isAdmin: true,
+      emailVerified: true,
+      lastSeenAt: Date.now(),
+    });
+  }
   return buildPresenceFromRows(memRows, { useMemory: true, forceOnlineEmail });
 }
 
@@ -395,7 +411,7 @@ async function computeExactPresenceSnapshot(
         emailVerified?: boolean;
         lastSeenAt?: number;
       }> = [...dbRows];
-      // Ensure active Admin account is included if not yet written to DB
+      // Always include canonical Admin/Owner account even if DB hasn't written a row yet
       const adminEmail = getAdminEmail();
       const adminCanonical = canonicalizeEmail(adminEmail);
       const hasAdminInDb = dbRows.some(
@@ -408,12 +424,33 @@ async function computeExactPresenceSnapshot(
             email: memAdmin.email,
             isAdmin: true,
             emailVerified: true,
-            lastSeenAt: Number(memAdmin.lastSeenAt || 0),
+            lastSeenAt: Number(memAdmin.lastSeenAt || Date.now()),
           });
           syncAccountToDb(memAdmin);
+        } else {
+          combinedRows.push({
+            email: adminEmail,
+            isAdmin: true,
+            emailVerified: true,
+            lastSeenAt: Date.now(),
+          });
         }
       }
-      // Strictly trust authoritative DB timestamps so multi-instance responses never flap
+      // Also include any verified memory account created in this container not yet visible in read
+      const seenCanon = new Set(combinedRows.map((r) => canonicalizeEmail(r.email)));
+      for (const acc of accountsByEmail.values()) {
+        if (!acc.emailVerified || deletedEmails.has(acc.email.toLowerCase())) continue;
+        const c = canonicalizeEmail(acc.email);
+        if (!seenCanon.has(c)) {
+          seenCanon.add(c);
+          combinedRows.push({
+            email: acc.email,
+            isAdmin: Boolean(acc.isAdmin || isAdminEmail(acc.email)),
+            emailVerified: true,
+            lastSeenAt: Number(acc.lastSeenAt || Date.now()),
+          });
+        }
+      }
       const snap = buildPresenceFromRows(combinedRows, {
         useMemory: false,
         forceOnlineEmail,
@@ -440,6 +477,7 @@ let persistTimer: NodeJS.Timeout | null = null;
 // Global shared config, chat messages, notifications, and TopUp orders (persisted atomically)
 const globalConfig: GlobalConfig = {
   defaultSignupLimit: 0,
+  maxRegisteredUsers: 0,
   adminOnline24h: true,
   aiAutoReplyEnabled: false,
   updatedAt: new Date().toISOString(),
@@ -1208,11 +1246,48 @@ async function persistAdminLiveConfigToDb(): Promise<void> {
       JSON.stringify({
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+        maxRegisteredUsers: Math.max(0, Math.floor(Number(globalConfig.maxRegisteredUsers || 0))),
       })
     );
   } catch (err) {
     console.error('Failed to persist admin_live_config:', err);
   }
+}
+
+async function getRegistrationCapStatus(): Promise<{
+  maxUsers: number;
+  currentUsers: number;
+  remaining: number | null;
+  limitReached: boolean;
+}> {
+  const canonicalRegularEmails = new Set<string>();
+  const addIfRegular = (rawEmail: string, isAdminFlag?: boolean, verifiedFlag?: boolean) => {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    if (!email || deletedEmails.has(email)) return;
+    if (isAdminEmail(email) || Boolean(isAdminFlag)) return;
+    if (verifiedFlag === false) return;
+    canonicalRegularEmails.add(canonicalizeEmail(email));
+  };
+
+  if (isSqlConfigured()) {
+    try {
+      const dbRows = await listDbUserAccountsSummary();
+      for (const r of dbRows) {
+        addIfRegular(r.email, r.isAdmin, r.emailVerified);
+      }
+    } catch {
+      // Fallback to in-memory mirror below if DB query transiently fails
+    }
+  }
+  for (const acc of accountsByEmail.values()) {
+    addIfRegular(acc.email, acc.isAdmin, acc.emailVerified);
+  }
+
+  const maxUsers = Math.max(0, Math.floor(Number(globalConfig.maxRegisteredUsers || 0)));
+  const currentUsers = canonicalRegularEmails.size;
+  const limitReached = maxUsers > 0 && currentUsers >= maxUsers;
+  const remaining = maxUsers > 0 ? Math.max(0, maxUsers - currentUsers) : null;
+  return { maxUsers, currentUsers, remaining, limitReached };
 }
 
 const VALID_IMAGE_DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$/i;
@@ -1315,6 +1390,9 @@ function loadStoreFromDisk(): void {
     if (parsed.globalConfig && typeof parsed.globalConfig === 'object') {
       const gc = parsed.globalConfig;
       globalConfig.defaultSignupLimit = 0;
+      if (typeof gc.maxRegisteredUsers === 'number' && Number.isFinite(gc.maxRegisteredUsers)) {
+        globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(gc.maxRegisteredUsers));
+      }
       if (typeof gc.adminOnline24h === 'boolean') {
         globalConfig.adminOnline24h = gc.adminOnline24h;
       }
@@ -1458,9 +1536,13 @@ async function ensureDbHydrated(): Promise<void> {
           const parsed = JSON.parse(dbLiveCfgRaw) as {
             adminOnline24h?: boolean;
             aiAutoReplyEnabled?: boolean;
+            maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
             globalConfig.adminOnline24h = parsed.adminOnline24h;
+          }
+          if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
+            globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
           }
           globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
         } catch {
@@ -1701,10 +1783,14 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
         try {
           const parsed = JSON.parse(dbLiveCfgRaw) as {
             adminOnline24h?: boolean;
+            maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
             globalConfig.adminOnline24h = parsed.adminOnline24h;
             globalConfig.aiAutoReplyEnabled = !parsed.adminOnline24h;
+          }
+          if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
+            globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
           }
         } catch {
           // Ignore malformed live config
@@ -2210,7 +2296,7 @@ async function sendVerificationEmail(
   toEmail: string,
   code: string,
   name?: string,
-  purpose: 'register' | 'reset' = 'register'
+  purpose: 'register' | 'reset' | 'change-password' = 'register'
 ): Promise<void> {
   const safeName = (name || 'Developer')
     .replace(/[\r\n]/g, ' ')
@@ -2221,10 +2307,16 @@ async function sendVerificationEmail(
     .replace(/'/g, '&#39;')
     .slice(0, 60);
   const titleText =
-    purpose === 'reset' ? 'Reset Password Akun WahyuDev Tools' : 'Kode Verifikasi WahyuDev Tools';
+    purpose === 'change-password'
+      ? 'Konfirmasi Ubah Password WahyuDev Tools'
+      : purpose === 'reset'
+      ? 'Reset Password Akun WahyuDev Tools'
+      : 'Kode Verifikasi WahyuDev Tools';
   const subject = `${code} — ${titleText}`;
   const intro =
-    purpose === 'reset'
+    purpose === 'change-password'
+      ? `Halo ${safeName}, masukkan kode 6 digit ini untuk mengonfirmasi perubahan password akun WahyuDev Tools Anda.`
+      : purpose === 'reset'
       ? `Halo ${safeName}, masukkan kode 6 digit ini untuk membuat password baru akun WahyuDev Tools Anda.`
       : `Halo ${safeName}, masukkan kode 6 digit berikut untuk memverifikasi alamat email Anda.`;
   const textBody = `${intro}\n\nKode: ${code}\n\nBerlaku selama 10 menit. Jangan bagikan kode ini ke siapa pun.\n\nSalam hangat,\nWahyu Ramadhan — WahyuDev Tools`;
@@ -2313,6 +2405,7 @@ async function sendVerificationEmail(
 
 function publicAccount(acc: StoredAccount): SessionUser {
   const admin = isAdminEmail(acc.email);
+  const adminEnvConfigured = (process.env.ADMIN_PASSWORD || '').trim().length >= 6;
   return {
     id: acc.id,
     email: acc.email,
@@ -2329,6 +2422,8 @@ function publicAccount(acc: StoredAccount): SessionUser {
     limitUpdatedAt: admin ? 0 : Number(acc.limitUpdatedAt ?? 0),
     createdAt: acc.createdAt,
     totalRequests: acc.totalRequests,
+    hasPassword: Boolean(acc.passwordHash) || (admin && (adminEnvConfigured || Boolean(claimedAdminPasswordHash))),
+    lastSeenAt: Number(acc.lastSeenAt || 0) || Date.now(),
     adminOnline24h: globalConfig.adminOnline24h,
     aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
   };
@@ -2683,10 +2778,11 @@ export function createApp() {
 
   // Public status (reveals only boolean configuration flags, never secrets)
   app.get('/api/auth/status', async (_req, res) => {
-    await refreshSharedServerConfigIfStale();
+    await refreshSharedServerConfigIfStale(true);
     setNoStoreHeaders(res);
     const emailProvider = getEmailProvider();
     const envAdminSet = (process.env.ADMIN_PASSWORD || '').trim().length >= 6;
+    const registrationLimit = await getRegistrationCapStatus();
     res.json({
       ok: true,
       emailProviderConfigured: emailProvider !== 'none',
@@ -2698,6 +2794,7 @@ export function createApp() {
       adminPasswordConfigured: envAdminSet || Boolean(claimedAdminPasswordHash),
       databaseConnected: isSqlConfigured(),
       databaseProvider: getDatabaseProvider(),
+      registrationLimit,
     });
   });
 
@@ -2729,7 +2826,7 @@ export function createApp() {
   async function issueOtpChallenge(
     req: Request,
     normalizedEmail: string,
-    otpPurpose: 'register' | 'reset' | 'google-register',
+    otpPurpose: 'register' | 'reset' | 'google-register' | 'change-password',
     displayName?: string,
     allowReuseWithinCooldown = false
   ): Promise<
@@ -2818,7 +2915,7 @@ export function createApp() {
         normalizedEmail,
         code,
         displayName,
-        otpPurpose === 'reset' ? 'reset' : 'register'
+        otpPurpose === 'change-password' ? 'change-password' : otpPurpose === 'reset' ? 'reset' : 'register'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -2862,7 +2959,7 @@ export function createApp() {
     email: string;
     code: string;
     otpToken?: string;
-    expectedPurpose: 'register' | 'reset' | 'google-register';
+    expectedPurpose: 'register' | 'reset' | 'google-register' | 'change-password';
   }): { ok: true } | { ok: false; status: number; error: string } {
     const now = Date.now();
     pruneOtpCaches(now);
@@ -2992,6 +3089,19 @@ export function createApp() {
           });
           return;
         }
+        if (!isAdminEmail(fbUser.email)) {
+          await refreshSharedServerConfigIfStale(true);
+          const cap = await getRegistrationCapStatus();
+          if (cap.limitReached) {
+            res.status(403).json({
+              code: 'REGISTRATION_LIMIT_REACHED',
+              maxUsers: cap.maxUsers,
+              currentUsers: cap.currentUsers,
+              error: `Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik (maksimal ${cap.maxUsers.toLocaleString('id-ID')} user telah tercapai). Akun yang sudah terdaftar tetap dapat login seperti biasa.`,
+            });
+            return;
+          }
+        }
         const challenge = await issueOtpChallenge(req, fbUser.email.toLowerCase(), 'google-register', fbUser.name);
         if (!challenge.ok) {
           res.status(challenge.status).json({
@@ -3062,6 +3172,20 @@ export function createApp() {
             : 'Email ini sudah terdaftar lewat Google. Silakan gunakan tombol Lanjutkan dengan Google.',
         });
         return;
+      }
+
+      if (otpPurpose === 'register' && !existingAcc) {
+        await refreshSharedServerConfigIfStale(true);
+        const cap = await getRegistrationCapStatus();
+        if (cap.limitReached) {
+          res.status(403).json({
+            code: 'REGISTRATION_LIMIT_REACHED',
+            maxUsers: cap.maxUsers,
+            currentUsers: cap.currentUsers,
+            error: `Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik (maksimal ${cap.maxUsers.toLocaleString('id-ID')} user telah tercapai). Akun yang sudah terdaftar tetap dapat login seperti biasa.`,
+          });
+          return;
+        }
       }
 
       if (otpPurpose === 'reset' && !existingAcc) {
@@ -3173,6 +3297,19 @@ export function createApp() {
         });
         return;
       }
+      if (expectedPurpose === 'register' && !existingAcc) {
+        await refreshSharedServerConfigIfStale(true);
+        const cap = await getRegistrationCapStatus();
+        if (cap.limitReached) {
+          res.status(403).json({
+            code: 'REGISTRATION_LIMIT_REACHED',
+            maxUsers: cap.maxUsers,
+            currentUsers: cap.currentUsers,
+            error: `Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik (maksimal ${cap.maxUsers.toLocaleString('id-ID')} user telah tercapai). Akun yang sudah terdaftar tetap dapat login seperti biasa.`,
+          });
+          return;
+        }
+      }
       if (expectedPurpose === 'reset' && !existingAcc) {
         res.status(404).json({
           error: 'Akun tidak ditemukan.',
@@ -3252,6 +3389,7 @@ export function createApp() {
       }
       flushStoreSync();
       persistAccountToVault(req, res, account);
+      invalidatePresenceCache();
 
       const sessionPayload: VerifiedSession = {
         userId: account.id,
@@ -3412,6 +3550,18 @@ export function createApp() {
       return;
     }
 
+    await refreshSharedServerConfigIfStale(true);
+    const cap = await getRegistrationCapStatus();
+    if (cap.limitReached) {
+      res.status(403).json({
+        code: 'REGISTRATION_LIMIT_REACHED',
+        maxUsers: cap.maxUsers,
+        currentUsers: cap.currentUsers,
+        error: `Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik (maksimal ${cap.maxUsers.toLocaleString('id-ID')} user telah tercapai). Akun yang sudah terdaftar tetap dapat login seperti biasa.`,
+      });
+      return;
+    }
+
     const otpCheck = verifyOtpChallenge({
       req,
       email: normalizedEmail,
@@ -3469,6 +3619,7 @@ export function createApp() {
       expiresAt: Date.now() + SESSION_MAX_AGE_SEC * 1000,
     });
     markUserOnline(account.email);
+    invalidatePresenceCache();
     persistAccountToVault(req, res, account);
     setSessionCookie(res, token);
     res.status(201).json({ ok: true, token, user: publicAccount(account) });
@@ -3708,6 +3859,19 @@ export function createApp() {
         });
         return;
       }
+      if (!existingAccount && !isAdminEmail(normalizedEmail)) {
+        await refreshSharedServerConfigIfStale(true);
+        const cap = await getRegistrationCapStatus();
+        if (cap.limitReached) {
+          res.status(403).json({
+            code: 'REGISTRATION_LIMIT_REACHED',
+            maxUsers: cap.maxUsers,
+            currentUsers: cap.currentUsers,
+            error: `Mohon maaf, kuota pendaftaran user baru telah dibatasi oleh Admin/Pemilik (maksimal ${cap.maxUsers.toLocaleString('id-ID')} user telah tercapai). Akun yang sudah terdaftar tetap dapat login seperti biasa.`,
+          });
+          return;
+        }
+      }
       if (!otpCode || !otpToken) {
         const challenge = await issueOtpChallenge(
           req,
@@ -3796,6 +3960,7 @@ export function createApp() {
       expiresAt: Date.now() + SESSION_MAX_AGE_SEC * 1000,
     });
     markUserOnline(account.email);
+    invalidatePresenceCache();
     persistAccountToVault(req, res, account);
     setSessionCookie(res, token);
     const gVipMap = await readVipMap();
@@ -3805,35 +3970,11 @@ export function createApp() {
     res.json({ ok: true, token, user: { ...publicAccount(account), ...gVip, ...gProfileDec } });
   });
 
-  // Logout: ONLY clears session cookie & online presence. Account data ALWAYS stays safe & persisted!
+  // Logout: ONLY clears session cookie. Registered accounts remain intact & detected in Online Vip until deleted!
   app.post('/api/auth/logout', async (req: Request, res: Response) => {
     if (!isSafeCookieMutation(req)) {
       res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
       return;
-    }
-    const authHeader = String(req.headers.authorization || '');
-    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
-    const emailsToOffline = new Set<string>();
-    if (cookieToken) {
-      const session = verifySessionToken(cookieToken);
-      if (session?.email) emailsToOffline.add(session.email);
-    }
-    if (bearerToken) {
-      const session = verifySessionToken(bearerToken);
-      if (session?.email) {
-        emailsToOffline.add(session.email);
-      } else if (isJwtFormat(bearerToken)) {
-        try {
-          const fb = await verifyFirebaseIdTokenLocally(bearerToken);
-          if (fb?.email) emailsToOffline.add(fb.email);
-        } catch {
-          // Ignore invalid bearer token during logout
-        }
-      }
-    }
-    for (const em of emailsToOffline) {
-      await markUserOfflineAsync(em);
     }
     clearSessionCookie(res);
     res.json({ ok: true });
@@ -3988,6 +4129,250 @@ export function createApp() {
       token,
       user: { ...publicAccount(account), ...vipInfo, ...profileDec },
     });
+  });
+
+  // Authenticated password change: requires Old Password + New Password + 6-digit email OTP
+  app.post('/api/profile/password/send-otp', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const email = req.authedUser?.email?.trim().toLowerCase();
+      if (!email) {
+        res.status(401).json({ ok: false, error: 'Sesi tidak valid.' });
+        return;
+      }
+      const { oldPassword, newPassword } = req.body || {};
+      if (typeof oldPassword !== 'string' || oldPassword.length < 6 || oldPassword.length > 200) {
+        res.status(400).json({ ok: false, error: 'Masukkan password lama Anda minimal 6 karakter.' });
+        return;
+      }
+      if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 200) {
+        res.status(400).json({ ok: false, error: 'Password baru wajib 6 sampai 200 karakter.' });
+        return;
+      }
+      if (oldPassword === newPassword) {
+        res.status(400).json({ ok: false, error: 'Password baru harus berbeda dari password lama.' });
+        return;
+      }
+
+      const account = await resolveExistingAccount(req, email);
+      if (!account) {
+        res.status(404).json({ ok: false, error: 'Akun tidak ditemukan.' });
+        return;
+      }
+
+      if (isAdminEmail(email)) {
+        const envAdminPass = (process.env.ADMIN_PASSWORD || '').trim();
+        if (envAdminPass.length >= 6) {
+          res.status(400).json({
+            ok: false,
+            error:
+              'Password Admin dikunci melalui environment variable ADMIN_PASSWORD server. Ubah langsung di pengaturan Environment server.',
+          });
+          return;
+        }
+        const activeAdminHash = claimedAdminPasswordHash || account.passwordHash;
+        if (!activeAdminHash) {
+          res.status(400).json({
+            ok: false,
+            error: 'Password Admin belum diatur. Gunakan Lupa Password di tampilan awal Masuk/Daftar untuk mengatur password.',
+          });
+          return;
+        }
+        if (!verifyPassword(oldPassword, activeAdminHash)) {
+          res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
+          return;
+        }
+      } else {
+        if (!account.passwordHash && account.provider === 'email-otp') {
+          const vaultMatch = readVaultEntries(req).find(
+            (e) => e.email.toLowerCase() === email && Boolean(e.ph)
+          );
+          if (vaultMatch?.ph) {
+            account.passwordHash = vaultMatch.ph;
+          }
+        }
+        if (!account.passwordHash) {
+          res.status(400).json({
+            ok: false,
+            code: 'NO_PASSWORD',
+            error:
+              'Akun Anda belum memiliki password login (daftar lewat Google). Silakan keluar lalu gunakan fitur Lupa Password di tampilan awal Masuk/Daftar untuk membuat password pertama.',
+          });
+          return;
+        }
+        if (!verifyPassword(oldPassword, account.passwordHash)) {
+          res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
+          return;
+        }
+      }
+
+      const challenge = await issueOtpChallenge(req, email, 'change-password', account.name);
+      if (!challenge.ok) {
+        res.status(challenge.status).json({
+          ok: false,
+          error: challenge.error,
+          code: challenge.code,
+          ...(challenge.cooldownSeconds ? { cooldownSeconds: challenge.cooldownSeconds } : {}),
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        otpToken: challenge.otpToken,
+        message: challenge.message,
+        expiresInSeconds: challenge.expiresInSeconds,
+        cooldownSeconds: challenge.cooldownSeconds,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal mengirim kode OTP konfirmasi.',
+      });
+    }
+  });
+
+  app.post('/api/profile/password/confirm', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      if (!isSafeCookieMutation(req)) {
+        res.status(403).json({ ok: false, error: 'Permintaan lintas situs ditolak.' });
+        return;
+      }
+      const email = req.authedUser?.email?.trim().toLowerCase();
+      if (!email) {
+        res.status(401).json({ ok: false, error: 'Sesi tidak valid.' });
+        return;
+      }
+      const { oldPassword, newPassword, code, otpToken } = req.body || {};
+      if (typeof oldPassword !== 'string' || oldPassword.length < 6 || oldPassword.length > 200) {
+        res.status(400).json({ ok: false, error: 'Password lama tidak valid.' });
+        return;
+      }
+      if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 200) {
+        res.status(400).json({ ok: false, error: 'Password baru wajib 6 sampai 200 karakter.' });
+        return;
+      }
+      if (oldPassword === newPassword) {
+        res.status(400).json({ ok: false, error: 'Password baru harus berbeda dari password lama.' });
+        return;
+      }
+      if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) {
+        res.status(400).json({ ok: false, error: 'Kode verifikasi OTP harus 6 digit angka.' });
+        return;
+      }
+
+      const account = await resolveExistingAccount(req, email);
+      if (!account) {
+        res.status(404).json({ ok: false, error: 'Akun tidak ditemukan.' });
+        return;
+      }
+
+      const adminAccount = isAdminEmail(email);
+      if (adminAccount) {
+        const envAdminPass = (process.env.ADMIN_PASSWORD || '').trim();
+        if (envAdminPass.length >= 6) {
+          res.status(400).json({
+            ok: false,
+            error: 'Password Admin dikunci melalui environment variable ADMIN_PASSWORD server.',
+          });
+          return;
+        }
+        const activeAdminHash = claimedAdminPasswordHash || account.passwordHash;
+        if (!activeAdminHash || !verifyPassword(oldPassword, activeAdminHash)) {
+          res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
+          return;
+        }
+      } else {
+        if (!account.passwordHash || !verifyPassword(oldPassword, account.passwordHash)) {
+          res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
+          return;
+        }
+      }
+
+      const otpCheck = verifyOtpChallenge({
+        req,
+        email,
+        code,
+        otpToken: typeof otpToken === 'string' ? otpToken : undefined,
+        expectedPurpose: 'change-password',
+      });
+      if (!otpCheck.ok) {
+        res.status(otpCheck.status).json({ ok: false, error: otpCheck.error });
+        return;
+      }
+
+      const hashed = hashPassword(newPassword);
+      const prevHash = account.passwordHash;
+      try {
+        if (adminAccount) {
+          claimedAdminPasswordHash = hashed;
+          if (isSqlConfigured()) {
+            await setAppSetting('admin_password_hash', hashed);
+          }
+        }
+        if (isSqlConfigured()) {
+          await upsertDbUser({
+            id: account.id,
+            email: account.email,
+            name: account.name,
+            provider: account.provider,
+            emailVerified: account.emailVerified,
+            role: account.role,
+            isAdmin: account.isAdmin,
+            apiKey: account.apiKey,
+            channelJoined: account.channelJoined,
+            totalRequests: account.totalRequests,
+            passwordHash: hashed,
+            lastSeenAt: Date.now(),
+          });
+        }
+      } catch {
+        account.passwordHash = prevHash;
+        res.status(503).json({
+          ok: false,
+          error: 'Gagal menyimpan password baru ke database. Silakan coba lagi sebentar.',
+        });
+        return;
+      }
+
+      account.passwordHash = hashed;
+      for (const k of Array.from(loginFailRate.keys())) {
+        if (k.endsWith(`:${email}`)) loginFailRate.delete(k);
+      }
+      flushStoreSync();
+      persistAccountToVault(req, res, account);
+
+      const token = signSessionToken({
+        userId: account.id,
+        email: account.email,
+        name: account.name,
+        provider: account.provider,
+        emailVerified: account.emailVerified,
+        expiresAt: Date.now() + SESSION_MAX_AGE_SEC * 1000,
+      });
+      setSessionCookie(res, token);
+
+      addNotification(
+        email,
+        'Password Akun Berhasil Diubah',
+        'Password akun WahyuDev Tools Anda berhasil diperbarui setelah verifikasi OTP email.',
+        'system'
+      );
+
+      const vipMap = await readVipMap();
+      const vipInfo = getVipInfoFromMap(email, vipMap);
+      const profileMap = await readProfileMap();
+      const profileDec = getProfileDecoration(email, account.isAdmin, profileMap);
+      res.json({
+        ok: true,
+        token,
+        user: { ...publicAccount(account), ...vipInfo, ...profileDec },
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal memperbarui password.',
+      });
+    }
   });
 
   // Accurate real-time online presence backed strictly by last_seen_at in DB
@@ -4760,6 +5145,8 @@ export function createApp() {
       if (notifGroups.size >= 40) break;
     }
 
+    const registrationCap = await getRegistrationCapStatus();
+
     res.json({
       ok: true,
       stats: {
@@ -4768,6 +5155,10 @@ export function createApp() {
         regularUsers,
         adminCount,
         activeTabUsers: combinedOnline,
+        maxRegisteredUsers: registrationCap.maxUsers,
+        registeredRegularUsers: registrationCap.currentUsers,
+        registrationRemaining: registrationCap.remaining,
+        registrationLimitReached: registrationCap.limitReached,
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
         databaseConnected: isSqlConfigured(),
@@ -4782,6 +5173,31 @@ export function createApp() {
       users,
       topupOrders: topupOrders.slice().reverse().slice(0, 60),
       recentNotifications: Array.from(notifGroups.values()),
+    });
+  });
+
+  // Admin: Set maximum registered non-admin user cap (0 = unlimited)
+  app.post('/api/admin/registration-limit', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const rawMax = Number(req.body?.maxRegisteredUsers);
+    if (!Number.isFinite(rawMax) || rawMax < 0 || rawMax > 1_000_000) {
+      res.status(400).json({
+        error: 'Masukkan angka batas pendaftaran antara 0 (Tanpa Batas) sampai 1.000.000 user.',
+      });
+      return;
+    }
+    const nextMax = Math.floor(rawMax);
+    globalConfig.maxRegisteredUsers = nextMax;
+    globalConfig.updatedAt = new Date().toISOString();
+    await persistAdminLiveConfigToDb();
+    lastSharedConfigSyncMs = Date.now();
+    flushStoreSync();
+    const cap = await getRegistrationCapStatus();
+    res.json({
+      ok: true,
+      maxRegisteredUsers: cap.maxUsers,
+      registeredRegularUsers: cap.currentUsers,
+      registrationRemaining: cap.remaining,
+      registrationLimitReached: cap.limitReached,
     });
   });
 

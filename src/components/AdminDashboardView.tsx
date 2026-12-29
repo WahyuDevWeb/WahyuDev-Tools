@@ -41,6 +41,10 @@ interface AdminStats {
   onlineUsers: number;
   regularUsers?: number;
   adminCount?: number;
+  maxRegisteredUsers?: number;
+  registeredRegularUsers?: number;
+  registrationRemaining?: number | null;
+  registrationLimitReached?: boolean;
   adminOnline24h?: boolean;
   aiAutoReplyEnabled?: boolean;
   databaseConnected?: boolean;
@@ -361,6 +365,11 @@ export function AdminDashboardView({
   const [deleteTargetEmail, setDeleteTargetEmail] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Registration Limit Cap (0 = unlimited)
+  const [maxUsersInput, setMaxUsersInput] = useState('0');
+  const [savingMaxUsers, setSavingMaxUsers] = useState(false);
+  const maxUsersInputSyncedRef = useRef(false);
+
   // Password Editor Modal
   const [passwordTarget, setPasswordTarget] = useState<AdminUserRow | null>(null);
   const [newUserPassword, setNewUserPassword] = useState('');
@@ -507,6 +516,10 @@ export function AdminDashboardView({
         setError('');
         const nextStats = data.stats as AdminStats;
         setStats(nextStats);
+        if (!maxUsersInputSyncedRef.current && typeof nextStats?.maxRegisteredUsers === 'number') {
+          setMaxUsersInput(String(Math.max(0, Math.floor(nextStats.maxRegisteredUsers))));
+          maxUsersInputSyncedRef.current = true;
+        }
         setUsers((data.users || []) as AdminUserRow[]);
         setRecentNotifications((data.recentNotifications || []) as AdminNotificationRow[]);
         if (typeof nextStats?.onlineUsers === 'number') {
@@ -1149,6 +1162,62 @@ export function AdminDashboardView({
     }
   };
 
+  const handleSaveRegistrationLimit = async (overrideLimit?: number) => {
+    const rawNum =
+      typeof overrideLimit === 'number'
+        ? overrideLimit
+        : Number(String(maxUsersInput || '0').replace(/[^\d]/g, '') || 0);
+    if (!Number.isFinite(rawNum) || rawNum < 0 || rawNum > 1_000_000) {
+      setBanner({
+        type: 'err',
+        text: 'Batas user maksimal harus antara 0 (Tanpa Batas) sampai 1.000.000.',
+      });
+      return;
+    }
+    const cleanLimit = Math.floor(rawNum);
+    setMaxUsersInput(String(cleanLimit));
+    setSavingMaxUsers(true);
+    setBanner(null);
+    try {
+      const resp = await fetch('/api/admin/registration-limit', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          ...buildHeaders(),
+        },
+        body: JSON.stringify({ maxRegisteredUsers: cleanLimit }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        setBanner({ type: 'err', text: data.error || 'Gagal menyimpan batas pendaftaran user.' });
+        return;
+      }
+      setStats((prev) =>
+        prev
+          ? {
+              ...prev,
+              maxRegisteredUsers: data.maxRegisteredUsers,
+              registeredRegularUsers: data.registeredRegularUsers,
+              registrationRemaining: data.registrationRemaining,
+              registrationLimitReached: data.registrationLimitReached,
+            }
+          : prev
+      );
+      setBanner({
+        type: 'ok',
+        text:
+          cleanLimit === 0
+            ? 'Batas pendaftaran dibuka (Tanpa Batas user baru).'
+            : `Batas pendaftaran user baru berhasil diatur maksimal ${cleanLimit.toLocaleString('id-ID')} user.`,
+      });
+    } catch {
+      setBanner({ type: 'err', text: 'Gagal terhubung ke server saat menyimpan batas pendaftaran.' });
+    } finally {
+      setSavingMaxUsers(false);
+    }
+  };
+
   const filteredUsers = users.filter((u) => {
     const q = userSearch.trim().toLowerCase();
     if (!q) return true;
@@ -1491,7 +1560,7 @@ export function AdminDashboardView({
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
-                label: 'Total Online',
+                label: 'Total Terdaftar',
                 value: String(stats.onlineUsers),
                 sub: `${stats.regularUsers ?? Math.max(0, stats.onlineUsers - (stats.adminCount ?? 0))} User · ${stats.adminCount ?? 0} Admin`,
                 color: 'text-[#0F7B53] dark:text-[#34D399]',
@@ -1509,10 +1578,23 @@ export function AdminDashboardView({
                 color: stats.unreadAdminChats > 0 ? 'text-[#D61F26] dark:text-[#F87171]' : 'text-[#0A0A0A] dark:text-[#E6E9EF]',
               },
               {
-                label: 'Database User',
-                value: String(stats.totalUsers),
-                sub: stats.databaseConnected ? 'DB Terhubung' : 'Mode Lokal',
-                color: 'text-[#0A0A0A] dark:text-[#E6E9EF]',
+                label: 'Batas Daftar User',
+                value:
+                  (stats.maxRegisteredUsers ?? 0) > 0
+                    ? `${stats.registeredRegularUsers ?? stats.regularUsers ?? 0}/${stats.maxRegisteredUsers}`
+                    : 'Tanpa Batas',
+                sub:
+                  (stats.maxRegisteredUsers ?? 0) > 0
+                    ? stats.registrationLimitReached
+                      ? 'Kuota penuh · Akun lama aman'
+                      : `Sisa ${(stats.registrationRemaining ?? 0).toLocaleString('id-ID')} slot · ${stats.databaseConnected ? 'DB Aktif' : 'Lokal'}`
+                    : stats.databaseConnected
+                      ? 'DB Terhubung'
+                      : 'Mode Lokal',
+                color:
+                  stats.registrationLimitReached
+                    ? 'text-[#D61F26] dark:text-[#F87171]'
+                    : 'text-[#0A0A0A] dark:text-[#E6E9EF]',
               },
             ].map((item) => (
               <div key={item.label} className="manga-panel p-5 flex flex-col justify-between gap-1.5">
@@ -2083,6 +2165,138 @@ export function AdminDashboardView({
         {/* User Management Table */}
         {adminTab === 'users' && (
         <section className="space-y-4">
+          {/* Admin Registration Cap Control Panel */}
+          {(() => {
+            const currentCap = Math.max(0, Number(stats?.maxRegisteredUsers ?? 0));
+            const currentRegUsers = Number(
+              stats?.registeredRegularUsers ??
+                users.filter((u) => !u.isAdmin).length
+            );
+            const capReached = currentCap > 0 && currentRegUsers >= currentCap;
+            const pctFilled =
+              currentCap > 0 ? Math.min(100, Math.round((currentRegUsers / currentCap) * 100)) : 0;
+
+            return (
+              <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-[#0A0A0A]/15 dark:border-[#2E3646] pb-3.5">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#D61F26] dark:text-[#F87171]">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Kontrol Kuota Pendaftaran Website</span>
+                    </div>
+                    <h2 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+                      Batas Maksimal User Terdaftar
+                    </h2>
+                    <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
+                      Batasi jumlah user baru yang bisa mendaftar (misal <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">100</strong>). Jika kuota penuh, pendaftar baru otomatis mendapat popup pemberitahuan, sedangkan akun yang sudah terdaftar tetap aman untuk logout maupun login ulang.
+                    </p>
+                  </div>
+
+                  <div className="shrink-0 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-3.5 py-2 font-mono text-xs tabular-nums">
+                    <div className="text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7] uppercase">
+                      Terisi Saat Ini
+                    </div>
+                    <div className="flex items-baseline gap-1.5 mt-0.5">
+                      <span
+                        className={`text-lg font-bold ${
+                          capReached
+                            ? 'text-[#D61F26] dark:text-[#F87171]'
+                            : 'text-[#0F7B53] dark:text-[#34D399]'
+                        }`}
+                      >
+                        {currentRegUsers.toLocaleString('id-ID')}
+                      </span>
+                      <span className="text-[#52504A] dark:text-[#8B95A7] font-bold">
+                        / {currentCap > 0 ? currentCap.toLocaleString('id-ID') : 'Tanpa Batas'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {currentCap > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                      <span className={capReached ? 'text-[#D61F26] dark:text-[#F87171]' : 'text-[#0F7B53] dark:text-[#34D399]'}>
+                        {capReached
+                          ? 'Kuota Penuh — Pendaftaran Baru Dibatasi'
+                          : `Tersisa ${Math.max(0, currentCap - currentRegUsers).toLocaleString('id-ID')} slot pendaftaran`}
+                      </span>
+                      <span className="text-[#52504A] dark:text-[#8B95A7] tabular-nums">{pctFilled}%</span>
+                    </div>
+                    <div className="w-full h-2 bg-[#ECEAE3] dark:bg-[#0B0D10] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          capReached ? 'bg-[#D61F26]' : 'bg-[#0F7B53]'
+                        }`}
+                        style={{ width: `${pctFilled}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: 'Tanpa Batas', value: 0 },
+                      { label: '50 User', value: 50 },
+                      { label: '100 User', value: 100 },
+                      { label: '250 User', value: 250 },
+                      { label: '500 User', value: 500 },
+                    ].map((preset) => {
+                      const active = currentCap === preset.value;
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          disabled={savingMaxUsers}
+                          onClick={() => void handleSaveRegistrationLimit(preset.value)}
+                          className={`px-2.5 py-1.5 border-2 font-mono text-[11px] font-bold cursor-pointer disabled:opacity-50 transition-colors ${
+                            active
+                              ? 'bg-[#0A0A0A] dark:bg-[#E5484D] text-white border-[#0A0A0A] dark:border-[#E5484D]'
+                              : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void handleSaveRegistrationLimit();
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      value={maxUsersInput}
+                      onChange={(e) => setMaxUsersInput(e.target.value)}
+                      placeholder="0 = Tanpa Batas"
+                      aria-label="Maksimal user yang boleh mendaftar"
+                      className="manga-input w-36 px-3 py-2 text-xs font-mono font-bold tabular-nums"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingMaxUsers}
+                      className="manga-btn-crimson px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    >
+                      {savingMaxUsers ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      <span>{savingMaxUsers ? 'Menyimpan...' : 'Simpan Batas'}</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
               <Users className="w-5 h-5 text-[#D61F26] dark:text-[#F87171]" />

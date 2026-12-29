@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
@@ -10,6 +11,7 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { ASSETS, DEVELOPER } from '../data/developer';
 import { TOOLS } from '../data/toolsCatalog';
@@ -76,6 +78,9 @@ export interface AuthSessionUser {
   vipTier?: string;
   vipExpiresAt?: number | null;
   vipLabel?: string;
+  createdAt?: string;
+  lastSeenAt?: number;
+  hasPassword?: boolean;
   username?: string;
   avatarUrl?: string;
 }
@@ -107,11 +112,19 @@ export interface PendingGoogleAuth {
   isAdminLogin?: boolean;
 }
 
+export interface RegistrationLimitNotice {
+  message: string;
+  maxUsers?: number;
+  currentUsers?: number;
+}
+
 interface AuthGateProps {
   onEmailAuthenticated: (token: string, user: AuthSessionUser) => void;
   pendingGoogleAuth?: PendingGoogleAuth | null;
   onGooglePopupBusyChange?: (busy: boolean) => void;
   onCancelPendingGoogle?: () => void;
+  externalLimitPopup?: RegistrationLimitNotice | null;
+  onDismissExternalLimitPopup?: () => void;
 }
 
 interface ServerStatus {
@@ -119,6 +132,12 @@ interface ServerStatus {
   emailProvider: 'gmail-smtp' | 'none';
   adminEmail?: string;
   adminPasswordConfigured?: boolean;
+  registrationLimit?: {
+    maxUsers: number;
+    currentUsers: number;
+    remaining: number | null;
+    limitReached: boolean;
+  };
 }
 
 type Screen = 'intro' | 'register' | 'login' | 'admin-login' | 'reset' | 'admin-claim';
@@ -128,6 +147,8 @@ export function AuthGate({
   pendingGoogleAuth = null,
   onGooglePopupBusyChange,
   onCancelPendingGoogle,
+  externalLimitPopup = null,
+  onDismissExternalLimitPopup,
 }: AuthGateProps) {
   const [screen, setScreen] = useState<Screen>('intro');
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
@@ -151,9 +172,28 @@ export function AuthGate({
   );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [serverStatus, setServerStatus] = useState<ServerStatus | null>(null);
+  const [limitPopup, setLimitPopup] = useState<RegistrationLimitNotice | null>(null);
   const [artFailed, setArtFailed] = useState(false);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
   const activeGooglePending = localGooglePending || pendingGoogleAuth || null;
+  const activeLimitPopup = externalLimitPopup || limitPopup;
+
+  const dismissLimitPopup = () => {
+    setLimitPopup(null);
+    onDismissExternalLimitPopup?.();
+  };
+
+  const openLimitPopupFromPayload = (data: Record<string, any> | null, fallbackMsg?: string) => {
+    const maxU = Number(data?.maxUsers || serverStatus?.registrationLimit?.maxUsers || 0);
+    const curU = Number(data?.currentUsers || serverStatus?.registrationLimit?.currentUsers || 0);
+    setLimitPopup({
+      message:
+        String(data?.error || fallbackMsg || '').trim() ||
+        `Mohon maaf, Admin/Pemilik telah membatasi pendaftaran akun baru${maxU > 0 ? ` maksimal ${maxU.toLocaleString('id-ID')} user` : ''}. Akun yang sudah terdaftar tetap aman dan dapat masuk seperti biasa.`,
+      maxUsers: maxU > 0 ? maxU : undefined,
+      currentUsers: curU >= 0 ? curU : undefined,
+    });
+  };
 
   const recordEmailCooldown = useCallback((rawEmail: string, seconds: number) => {
     const key = rawEmail.trim().toLowerCase();
@@ -252,7 +292,26 @@ export function AuthGate({
   };
 
   const navigateScreen = useCallback(
-    (next: Screen, options?: { fromPopState?: boolean }) => {
+    async (next: Screen, options?: { fromPopState?: boolean }) => {
+      if (next === 'register') {
+        try {
+          const stResp = await fetch('/api/auth/status', { cache: 'no-store' });
+          const st = (await stResp.json().catch(() => null)) as ServerStatus | null;
+          if (st) {
+            setServerStatus(st);
+            if (st.registrationLimit?.limitReached) {
+              setLimitPopup({
+                maxUsers: st.registrationLimit.maxUsers,
+                currentUsers: st.registrationLimit.currentUsers,
+                message: `Mohon maaf, Admin/Pemilik telah membatasi pendaftaran akun baru (kuota maksimal ${st.registrationLimit.maxUsers.toLocaleString('id-ID')} user sudah penuh). Akun yang sudah terdaftar tetap aman untuk logout maupun login kembali.`,
+              });
+              return;
+            }
+          }
+        } catch {
+          // Proceed to form; server still enforces limit authoritatively on submit
+        }
+      }
       setError('');
       setNotice('');
       setGooglePopupBlocked(false);
@@ -394,6 +453,10 @@ export function AuthGate({
         return;
       }
       if (!resp.ok) {
+        if (data.code === 'REGISTRATION_LIMIT_REACHED') {
+          openLimitPopupFromPayload(data);
+          return;
+        }
         if (data.code === 'ACCOUNT_EXISTS' || data.code === 'ADMIN_EMAIL_RESERVED') {
           setAccountExistsHint(true);
         }
@@ -466,6 +529,10 @@ export function AuthGate({
         return;
       }
       if (!resp.ok) {
+        if (data.code === 'REGISTRATION_LIMIT_REACHED') {
+          openLimitPopupFromPayload(data);
+          return;
+        }
         if (data.code === 'ACCOUNT_EXISTS') {
           setAccountExistsHint(true);
         }
@@ -635,6 +702,10 @@ export function AuthGate({
         return;
       }
       if (!resp.ok || !data?.user || !data?.token) {
+        if (data?.code === 'REGISTRATION_LIMIT_REACHED') {
+          openLimitPopupFromPayload(data);
+          return;
+        }
         const errStr = String(
           data?.error || 'Gagal menyimpan sesi login Google di server. Silakan coba lagi.'
         );
@@ -697,6 +768,10 @@ export function AuthGate({
         return;
       }
       if (!resp.ok) {
+        if (data.code === 'REGISTRATION_LIMIT_REACHED') {
+          openLimitPopupFromPayload(data);
+          return;
+        }
         const errMsg = String(data.error || 'Gagal mengirim ulang kode verifikasi.');
         if (resp.status === 429) {
           const waitSec =
@@ -759,6 +834,10 @@ export function AuthGate({
         return;
       }
       if (!resp.ok || !data?.ok || !data?.user || !data?.token) {
+        if (data.code === 'REGISTRATION_LIMIT_REACHED') {
+          openLimitPopupFromPayload(data);
+          return;
+        }
         setError(data.error || 'Kode verifikasi tidak valid.');
         return;
       }
@@ -1854,6 +1933,89 @@ export function AuthGate({
           <span className="text-[#FF6B6B]">WAHYUDEV TOOLS</span>
         </footer>
       </div>
+
+      {/* Registration Limit Reached Popup Modal */}
+      <AnimatePresence>
+        {activeLimitPopup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-[#05070A]/80 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reg-limit-popup-title"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              transition={{ duration: 0.18 }}
+              className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#D61F26] p-5 sm:p-6 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF]"
+            >
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A]/15 dark:border-[#2E3646] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 bg-[#D61F26] text-white border-2 border-[#0A0A0A] flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] font-bold uppercase text-[#D61F26] dark:text-[#F87171]">
+                      Kuota Penuh
+                    </div>
+                    <h2 id="reg-limit-popup-title" className="font-display text-lg sm:text-xl leading-tight">
+                      Pendaftaran Dibatasi Admin
+                    </h2>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissLimitPopup}
+                  aria-label="Tutup pemberitahuan"
+                  className="p-1.5 border border-[#0A0A0A]/20 dark:border-[#2E3646] text-[#52504A] dark:text-[#8B95A7] hover:text-[#D61F26] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-[#35332E] dark:text-[#C2C8D4]">
+                <p className="font-medium">{activeLimitPopup.message}</p>
+                {typeof activeLimitPopup.maxUsers === 'number' && activeLimitPopup.maxUsers > 0 && (
+                  <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-3.5 py-2.5 font-mono text-xs flex items-center justify-between gap-2">
+                    <span className="text-[#52504A] dark:text-[#8B95A7] font-bold">KUOTA TERDAFTAR</span>
+                    <span className="font-bold text-[#D61F26] dark:text-[#F87171] tabular-nums">
+                      {(activeLimitPopup.currentUsers ?? activeLimitPopup.maxUsers).toLocaleString('id-ID')} / {activeLimitPopup.maxUsers.toLocaleString('id-ID')} User
+                    </span>
+                  </div>
+                )}
+                <p className="font-mono text-[11px] text-[#0F7B53] dark:text-[#34D399] font-semibold">
+                  Jika Anda sudah memiliki akun terdaftar sebelumnya, akun Anda tetap aman untuk logout maupun masuk ulang.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]">
+                <button
+                  type="button"
+                  onClick={dismissLimitPopup}
+                  className="manga-btn-paper px-4 py-2.5 text-xs flex-1 cursor-pointer"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissLimitPopup();
+                    void navigateScreen('login');
+                  }}
+                  className="manga-btn-ink px-4 py-2.5 text-xs flex-1 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Masuk Akun Terdaftar</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
