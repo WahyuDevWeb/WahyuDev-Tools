@@ -350,9 +350,9 @@ export function AuthGate({
         setError('Nama lengkap wajib diisi minimal 2 karakter.');
         return;
       }
-      const cleanUser = username.trim().replace(/^@+/, '').toLowerCase();
-      if (!/^[a-z0-9._]{3,24}$/.test(cleanUser)) {
-        setError('Username wajib diisi (3–24 karakter: huruf kecil, angka, titik, atau underscore).');
+      const cleanUser = username.trim().replace(/^@+/, '');
+      if (!/^[A-Za-z0-9._]{3,24}$/.test(cleanUser)) {
+        setError('Username wajib diisi (3–24 karakter: huruf besar/kecil, angka, titik, atau underscore).');
         return;
       }
     }
@@ -381,7 +381,7 @@ export function AuthGate({
           body: JSON.stringify({
             email: trimmedEmail,
             name: name.trim(),
-            username: username.trim().replace(/^@+/, '').toLowerCase(),
+            username: username.trim().replace(/^@+/, ''),
             website: honeypot,
             purpose,
           }),
@@ -453,7 +453,7 @@ export function AuthGate({
             otpToken,
             purpose: screen === 'reset' ? 'reset' : 'register',
             name: name.trim(),
-            username: username.trim().replace(/^@+/, '').toLowerCase(),
+            username: username.trim().replace(/^@+/, ''),
             password,
             website: honeypot,
           }),
@@ -1684,14 +1684,14 @@ export function AuthGate({
                               maxLength={24}
                               value={username}
                               onChange={(e) =>
-                                setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''))
+                                setUsername(e.target.value.replace(/[^A-Za-z0-9._]/g, ''))
                               }
-                              placeholder="username_anda"
+                              placeholder="UsernameAnda"
                               className="manga-input w-full pl-8 pr-3.5 py-2.5 text-sm font-mono font-semibold"
                             />
                           </div>
                           <p className="text-[10px] font-mono text-[#8B95A7]">
-                            Wajib: huruf kecil, angka, titik (.), atau underscore (_).
+                            Wajib: huruf besar/kecil, angka, titik (.), atau underscore (_).
                           </p>
                         </div>
                       </>

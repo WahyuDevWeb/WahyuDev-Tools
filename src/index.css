@@ -680,7 +680,7 @@ a:focus-visible {
   .manga-tap, .manga-panel, .manga-panel-ink, .manga-card, .manga-btn-ink, .manga-btn-paper, .manga-btn-crimson, .comic-card, .comic-btn-gold, .comic-btn-cobalt, .comic-btn-dark {
     transition: none;
   }
-  .manga-pop-in, .manga-float, .manga-shake, .manga-speedlines, .screentone-animated, .gh-alert-progress, .wd-live-dot {
+  .manga-pop-in, .manga-float, .manga-shake, .manga-speedlines, .screentone-animated, .gh-alert-progress {
     animation: none;
   }
 }

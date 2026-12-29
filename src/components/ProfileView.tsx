@@ -111,14 +111,14 @@ export function ProfileView({
     setNotice('');
 
     const cleanName = name.trim();
-    const cleanUsername = username.trim().replace(/^@+/, '').toLowerCase();
+    const cleanUsername = username.trim().replace(/^@+/, '');
 
     if (cleanName.length < 2) {
       setError('Nama lengkap minimal 2 karakter.');
       return;
     }
-    if (!/^[a-z0-9._]{3,24}$/.test(cleanUsername)) {
-      setError('Username 3–24 karakter, hanya huruf kecil, angka, titik (.), atau garis bawah (_).');
+    if (!/^[A-Za-z0-9._]{3,24}$/.test(cleanUsername)) {
+      setError('Username 3–24 karakter, hanya huruf besar/kecil, angka, titik (.), atau garis bawah (_).');
       return;
     }
 
@@ -331,14 +331,14 @@ export function ProfileView({
                 maxLength={24}
                 value={username}
                 onChange={(e) =>
-                  setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''))
+                  setUsername(e.target.value.replace(/[^A-Za-z0-9._]/g, ''))
                 }
-                placeholder="username_anda"
+                placeholder="UsernameAnda"
                 className="manga-input w-full pl-8 pr-3.5 py-2.5 text-sm font-mono font-semibold"
               />
             </div>
             <span className="block font-mono text-[10px] text-[#8993A6]">
-              3–24 karakter: huruf kecil, angka, titik, atau underscore
+              3–24 karakter: huruf besar/kecil, angka, titik, atau underscore
             </span>
           </div>
         </div>

@@ -450,10 +450,10 @@ export function TopUpView({
           )}
           <span>
             {submitting
-              ? 'Mengirim Konfirmasi + Bukti...'
+              ? 'Memproses Konfirmasi...'
               : isQris
-                ? `Kirim Konfirmasi QRIS (${selectedPkg.priceLabel})`
-                : 'Kirim Konfirmasi SeaBank'}
+                ? `Konfirmasi Pembayaran QRIS (${selectedPkg.priceLabel})`
+                : 'Konfirmasi Pembayaran'}
           </span>
         </button>
 
@@ -779,22 +779,26 @@ export function TopUpView({
                 </div>
               )}
 
-              <AutoDismissAlert
-                show={Boolean(banner)}
-                messageKey={banner?.text}
-                variant={banner?.type === 'ok' ? 'ok' : 'err'}
-                prominent
-                icon={
-                  banner?.type === 'ok' ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <ShieldAlert className="w-4 h-4 shrink-0" />
-                  )
-                }
-                onDismiss={() => setBanner(null)}
-              >
-                {banner?.text}
-              </AutoDismissAlert>
+              {banner && (
+                <div className="fixed top-4 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-lg z-[80] shadow-[6px_6px_0px_#05070A]">
+                  <AutoDismissAlert
+                    show={Boolean(banner)}
+                    messageKey={banner?.text}
+                    variant={banner?.type === 'ok' ? 'ok' : 'err'}
+                    prominent
+                    icon={
+                      banner?.type === 'ok' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ShieldAlert className="w-4 h-4 shrink-0" />
+                      )
+                    }
+                    onDismiss={() => setBanner(null)}
+                  >
+                    {banner?.text}
+                  </AutoDismissAlert>
+                </div>
+              )}
 
               <div ref={methodDetailRef} className="scroll-mt-28">
                 <AnimatePresence mode="wait">

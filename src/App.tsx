@@ -1325,9 +1325,23 @@ export default function App() {
                     : 'Menyinkronkan user online...'
                 }
               >
-                <span
-                  className="inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot shrink-0"
+                <motion.span
                   aria-hidden="true"
+                  className="inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot shrink-0"
+                  animate={{
+                    opacity: [1, 0.22, 1],
+                    scale: [1, 0.56, 1],
+                    boxShadow: [
+                      '0 0 0 3px rgba(52, 211, 153, 0.2), 0 0 11px rgba(52, 211, 153, 0.95)',
+                      '0 0 0 0 rgba(52, 211, 153, 0), 0 0 2px rgba(52, 211, 153, 0.15)',
+                      '0 0 0 3px rgba(52, 211, 153, 0.2), 0 0 11px rgba(52, 211, 153, 0.95)',
+                    ],
+                  }}
+                  transition={{
+                    duration: 2.6,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
                 />
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span

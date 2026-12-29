@@ -694,11 +694,11 @@ let memoryProfileMap: Record<string, UserProfileRecord> = {};
 
 function normalizeUsername(raw: unknown): string {
   if (typeof raw !== 'string') return '';
-  return raw.trim().replace(/^@+/, '').toLowerCase();
+  return raw.trim().replace(/^@+/, '');
 }
 
 function isValidUsernameFormat(username: string): boolean {
-  return /^[a-z0-9._]{3,24}$/.test(username);
+  return /^[A-Za-z0-9._]{3,24}$/.test(username);
 }
 
 function sanitizeAvatarDataUrl(raw: unknown): string {
@@ -785,7 +785,7 @@ function isUsernameTaken(
   }
   for (const [emailKey, rec] of Object.entries(profileMap)) {
     if (skip && emailKey === skip) continue;
-    if (rec?.username && rec.username.toLowerCase() === target) return true;
+    if (rec?.username && rec.username.trim().toLowerCase() === target) return true;
   }
   return false;
 }
@@ -2991,6 +2991,22 @@ export function createApp() {
       }
 
       const normalizedEmail = email.trim().toLowerCase();
+      if (otpPurpose === 'register') {
+        const cleanRegUser = normalizeUsername((req.body || {}).username);
+        if (!isValidUsernameFormat(cleanRegUser)) {
+          res.status(400).json({
+            error: 'Username wajib diisi (3–24 karakter: huruf besar/kecil, angka, titik, atau underscore).',
+          });
+          return;
+        }
+        const sendOtpProfiles = await readProfileMap();
+        if (isUsernameTaken(cleanRegUser, sendOtpProfiles, normalizedEmail)) {
+          res.status(409).json({
+            error: `Username @${cleanRegUser} sudah terdaftar. Silakan ganti dengan username lain.`,
+          });
+          return;
+        }
+      }
       if (otpPurpose === 'register' && !isStrictGmailEmail(normalizedEmail)) {
         res.status(400).json({
           code: 'GMAIL_ONLY',
@@ -3095,14 +3111,14 @@ export function createApp() {
         }
         if (!isValidUsernameFormat(normalizedUsername)) {
           res.status(400).json({
-            error: 'Username wajib diisi (3–24 karakter, hanya huruf kecil, angka, titik, atau underscore).',
+            error: 'Username wajib diisi (3–24 karakter: huruf besar/kecil, angka, titik, atau underscore).',
           });
           return;
         }
         const profileMapCheck = await readProfileMap();
         if (isUsernameTaken(normalizedUsername, profileMapCheck, normalizedEmail)) {
           res.status(409).json({
-            error: `Username @${normalizedUsername} sudah dipakai akun lain. Pilih username lain.`,
+            error: `Username @${normalizedUsername} sudah terdaftar. Silakan ganti dengan username lain.`,
           });
           return;
         }
@@ -3867,7 +3883,7 @@ export function createApp() {
     if (!isValidUsernameFormat(cleanUsername)) {
       res.status(400).json({
         ok: false,
-        error: 'Username 3–24 karakter: huruf kecil, angka, titik (.), atau underscore (_).',
+        error: 'Username 3–24 karakter: huruf besar/kecil, angka, titik (.), atau underscore (_).',
       });
       return;
     }
@@ -3883,7 +3899,7 @@ export function createApp() {
     if (isUsernameTaken(cleanUsername, profileMap, email)) {
       res.status(409).json({
         ok: false,
-        error: `Username @${cleanUsername} sudah dipakai pengguna lain.`,
+        error: `Username @${cleanUsername} sudah terdaftar. Silakan ganti dengan username lain.`,
       });
       return;
     }
