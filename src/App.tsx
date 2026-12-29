@@ -53,6 +53,7 @@ import { LiveChatDrawer } from './components/LiveChatDrawer';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { TopUpView } from './components/TopUpView';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { LiveWorldClock } from './components/LiveWorldClock';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PullToRefresh } from './components/PullToRefresh';
 import { useTheme } from './hooks/useTheme';
@@ -1340,6 +1341,10 @@ export default function App() {
                 </span>
               </div>
 
+              <div className="hidden md:flex items-center justify-center">
+                <LiveWorldClock variant="inline" />
+              </div>
+
               <div className="inline-flex items-center gap-2 min-w-0">
                 <span className="w-5 h-5 bg-[#D61F26] text-white font-display text-[10px] flex items-center justify-center shrink-0">
                   {userInitial}
@@ -1371,6 +1376,9 @@ export default function App() {
                   </button>
                 )}
               </div>
+            </div>
+            <div className="md:hidden border-t border-white/10">
+              <LiveWorldClock variant="bar" />
             </div>
           </div>
 
