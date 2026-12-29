@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -340,8 +340,8 @@ function collectMediaLinks(
 
   return {
     images: rawImages.map((x) => x.url).slice(0, 12),
-    videos: rawVideos.slice(0, 8),
-    audios: rawAudios.slice(0, 6),
+    videos: rawVideos.slice(0, 1),
+    audios: rawAudios.slice(0, 1),
     links: links.slice(0, 12),
     cover,
     title,
@@ -429,6 +429,8 @@ export function ToolRunnerView({
   const [localFileNames, setLocalFileNames] = useState<Record<string, string>>({});
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [lightboxName, setLightboxName] = useState<string>('wahyudev-hd.png');
+  const outputPanelRef = useRef<HTMLDivElement | null>(null);
+  const shouldScrollOutputRef = useRef(false);
 
   const isSpecialView =
     tool.kind === 'quran' ||
@@ -456,9 +458,18 @@ export function ToolRunnerView({
     });
 
     if (tool.autoRun && !isSpecialView) {
-      void runTool(buildInitialValues(tool));
+      void runTool(buildInitialValues(tool), false);
     }
   }, [tool.id]);
+
+  useEffect(() => {
+    if (loading || !shouldScrollOutputRef.current) return;
+    if (!mediaResult && jsonResult === null && !asciiText && !error) return;
+    shouldScrollOutputRef.current = false;
+    window.requestAnimationFrame(() => {
+      outputPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [loading, mediaResult, jsonResult, asciiText, error]);
 
   useEffect(() => {
     return () => {
@@ -543,7 +554,7 @@ export function ToolRunnerView({
     }
   };
 
-  const runTool = async (overrideVals?: Record<string, string>) => {
+  const runTool = async (overrideVals?: Record<string, string>, fromUserClick = true) => {
     if (uploadingField) {
       setError('Tunggu sebentar hingga proses unggah foto selesai.');
       return;
@@ -554,10 +565,12 @@ export function ToolRunnerView({
       const hasLocal = Boolean(isLocalConverter && localPreviews[f.key]);
       if (f.required && !hasLocal && !(activeVals[f.key] || '').trim()) {
         setError(`Mohon isi atau upload "${f.label}" terlebih dahulu.`);
+        shouldScrollOutputRef.current = fromUserClick;
         return;
       }
     }
 
+    shouldScrollOutputRef.current = fromUserClick;
     setLoading(true);
     setError('');
     setJsonResult(null);
@@ -921,7 +934,10 @@ export function ToolRunnerView({
           </form>
 
           {/* Right Panel: Output Stage */}
-          <div className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px]">
+          <div
+            ref={outputPanelRef}
+            className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px] scroll-mt-24"
+          >
             <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3 bg-[#FFFFFF] dark:bg-[#131720] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
               <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
                 Hasil Output
