@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { TOOL_CATEGORIES, TOOLS } from '../data/toolsCatalog';
+import { createSplashSoundscape, type SplashSoundController } from '../lib/splashAudio';
 
 interface BrandSplashProps {
   ready: boolean;
@@ -67,10 +69,49 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
   const [stageIndex, setStageIndex] = useState<number>(0);
   const [exiting, setExiting] = useState<boolean>(false);
+  const [soundMuted, setSoundMuted] = useState<boolean>(false);
+  const soundRef = useRef<SplashSoundController | null>(null);
+  const elapsedSecRef = useRef<number>(0);
 
   useEffect(() => {
     readyRef.current = ready;
   }, [ready]);
+
+  // Synchronized 15-second studio soundscape (auto-unlocks on tap if browser blocks autoplay)
+  useEffect(() => {
+    const sound = createSplashSoundscape(TOTAL_DURATION_MS / 1000);
+    soundRef.current = sound;
+    sound.start();
+
+    const unlock = () => {
+      if (soundRef.current && !soundRef.current.isMuted()) {
+        soundRef.current.resumeAt(elapsedSecRef.current);
+      }
+    };
+
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('keydown', unlock);
+      sound.stop(450);
+      soundRef.current = null;
+    };
+  }, []);
+
+  const handleToggleMute = () => {
+    const next = !soundMuted;
+    setSoundMuted(next);
+    if (soundRef.current) {
+      soundRef.current.setMuted(next);
+      if (!next) {
+        soundRef.current.resumeAt(elapsedSecRef.current);
+      }
+    }
+  };
 
   // Hard-lock scroll while opening sequence is visible
   useEffect(() => {
@@ -328,6 +369,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       if (startTime === null) startTime = now;
       const elapsed = Math.max(0, now - startTime);
       const elapsedSec = elapsed / 1000;
+      elapsedSecRef.current = elapsedSec;
 
       if (readyRef.current && readyElapsed === null) {
         readyElapsed = elapsed;
@@ -353,6 +395,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         updateDomReadout(100);
         exitStartedRef.current = true;
         setExiting(true);
+        soundRef.current?.stop(EXIT_DURATION_MS);
         finishTimer = window.setTimeout(() => {
           onFinished();
         }, EXIT_DURATION_MS);
@@ -390,8 +433,22 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
       {/* Open, Calm, Centered Luxury Typography Layout */}
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-between px-8 py-12 sm:py-16">
-        {/* Top quiet spacer (keeps vertical balance luxuriously open) */}
-        <div className="h-4" aria-hidden="true" />
+        {/* Top quiet bar with discrete sound toggle */}
+        <div className="w-full flex items-center justify-end">
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-label={soundMuted ? 'Aktifkan suara pembuka' : 'Bisukan suara pembuka'}
+            title={soundMuted ? 'Aktifkan suara' : 'Bisukan suara'}
+            className="p-2 text-[#8B95A7] hover:text-[#E6E9EF] transition-colors cursor-pointer"
+          >
+            {soundMuted ? (
+              <VolumeX className="w-4 h-4" />
+            ) : (
+              <Volume2 className="w-4 h-4" />
+            )}
+          </button>
+        </div>
 
         {/* Center Hero Lockup — Floating Serene Inside the Orbital Ring */}
         <div className="flex flex-col items-center text-center">

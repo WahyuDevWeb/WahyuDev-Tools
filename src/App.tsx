@@ -1568,7 +1568,7 @@ export default function App() {
                 >
                   {/* Editorial Manga Hero */}
                   <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch min-w-0">
-                    <div className="lg:col-span-7 manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
+                    <div className="order-2 lg:order-1 lg:col-span-7 manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
                       <div className="space-y-3.5 sm:space-y-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
                           <span className="text-[#D61F26] dark:text-[#F87171]">Langsung di browser</span>
@@ -1624,11 +1624,13 @@ export default function App() {
                     </div>
 
                     {/* Featured Tankōbon Manga Panel */}
-                    <div className="lg:col-span-5 manga-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[280px] sm:min-h-[320px] flex flex-col justify-end group">
+                    <div className="order-1 lg:order-2 lg:col-span-5 manga-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[260px] sm:min-h-[320px] flex flex-col justify-end group mr-[5px] sm:mr-0">
                       <img
                         src={ASSETS.mangaComicCoverCoder}
                         alt="Ilustrasi Manga WahyuDev Tools"
-                        className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
+                        decoding="async"
+                        fetchPriority="high"
+                        className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500 will-change-transform"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/45 to-transparent" />
                       <div className="absolute top-4 left-4">
