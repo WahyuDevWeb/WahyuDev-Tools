@@ -545,95 +545,95 @@ a:focus-visible {
   will-change: transform;
 }
 
-/* Authentic Manga Ink-on-Paper BrandSplash Animations (GPU Compositor Only) */
-@keyframes gh-splash-draw {
-  0% { stroke-dashoffset: 340; opacity: 0; }
-  20% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
-}
-
+/* Editorial Japanese Tankōbon BrandSplash Animations (120fps GPU Compositor Only) */
 @keyframes gh-splash-monogram {
-  0% { stroke-dashoffset: 220; opacity: 0; }
-  15% { opacity: 1; }
+  0% { stroke-dashoffset: 260; opacity: 0; }
+  12% { opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @keyframes gh-splash-seal {
-  0% { transform: scale(0); opacity: 0; }
-  65% { transform: scale(1.14); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% { transform: scale3d(0, 0, 1) rotate(-8deg); opacity: 0; }
+  70% { transform: scale3d(1.12, 1.12, 1) rotate(0deg); opacity: 1; }
+  100% { transform: scale3d(1, 1, 1) rotate(0deg); opacity: 1; }
 }
 
 @keyframes gh-splash-rise {
-  0% { transform: translateY(105%); opacity: 0; }
-  100% { transform: translateY(0%); opacity: 1; }
+  0% { transform: translate3d(0, 112%, 0); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
 }
 
 @keyframes gh-splash-rule {
-  0% { transform: scaleX(0); opacity: 0; }
-  100% { transform: scaleX(1); opacity: 1; }
+  0% { transform: scale3d(0, 1, 1); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: scale3d(1, 1, 1); opacity: 1; }
 }
 
 @keyframes gh-splash-fade-up {
-  0% { transform: translateY(10px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-.gh-splash-stroke-draw {
-  stroke-dasharray: 340;
-  stroke-dashoffset: 340;
-  animation: gh-splash-draw 820ms cubic-bezier(0.16, 1, 0.3, 1) 80ms forwards;
+  0% { transform: translate3d(0, 14px, 0); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
 }
 
 .gh-splash-monogram-draw {
-  stroke-dasharray: 220;
-  stroke-dashoffset: 220;
-  animation: gh-splash-monogram 760ms cubic-bezier(0.16, 1, 0.3, 1) 240ms forwards;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: gh-splash-monogram 1650ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
 }
 
 .gh-splash-seal-pop {
   transform-box: fill-box;
   transform-origin: center;
-  animation: gh-splash-seal 420ms cubic-bezier(0.22, 1.35, 0.36, 1) 620ms both;
+  animation: gh-splash-seal 680ms cubic-bezier(0.22, 1.25, 0.36, 1) 1150ms both;
 }
 
-.gh-splash-wordmark-rise {
-  animation: gh-splash-rise 680ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+.gh-splash-wordmark-line-1 {
+  animation: gh-splash-rise 1050ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+  will-change: transform, opacity;
+}
+
+.gh-splash-wordmark-line-2 {
+  animation: gh-splash-rise 1050ms cubic-bezier(0.16, 1, 0.3, 1) 620ms both;
+  will-change: transform, opacity;
 }
 
 .gh-splash-rule-expand {
-  animation: gh-splash-rule 620ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+  transform-origin: left center;
+  animation: gh-splash-rule 1150ms cubic-bezier(0.16, 1, 0.3, 1) 920ms both;
+  will-change: transform, opacity;
 }
 
 .gh-splash-fade-up {
-  animation: gh-splash-fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) 500ms both;
+  animation: gh-splash-fade-up 820ms cubic-bezier(0.16, 1, 0.3, 1) 1080ms both;
+  will-change: transform, opacity;
 }
 
 .gh-splash-fade-up-late {
-  animation: gh-splash-fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
+  animation: gh-splash-fade-up 820ms cubic-bezier(0.16, 1, 0.3, 1) 1320ms both;
+  will-change: transform, opacity;
 }
 
 .gh-splash-curtain-top,
 .gh-splash-curtain-bottom {
-  transition: transform 700ms cubic-bezier(0.77, 0, 0.175, 1) 80ms;
+  transition: transform 740ms cubic-bezier(0.77, 0, 0.175, 1) 40ms;
   will-change: transform;
 }
 
 .gh-splash-curtain-top-exit {
-  transform: translateY(-104%);
+  transform: translate3d(0, -102%, 0);
 }
 
 .gh-splash-curtain-bottom-exit {
-  transform: translateY(104%);
+  transform: translate3d(0, 102%, 0);
 }
 
 @keyframes gh-splash-content-exit {
   0% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); opacity: 1; }
-  100% { transform: scale3d(1.04, 1.04, 1) translate3d(0, -10px, 0); opacity: 0; }
+  100% { transform: scale3d(1.03, 1.03, 1) translate3d(0, -12px, 0); opacity: 0; }
 }
 
 .gh-splash-content-exit {
-  animation: gh-splash-content-exit 420ms cubic-bezier(0.32, 0, 0.2, 1) 60ms forwards;
+  animation: gh-splash-content-exit 480ms cubic-bezier(0.32, 0, 0.2, 1) both;
   will-change: transform, opacity;
 }
 
