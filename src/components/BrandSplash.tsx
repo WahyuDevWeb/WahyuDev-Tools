@@ -7,49 +7,72 @@ interface BrandSplashProps {
 }
 
 const TOTAL_DURATION_MS = 10000;
-const EXIT_DURATION_MS = 750;
+const EXIT_DURATION_MS = 820;
 const ENTER_HOLD_MS = TOTAL_DURATION_MS - EXIT_DURATION_MS;
-const BAR_COMPLETE_AT_MS = ENTER_HOLD_MS - 220;
+const PROGRESS_COMPLETE_AT_MS = ENTER_HOLD_MS - 240;
 
 const STAGE_LABELS = [
-  'Menyiapkan ruang baca & tema',
-  `Memuat ${TOOLS.length} tools & ${TOOL_CATEGORIES.length} chapter`,
-  'Menyinkronkan sesi & koneksi',
-  'Siap digunakan',
+  'Menyiapkan ruang kerja',
+  `Memuat ${TOOLS.length} tools web`,
+  'Menyinkronkan sesi',
+  'Selamat datang',
 ] as const;
+
+interface InkMote {
+  angle: number;
+  radius: number;
+  speed: number;
+  drift: number;
+  size: number;
+  alpha: number;
+  phase: number;
+  crimson: boolean;
+}
 
 function easeInOutQuart(t: number): number {
   return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function createMotes(count: number): InkMote[] {
+  const motes: InkMote[] = [];
+  for (let i = 0; i < count; i++) {
+    const seed = (i * 9301 + 49297) % 233280;
+    const r = seed / 233280;
+    const seed2 = ((i + 17) * 7919 + 104729) % 233280;
+    const r2 = seed2 / 233280;
+    motes.push({
+      angle: r * Math.PI * 2,
+      radius: 0.14 + r2 * 0.44,
+      speed: (r > 0.5 ? 1 : -1) * (0.045 + r2 * 0.085),
+      drift: 0.008 + r * 0.014,
+      size: 1.0 + r2 * 1.9,
+      alpha: 0.14 + r * 0.34,
+      phase: r2 * Math.PI * 2,
+      crimson: i % 5 === 0,
+    });
+  }
+  return motes;
 }
 
 export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
   const readyRef = useRef<boolean>(ready);
   const exitStartedRef = useRef<boolean>(false);
 
-  // Direct DOM refs so 120Hz frames never trigger React re-renders
-  const barFillRef = useRef<HTMLDivElement | null>(null);
-  const barTickRef = useRef<HTMLDivElement | null>(null);
-  const pctTextRef = useRef<HTMLSpanElement | null>(null);
-  const watermarkRef = useRef<HTMLDivElement | null>(null);
-  const slashRef = useRef<HTMLDivElement | null>(null);
-  const secondarySlashRef = useRef<HTMLDivElement | null>(null);
-  const chapterLineRef = useRef<HTMLDivElement | null>(null);
-
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const emblemRef = useRef<HTMLDivElement | null>(null);
+  const pctRef = useRef<HTMLSpanElement | null>(null);
+  const hairlineFillRef = useRef<HTMLDivElement | null>(null);
   const lastIntPctRef = useRef<number>(-1);
   const lastStageRef = useRef<number>(0);
 
   const [stageIndex, setStageIndex] = useState<number>(0);
-  const [phase, setPhase] = useState<'enter' | 'exit'>('enter');
+  const [exiting, setExiting] = useState<boolean>(false);
 
   useEffect(() => {
     readyRef.current = ready;
   }, [ready]);
 
-  // Hard-lock viewport & document scroll while splash overlay is mounted
+  // Hard-lock scroll while opening sequence is visible
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -75,7 +98,6 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     html.style.overflow = 'hidden';
     html.style.height = '100%';
     html.style.overscrollBehavior = 'none';
-
     body.style.overflow = 'hidden';
     body.style.height = '100%';
     body.style.position = 'fixed';
@@ -86,21 +108,16 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     body.style.touchAction = 'none';
     body.style.overscrollBehavior = 'none';
 
-    const preventScroll = (e: Event) => {
-      e.preventDefault();
-    };
-
-    window.addEventListener('touchmove', preventScroll, { passive: false });
-    window.addEventListener('wheel', preventScroll, { passive: false });
+    const prevent = (e: Event) => e.preventDefault();
+    window.addEventListener('touchmove', prevent, { passive: false });
+    window.addEventListener('wheel', prevent, { passive: false });
 
     return () => {
-      window.removeEventListener('touchmove', preventScroll);
-      window.removeEventListener('wheel', preventScroll);
-
+      window.removeEventListener('touchmove', prevent);
+      window.removeEventListener('wheel', prevent);
       html.style.overflow = prev.htmlOverflow;
       html.style.height = prev.htmlHeight;
       html.style.overscrollBehavior = prev.htmlOverscroll;
-
       body.style.overflow = prev.bodyOverflow;
       body.style.height = prev.bodyHeight;
       body.style.position = prev.bodyPosition;
@@ -113,91 +130,233 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     };
   }, []);
 
-  // Ultra-smooth 10-second 120fps GPU-composited timeline (zero per-frame React setState)
+  // Seamless 10-second 120fps Canvas + DOM-ref timeline (zero per-frame React setState)
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const motes = createMotes(30);
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
     let rafId = 0;
     let finishTimer = 0;
     let startTime: number | null = null;
     let readyElapsed: number | null = readyRef.current ? 0 : null;
 
-    const applyVisuals = (pct: number, rawRatio: number) => {
+    const renderScene = (elapsedSec: number, pct: number, completionPulse: number) => {
+      const dark = document.documentElement.classList.contains('dark');
+      const progress = Math.max(0, Math.min(1, pct / 100));
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Pure seamless full-bleed backdrop
+      ctx.fillStyle = dark ? '#0B0D10' : '#FAF8F3';
+      ctx.fillRect(0, 0, width, height);
+
+      let cx = width * 0.5;
+      let cy = height * 0.38;
+      const emblemEl = emblemRef.current;
+      if (emblemEl) {
+        const rect = emblemEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          cx = rect.left + rect.width * 0.5;
+          cy = rect.top + rect.height * 0.5;
+        }
+      }
+      const baseUnit = Math.min(width, height);
+      const mainR = Math.max(70, Math.min(126, baseUnit * 0.195));
+
+      // 1. Soft breathing lunar-crimson eclipse wash behind the emblem
+      const breath = 0.5 + 0.5 * Math.sin(elapsedSec * 1.15);
+      const haloRadius = mainR * (2.3 + progress * 0.95 + breath * 0.12);
+      const halo = ctx.createRadialGradient(cx, cy, mainR * 0.1, cx, cy, haloRadius);
+      if (dark) {
+        halo.addColorStop(0, `rgba(229, 72, 77, ${0.14 + progress * 0.08 + breath * 0.03})`);
+        halo.addColorStop(0.45, `rgba(229, 72, 77, ${0.045 + progress * 0.03})`);
+        halo.addColorStop(1, 'rgba(11, 13, 16, 0)');
+      } else {
+        halo.addColorStop(0, `rgba(214, 31, 38, ${0.1 + progress * 0.055 + breath * 0.025})`);
+        halo.addColorStop(0.5, `rgba(214, 31, 38, ${0.03 + progress * 0.02})`);
+        halo.addColorStop(1, 'rgba(250, 248, 243, 0)');
+      }
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, haloRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Subtle counter-rotating atmospheric hairline rings
+      const outerR = mainR * 1.42;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-elapsedSec * 0.14);
+      ctx.beginPath();
+      ctx.setLineDash([4, 18]);
+      ctx.arc(0, 0, outerR, 0, Math.PI * 2);
+      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.12)' : 'rgba(10, 10, 10, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // Fine inner ghost circle
+      ctx.beginPath();
+      ctx.arc(cx, cy, mainR, 0, Math.PI * 2);
+      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.11)' : 'rgba(10, 10, 10, 0.09)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // 3. Delicate counter-rotating partial satin arc for depth
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(elapsedSec * 0.34);
+      ctx.beginPath();
+      ctx.arc(0, 0, mainR * 1.16, 0, Math.PI * 0.55);
+      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.18)' : 'rgba(10, 10, 10, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, mainR * 1.16, Math.PI, Math.PI * 1.32);
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Primary precision crimson progress arc (0° -> 360°)
+      const startAngle = -Math.PI / 2;
+      const endAngle = startAngle + progress * Math.PI * 2;
+      if (progress > 0.002) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, mainR, startAngle, endAngle);
+        ctx.strokeStyle = dark ? '#E5484D' : '#D61F26';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = dark ? 'rgba(229, 72, 77, 0.65)' : 'rgba(214, 31, 38, 0.4)';
+        ctx.shadowBlur = dark ? 14 : 8;
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp comet head dot gliding smoothly along the arc tip
+        const tipX = cx + Math.cos(endAngle) * mainR;
+        const tipY = cy + Math.sin(endAngle) * mainR;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? '#FAF8F3' : '#D61F26';
+        ctx.shadowColor = dark ? 'rgba(229, 72, 77, 0.9)' : 'rgba(214, 31, 38, 0.6)';
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5. Poetic ink ripple when nearing 100% completion
+      if (completionPulse > 0) {
+        const rippleR = mainR + completionPulse * (baseUnit * 0.42);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
+        ctx.strokeStyle = dark
+          ? `rgba(229, 72, 77, ${(1 - completionPulse) * 0.42})`
+          : `rgba(214, 31, 38, ${(1 - completionPulse) * 0.34})`;
+        ctx.lineWidth = 1.6 * (1 - completionPulse * 0.5);
+        ctx.stroke();
+      }
+
+      // 6. Quiet floating sumi-e dust embers orbiting gently in open space
+      const maxDim = Math.max(width, height);
+      const fadeIn = Math.min(1, elapsedSec / 1.4);
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        const a = m.angle + elapsedSec * m.speed;
+        const rad =
+          m.radius * maxDim * (0.85 + progress * 0.14) +
+          Math.sin(elapsedSec * 0.8 + m.phase) * maxDim * m.drift;
+        const x = cx + Math.cos(a) * rad;
+        const y = cy + Math.sin(a) * rad * 0.86;
+        if (x < -10 || x > width + 10 || y < -10 || y > height + 10) continue;
+
+        const twinkle = 0.55 + 0.45 * Math.sin(elapsedSec * 1.4 + m.phase);
+        const aVal = m.alpha * twinkle * fadeIn;
+
+        ctx.beginPath();
+        ctx.arc(x, y, m.size, 0, Math.PI * 2);
+        if (m.crimson) {
+          ctx.fillStyle = dark
+            ? `rgba(229, 72, 77, ${aVal * 1.1})`
+            : `rgba(214, 31, 38, ${aVal * 0.9})`;
+        } else {
+          ctx.fillStyle = dark
+            ? `rgba(230, 233, 239, ${aVal * 0.72})`
+            : `rgba(10, 10, 10, ${aVal * 0.42})`;
+        }
+        ctx.fill();
+      }
+    };
+
+    const updateDomReadout = (pct: number) => {
       const clamped = Math.max(0, Math.min(1, pct / 100));
-      const easedDrift = easeOutCubic(Math.min(1, rawRatio));
-
-      if (barFillRef.current) {
-        barFillRef.current.style.transform = `scale3d(${Math.max(0.001, clamped)}, 1, 1)`;
+      if (hairlineFillRef.current) {
+        hairlineFillRef.current.style.transform = `scale3d(${Math.max(0.002, clamped)}, 1, 1)`;
       }
-      if (barTickRef.current) {
-        barTickRef.current.style.transform = `translate3d(${(clamped - 1) * 100}%, 0, 0)`;
-      }
-      if (watermarkRef.current) {
-        const shiftX = -4 - easedDrift * 9;
-        watermarkRef.current.style.transform = `translate3d(${shiftX}%, -50%, 0)`;
-      }
-      if (slashRef.current) {
-        const y = -6 + easedDrift * 10;
-        slashRef.current.style.transform = `translate3d(0, ${y}%, 0) rotate(-14deg)`;
-      }
-      if (secondarySlashRef.current) {
-        const x = 6 - easedDrift * 10;
-        secondarySlashRef.current.style.transform = `translate3d(${x}%, 0, 0) rotate(-14deg)`;
-      }
-      if (chapterLineRef.current) {
-        chapterLineRef.current.style.transform = `scale3d(1, ${0.12 + clamped * 0.88}, 1)`;
-      }
-
       const intPct = Math.min(100, Math.round(pct));
       if (intPct !== lastIntPctRef.current) {
         lastIntPctRef.current = intPct;
-        if (pctTextRef.current) {
-          pctTextRef.current.textContent = String(intPct).padStart(2, '0');
+        if (pctRef.current) {
+          pctRef.current.textContent = String(intPct).padStart(2, '0');
         }
       }
-
-      const nextStage = intPct >= 96 ? 3 : intPct >= 60 ? 2 : intPct >= 26 ? 1 : 0;
+      const nextStage = intPct >= 97 ? 3 : intPct >= 62 ? 2 : intPct >= 26 ? 1 : 0;
       if (nextStage !== lastStageRef.current) {
         lastStageRef.current = nextStage;
         setStageIndex(nextStage);
       }
     };
 
-    applyVisuals(0, 0);
-
     const tick = (now: number) => {
-      if (startTime === null) {
-        startTime = now;
-      }
-
+      if (startTime === null) startTime = now;
       const elapsed = Math.max(0, now - startTime);
-      const rawRatio = Math.min(1, elapsed / ENTER_HOLD_MS);
+      const elapsedSec = elapsed / 1000;
 
       if (readyRef.current && readyElapsed === null) {
         readyElapsed = elapsed;
       }
 
-      if (!exitStartedRef.current) {
-        let nextPct: number;
+      let nextPct: number;
+      if (readyRef.current) {
+        const finishTarget = Math.max(PROGRESS_COMPLETE_AT_MS, (readyElapsed ?? 0) + 420);
+        const linear = Math.min(1, elapsed / finishTarget);
+        nextPct = Math.min(100, easeInOutQuart(linear) * 100);
+      } else {
+        const linear = Math.min(1, elapsed / PROGRESS_COMPLETE_AT_MS);
+        nextPct = Math.min(95, easeInOutQuart(linear) * 95);
+      }
 
-        if (readyRef.current) {
-          const finishTarget = Math.max(BAR_COMPLETE_AT_MS, (readyElapsed ?? 0) + 420);
-          const linear = Math.min(1, elapsed / finishTarget);
-          nextPct = Math.min(100, easeInOutQuart(linear) * 100);
-        } else {
-          const linear = Math.min(1, elapsed / BAR_COMPLETE_AT_MS);
-          nextPct = Math.min(95, easeInOutQuart(linear) * 95);
-        }
+      const completionPulse =
+        nextPct >= 96 ? Math.min(1, Math.max(0, (elapsed - PROGRESS_COMPLETE_AT_MS + 350) / 1100)) : 0;
 
-        applyVisuals(nextPct, rawRatio);
+      renderScene(elapsedSec, nextPct, completionPulse);
+      updateDomReadout(nextPct);
 
-        if (readyRef.current && elapsed >= ENTER_HOLD_MS && nextPct >= 99.6) {
-          applyVisuals(100, 1);
-          exitStartedRef.current = true;
-          setPhase('exit');
-          finishTimer = window.setTimeout(() => {
-            onFinished();
-          }, EXIT_DURATION_MS);
-          return;
-        }
+      if (!exitStartedRef.current && readyRef.current && elapsed >= ENTER_HOLD_MS && nextPct >= 99.6) {
+        updateDomReadout(100);
+        exitStartedRef.current = true;
+        setExiting(true);
+        finishTimer = window.setTimeout(() => {
+          onFinished();
+        }, EXIT_DURATION_MS);
+        return;
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -206,12 +365,11 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      window.removeEventListener('resize', resize);
       window.cancelAnimationFrame(rafId);
       if (finishTimer) window.clearTimeout(finishTimer);
     };
   }, [onFinished]);
-
-  const exiting = phase === 'exit';
 
   return (
     <div
@@ -219,104 +377,39 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       aria-live="polite"
       aria-label="Memuat WahyuDev Tools"
       data-gh-splash="true"
-      className="fixed inset-0 w-full h-[100dvh] z-[120] overflow-hidden overscroll-none touch-none select-none"
+      className={`fixed inset-0 w-full h-[100dvh] z-[120] overflow-hidden overscroll-none touch-none select-none ${
+        exiting ? 'gh-splash-exit-shell' : 'gh-splash-enter-shell'
+      }`}
     >
-      {/* Upper Full-Bleed Paper Curtain */}
-      <div
-        className={`gh-splash-curtain-top absolute inset-x-0 top-0 h-[50.5%] bg-[#FAF8F3] dark:bg-[#0B0D10] screentone-light ${
-          exiting ? 'gh-splash-curtain-top-exit' : ''
-        }`}
-      >
-        <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#0A0A0A]/15 dark:bg-[#2E3646]/60" />
-      </div>
+      {/* Seamless 120fps Canvas Background — Zero Borders, Zero Seams, Zero Brackets */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full block pointer-events-none"
+      />
 
-      {/* Lower Full-Bleed Paper Curtain */}
-      <div
-        className={`gh-splash-curtain-bottom absolute inset-x-0 bottom-0 h-[50.5%] bg-[#FAF8F3] dark:bg-[#0B0D10] screentone-light ${
-          exiting ? 'gh-splash-curtain-bottom-exit' : ''
-        }`}
-      >
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-[#D61F26]/70 dark:bg-[#E5484D]/70" />
-      </div>
+      {/* Open, Calm, Centered Luxury Typography Layout */}
+      <div className="relative z-10 w-full h-full flex flex-col items-center justify-between px-8 py-12 sm:py-16">
+        {/* Top quiet spacer (keeps vertical balance luxuriously open) */}
+        <div className="h-4" aria-hidden="true" />
 
-      {/* Full-Bleed Kinetic Editorial Backdrop (No Centered Box) */}
-      <div
-        className={`absolute inset-0 pointer-events-none overflow-hidden transition-opacity duration-500 ${
-          exiting ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        {/* Monumental Parallax Watermark */}
-        <div
-          ref={watermarkRef}
-          aria-hidden="true"
-          className="absolute top-1/2 left-0 font-display text-[clamp(8rem,26vw,22rem)] leading-none tracking-tighter text-[#0A0A0A]/[0.045] dark:text-[#E6E9EF]/[0.045] whitespace-nowrap will-change-transform"
-        >
-          WAHYUDEV
-        </div>
-
-        {/* Sweeping Diagonal Crimson Editorial Slash */}
-        <div
-          ref={slashRef}
-          aria-hidden="true"
-          className="absolute -top-[14%] -right-[18%] w-[64vw] max-w-[680px] h-[15vh] min-h-[76px] max-h-[140px] bg-[#D61F26] dark:bg-[#E5484D] opacity-90 will-change-transform"
-        />
-
-        {/* Hairline Companion Ink Rule */}
-        <div
-          ref={secondarySlashRef}
-          aria-hidden="true"
-          className="absolute -bottom-[10%] -left-[12%] w-[52vw] max-w-[560px] h-[2px] bg-[#0A0A0A] dark:bg-[#2E3646] will-change-transform"
-        />
-
-        {/* Subtle Vertical Chapter Progress Hairline on Right Edge */}
-        <div className="hidden sm:block absolute right-8 top-24 bottom-24 w-[2px] bg-[#0A0A0A]/12 dark:bg-[#2E3646]/45">
+        {/* Center Hero Lockup — Floating Serene Inside the Orbital Ring */}
+        <div className="flex flex-col items-center text-center">
+          {/* Sculptural W Monogram Centered Inside the Canvas Orbital Arc */}
           <div
-            ref={chapterLineRef}
-            className="w-full h-full bg-[#D61F26] dark:bg-[#E5484D] origin-top will-change-transform"
-          />
-        </div>
-
-        {/* Minimal Print Crop Marks at Viewport Extremes */}
-        <div className="absolute top-4 left-4 w-5 h-5 border-t-2 border-l-2 border-[#0A0A0A]/70 dark:border-[#8B95A7]/50" />
-        <div className="absolute top-4 right-4 w-5 h-5 border-t-2 border-r-2 border-[#0A0A0A]/70 dark:border-[#8B95A7]/50" />
-        <div className="absolute bottom-4 left-4 w-5 h-5 border-b-2 border-l-2 border-[#0A0A0A]/70 dark:border-[#8B95A7]/50" />
-        <div className="absolute bottom-4 right-4 w-5 h-5 border-b-2 border-r-2 border-[#0A0A0A]/70 dark:border-[#8B95A7]/50" />
-      </div>
-
-      {/* Unboxed Full-Bleed Poster Layout */}
-      <div
-        className={`relative z-10 w-full h-full flex flex-col justify-between px-7 py-8 sm:px-14 sm:py-11 max-w-6xl mx-auto ${
-          exiting ? 'gh-splash-content-exit' : ''
-        }`}
-      >
-        {/* Top Quiet Editorial Margin */}
-        <div className="flex items-center justify-between gap-4 font-mono text-[11px] sm:text-xs font-semibold text-[#52504A] dark:text-[#8B95A7] gh-splash-fade-up">
-          <div className="flex items-center gap-2 min-w-0 truncate">
-            <span className="text-[#0A0A0A] dark:text-[#E6E9EF] font-bold">Edisi Web</span>
-            <span aria-hidden="true">·</span>
-            <span className="truncate">Wahyu Ramadhan</span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 tabular-nums">
-            <span>{TOOLS.length} Tools</span>
-            <span aria-hidden="true">·</span>
-            <span>{TOOL_CATEGORIES.length} Chapter</span>
-          </div>
-        </div>
-
-        {/* Centerpiece Naked Typographic Lockup */}
-        <div className="my-auto py-8 max-w-3xl">
-          {/* Sculptural Ink Monogram Directly on Paper (No Box) */}
-          <div className="flex items-end gap-4 mb-6 sm:mb-8">
+            ref={emblemRef}
+            className="flex items-center justify-center mb-20 sm:mb-24 gh-splash-emblem-float"
+          >
             <svg
               viewBox="0 0 112 76"
-              className="w-[74px] h-[50px] sm:w-[96px] sm:h-[66px] overflow-visible shrink-0"
+              className="w-[64px] h-[44px] sm:w-[78px] sm:h-[54px] overflow-visible"
               aria-hidden="true"
             >
               <path
                 d="M10 10 L27 64 L56 20 L85 64 L102 10"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="12"
+                strokeWidth="10.5"
                 strokeLinecap="square"
                 strokeLinejoin="miter"
                 className="text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-monogram-draw"
@@ -324,76 +417,54 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
               <rect
                 x="92"
                 y="54"
-                width="16"
-                height="16"
+                width="14"
+                height="14"
                 fill="currentColor"
                 className="text-[#D61F26] dark:text-[#E5484D] gh-splash-seal-pop"
               />
             </svg>
           </div>
 
-          {/* Stacked Monumental Display Wordmark */}
-          <div className="space-y-0.5 sm:space-y-1">
-            <div className="overflow-hidden">
-              <h1 className="font-display text-[clamp(2.55rem,11.2vw,6.2rem)] leading-[0.94] tracking-[-0.03em] text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-wordmark-line-1">
-                WAHYUDEV
-              </h1>
-            </div>
-            <div className="overflow-hidden">
-              <div className="font-display text-[clamp(2.55rem,11.2vw,6.2rem)] leading-[0.94] tracking-[-0.03em] text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-wordmark-line-2">
-                TOOLS<span className="text-[#D61F26] dark:text-[#E5484D]">.</span>
-              </div>
+          {/* Cinematic Wide-Tracked Display Title */}
+          <div className="space-y-1">
+            <h1 className="font-display text-[clamp(1.75rem,8.2vw,3.6rem)] leading-[1.08] text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-title-line-1">
+              WAHYUDEV
+            </h1>
+            <div className="font-display text-[clamp(1.75rem,8.2vw,3.6rem)] leading-[1.08] text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-title-line-2">
+              TOOLS<span className="text-[#D61F26] dark:text-[#E5484D]">.</span>
             </div>
           </div>
 
-          {/* Razor-Thin Editorial Divider Rule */}
-          <div className="w-full max-w-md h-[3px] bg-[#0A0A0A] dark:bg-[#2E3646] mt-6 mb-5 gh-splash-rule-expand" />
-
-          {/* Calm Single-Paragraph Subtitle */}
-          <p className="font-mono text-xs sm:text-sm leading-relaxed text-[#52504A] dark:text-[#8B95A7] max-w-md gh-splash-fade-up">
-            Ruang kerja web praktis, cepat, dan siap pakai langsung dari browser dalam tampilan manga.
+          {/* Unboxed Quiet Editorial Credits */}
+          <p className="mt-5 font-mono text-[11px] sm:text-xs tracking-[0.06em] text-[#52504A] dark:text-[#8B95A7] gh-splash-sub-reveal">
+            Wahyu Ramadhan
+            <span aria-hidden="true" className="mx-2 opacity-50">·</span>
+            {TOOLS.length} Tools
+            <span aria-hidden="true" className="mx-2 opacity-50">·</span>
+            {TOOL_CATEGORIES.length} Chapter
           </p>
         </div>
 
-        {/* Bottom Precision Full-Width Progress Readout */}
-        <div className="space-y-3 gh-splash-fade-up-late">
-          <div className="flex items-end justify-between gap-4">
-            <div className="space-y-0.5 min-w-0">
-              <div className="font-mono text-[11px] sm:text-xs font-semibold text-[#52504A] dark:text-[#8B95A7] transition-opacity duration-300 truncate">
-                {STAGE_LABELS[stageIndex]}
-              </div>
-              <div className="font-mono text-[10px] text-[#52504A]/80 dark:text-[#8B95A7]/80">
-                © WahyuDev Tools
-              </div>
-            </div>
-
-            <div className="flex items-baseline gap-0.5 font-display leading-none tabular-nums shrink-0">
-              <span
-                ref={pctTextRef}
-                className="text-[clamp(2.25rem,8vw,3.5rem)] tracking-tight text-[#0A0A0A] dark:text-[#E6E9EF]"
-              >
-                00
-              </span>
-              <span className="font-mono text-xs sm:text-sm font-bold text-[#D61F26] dark:text-[#E5484D]">
-                %
-              </span>
-            </div>
+        {/* Bottom Serene Minimal Progress Readout (Centered, Generous Margin) */}
+        <div className="flex flex-col items-center gap-3 w-full max-w-[240px] gh-splash-footer-reveal">
+          <div
+            key={stageIndex}
+            className="font-mono text-[11px] tracking-[0.04em] text-[#52504A] dark:text-[#8B95A7] gh-splash-stage-in"
+          >
+            {STAGE_LABELS[stageIndex]}
           </div>
 
-          {/* Razor-Sharp 120fps GPU Progress Track */}
-          <div className="relative w-full h-[4px] bg-[#0A0A0A]/14 dark:bg-[#2E3646]/70 overflow-hidden">
+          <div className="relative w-44 sm:w-52 h-[2px] bg-[#0A0A0A]/14 dark:bg-[#E6E9EF]/16 overflow-hidden">
             <div
-              ref={barFillRef}
+              ref={hairlineFillRef}
               className="absolute inset-0 bg-[#D61F26] dark:bg-[#E5484D] origin-left will-change-transform"
-              style={{ transform: 'scale3d(0.001, 1, 1)' }}
+              style={{ transform: 'scale3d(0.002, 1, 1)' }}
             />
-            <div
-              ref={barTickRef}
-              className="absolute inset-0 pointer-events-none will-change-transform"
-              style={{ transform: 'translate3d(-100%, 0, 0)' }}
-            >
-              <div className="ml-auto w-10 h-full bg-gradient-to-r from-transparent to-white/85 dark:to-[#E6E9EF]/80" />
-            </div>
+          </div>
+
+          <div className="flex items-baseline gap-0.5 font-mono text-xs font-bold tabular-nums text-[#0A0A0A] dark:text-[#E6E9EF]">
+            <span ref={pctRef}>00</span>
+            <span className="text-[#D61F26] dark:text-[#E5484D]">%</span>
           </div>
         </div>
       </div>
