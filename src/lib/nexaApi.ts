@@ -173,6 +173,14 @@ export function buildDownloadUrl(rawUrl: string, filename?: string): string {
   return `/api/nexa/download?${qs.toString()}`;
 }
 
+export function buildStreamUrl(rawUrl: string, filename?: string): string {
+  const qs = new URLSearchParams();
+  qs.set('url', rawUrl);
+  qs.set('inline', '1');
+  if (filename) qs.set('name', filename);
+  return `/api/nexa/download?${qs.toString()}`;
+}
+
 export async function uploadImageForTool(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Pilih file gambar (PNG, JPG, WebP, atau GIF).');

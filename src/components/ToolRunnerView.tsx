@@ -5,11 +5,13 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Film,
   Heart,
   ImagePlus,
   KeyRound,
   Loader2,
   Maximize2,
+  Music2,
   Play,
   RefreshCw,
   Upload,
@@ -19,6 +21,7 @@ import {
 import { CATEGORY_MAP } from '../data/toolsCatalog';
 import {
   buildDownloadUrl,
+  buildStreamUrl,
   callNexa,
   copyTextToClipboard,
   runLocalImageToAscii,
@@ -126,68 +129,178 @@ function guessExtFromUrl(url: string, fallback: string): string {
   return fallback;
 }
 
+interface MediaItem {
+  url: string;
+  label: string;
+  meta?: string;
+  ext: string;
+  score: number;
+}
+
+interface CollectedMedia {
+  images: string[];
+  videos: MediaItem[];
+  audios: MediaItem[];
+  links: { label: string; url: string }[];
+  cover?: string;
+  title?: string;
+}
+
+function readSiblingText(parent: Record<string, unknown> | null, keys: string[]): string {
+  if (!parent) return '';
+  for (const k of keys) {
+    const val = parent[k];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+  }
+  return '';
+}
+
 function collectMediaLinks(
   obj: unknown,
   kindHint?: ToolDefinition['kind'],
   depth = 0
-): {
-  images: string[];
-  videos: string[];
-  audios: string[];
-  links: { label: string; url: string }[];
-} {
+): CollectedMedia {
   const rawImages: { url: string; score: number }[] = [];
-  const rawVideos: { url: string; score: number }[] = [];
-  const rawAudios: { url: string; score: number }[] = [];
+  const rawVideos: MediaItem[] = [];
+  const rawAudios: MediaItem[] = [];
   const links: { label: string; url: string }[] = [];
   const seen = new Set<string>();
+  let cover: string | undefined;
+  let title: string | undefined;
 
-  const walk = (node: unknown, keyName: string, lvl: number) => {
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    const root = obj as Record<string, unknown>;
+    const t = readSiblingText(root, ['title', 'caption', 'judul', 'name']);
+    if (t) title = t;
+    const nested =
+      root.data && typeof root.data === 'object' && !Array.isArray(root.data)
+        ? (root.data as Record<string, unknown>)
+        : root.result && typeof root.result === 'object' && !Array.isArray(root.result)
+        ? (root.result as Record<string, unknown>)
+        : null;
+    if (!title && nested) {
+      const nt = readSiblingText(nested, ['title', 'caption', 'judul', 'name']);
+      if (nt) title = nt;
+    }
+    const thumbRaw =
+      readSiblingText(root, ['thumbnail', 'cover', 'poster', 'thumb']) ||
+      readSiblingText(nested, ['thumbnail', 'cover', 'poster', 'thumb']);
+    const safeCover = safeUrl(thumbRaw);
+    if (safeCover) cover = safeCover;
+  }
+
+  const walk = (
+    node: unknown,
+    keyName: string,
+    lvl: number,
+    parent: Record<string, unknown> | null,
+    parentKey: string
+  ) => {
     if (lvl > 5 || node == null) return;
     if (typeof node === 'string') {
       const url = safeUrl(node);
       if (!url || seen.has(url)) return;
       const lower = url.toLowerCase();
       const lk = keyName.toLowerCase();
+      const pk = parentKey.toLowerCase();
       const isTmpfilesDl = lower.includes('tmpfiles.org/dl/');
 
-      const looksLikeVideo =
-        /\.(mp4|webm|mov|m3u8)(\?|$)/.test(lower) ||
-        lk.includes('video') ||
-        lk === 'hd' ||
-        lk === 'sd' ||
-        lk.includes('nowm') ||
-        lk.includes('play_url');
-      const looksLikeAudio =
-        /\.(mp3|m4a|wav|ogg|flac)(\?|$)/.test(lower) ||
-        lk.includes('audio') ||
-        lk.includes('music') ||
-        lk.includes('mp3') ||
-        lk.includes('sound');
-      const looksLikeImage =
-        /\.(png|jpg|jpeg|webp|gif|bmp)(\?|$)/.test(lower) ||
-        lk.includes('avatar') ||
-        lk.includes('thumb') ||
-        lk.includes('cover') ||
-        lk.includes('image') ||
-        lk.includes('img') ||
-        lk.includes('photo') ||
-        lk.includes('picture') ||
-        lk.includes('poster') ||
-        lk.includes('screenshot') ||
-        lk.includes('result') ||
-        lk.includes('original') ||
-        lk === 'pp' ||
-        lk === 'hd_url' ||
-        (isTmpfilesDl && !looksLikeVideo && !looksLikeAudio) ||
-        (kindHint === 'image' && (lk === 'url' || lk === 'link' || lk === 'data' || lk === 'output'));
+      const siblingType = readSiblingText(parent, ['type', 'label', 'text', 'title', 'name', 'format', 'mime', 'mimeType']);
+      const siblingExt = readSiblingText(parent, ['extension', 'ext']).toLowerCase().replace(/^\./, '');
+      const siblingQuality = readSiblingText(parent, ['quality', 'resolution', 'res']);
+      const siblingSize = readSiblingText(parent, ['size', 'filesize']);
+      const siblingFile = readSiblingText(parent, ['filename', 'fileName']);
+      const metaParts = [siblingQuality, siblingSize].filter(Boolean);
+      const meta = metaParts.length > 0 ? metaParts.join(' · ') : undefined;
 
-      if (looksLikeVideo && !/\.(png|jpg|jpeg|webp|gif)(\?|$)/.test(lower)) {
+      const ctx = `${lk} ${pk} ${siblingType} ${siblingExt} ${siblingFile}`.toLowerCase();
+      const urlIsImage = /\.(png|jpg|jpeg|webp|gif|bmp)(\?|#|$)/.test(lower) || lower.includes('mime_type=image');
+      const urlIsVideo =
+        /\.(mp4|webm|mov|m3u8)(\?|#|$)/.test(lower) ||
+        lower.includes('mime_type=video') ||
+        lower.includes('video/mp4');
+      const urlIsAudio =
+        /\.(mp3|m4a|wav|ogg|flac)(\?|#|$)/.test(lower) ||
+        lower.includes('mime_type=audio') ||
+        lower.includes('ies-music') ||
+        lower.includes('audio/mpeg');
+
+      const labelIsAudio = /\b(mp3|m4a|wav|ogg|flac|audio|music|musik|sound|voice)\b/.test(
+        `${siblingType} ${siblingExt} ${siblingFile}`.toLowerCase()
+      );
+      const labelIsVideo = /\b(mp4|webm|mov|video|hd|4k|uhd|1080p|720p|480p|watermark|nowm)\b/.test(
+        `${siblingType} ${siblingExt} ${siblingFile}`.toLowerCase()
+      );
+      const labelIsImage = /\b(png|jpg|jpeg|webp|gif|photo|foto|image|gambar|cover|thumbnail)\b/.test(
+        `${siblingType} ${siblingExt}`.toLowerCase()
+      );
+
+      const looksLikeVideo =
+        !urlIsImage &&
+        !urlIsAudio &&
+        !labelIsAudio &&
+        (urlIsVideo ||
+          labelIsVideo ||
+          lk.includes('video') ||
+          lk === 'hd' ||
+          lk === 'sd' ||
+          lk.includes('nowm') ||
+          lk.includes('play_url'));
+
+      const looksLikeAudio =
+        !urlIsImage &&
+        (urlIsAudio ||
+          labelIsAudio ||
+          lk.includes('audio') ||
+          lk.includes('music') ||
+          lk.includes('mp3') ||
+          lk.includes('sound'));
+
+      const looksLikeImage =
+        !looksLikeVideo &&
+        !looksLikeAudio &&
+        (urlIsImage ||
+          (labelIsImage && !pk.includes('download')) ||
+          lk.includes('avatar') ||
+          lk.includes('thumb') ||
+          lk.includes('cover') ||
+          lk.includes('image') ||
+          lk.includes('img') ||
+          lk.includes('photo') ||
+          lk.includes('picture') ||
+          lk.includes('poster') ||
+          lk.includes('screenshot') ||
+          lk.includes('result') ||
+          lk.includes('original') ||
+          lk === 'pp' ||
+          lk === 'hd_url' ||
+          isTmpfilesDl ||
+          (kindHint === 'image' && (lk === 'url' || lk === 'link' || lk === 'data' || lk === 'output')));
+
+      if (looksLikeVideo) {
         seen.add(url);
-        rawVideos.push({ url, score: scoreMediaQuality(url, lk) });
+        const label =
+          siblingType ||
+          (siblingQuality ? `Download Video MP4 (${siblingQuality})` : '') ||
+          (keyName && keyName.toLowerCase() !== 'url' ? keyName : 'Download MP4 Video');
+        const ext =
+          siblingExt && ['mp4', 'webm', 'mov'].includes(siblingExt)
+            ? siblingExt
+            : guessExtFromUrl(url, 'mp4');
+        const score = scoreMediaQuality(`${label} ${siblingQuality} ${url}`, lk);
+        rawVideos.push({ url, label, meta, ext, score });
       } else if (looksLikeAudio) {
         seen.add(url);
-        rawAudios.push({ url, score: scoreMediaQuality(url, lk) });
+        const label =
+          siblingType ||
+          (siblingQuality ? `Download Audio MP3 (${siblingQuality})` : '') ||
+          (keyName && keyName.toLowerCase() !== 'url' ? keyName : 'Download MP3 Audio');
+        const ext =
+          siblingExt && ['mp3', 'm4a', 'wav', 'ogg', 'flac'].includes(siblingExt)
+            ? siblingExt
+            : guessExtFromUrl(url, 'mp3');
+        const score = scoreMediaQuality(`${label} ${siblingQuality} ${url}`, lk);
+        rawAudios.push({ url, label, meta, ext, score });
       } else if (looksLikeImage) {
         seen.add(url);
         rawImages.push({ url, score: scoreMediaQuality(url, lk) });
@@ -196,25 +309,30 @@ function collectMediaLinks(
         lk.includes('link') ||
         lk.includes('download') ||
         lk === 'dl' ||
-        lk === 'href'
+        lk === 'href' ||
+        ctx.includes('download')
       ) {
         seen.add(url);
-        links.push({ label: keyName || 'Buka Tautan', url });
+        const cleanLabel =
+          siblingType ||
+          (keyName && keyName.toLowerCase() !== 'url' ? keyName : 'Buka Tautan');
+        links.push({ label: cleanLabel, url });
       }
       return;
     }
     if (Array.isArray(node)) {
-      node.slice(0, 16).forEach((item) => walk(item, keyName, lvl + 1));
+      node.slice(0, 16).forEach((item) => walk(item, keyName, lvl + 1, parent, keyName));
       return;
     }
     if (typeof node === 'object') {
-      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
-        walk(v, k, lvl + 1);
+      const rec = node as Record<string, unknown>;
+      for (const [k, v] of Object.entries(rec)) {
+        walk(v, k, lvl + 1, rec, keyName);
       }
     }
   };
 
-  walk(obj, '', depth);
+  walk(obj, '', depth, null, '');
 
   rawImages.sort((a, b) => b.score - a.score);
   rawVideos.sort((a, b) => b.score - a.score);
@@ -222,9 +340,11 @@ function collectMediaLinks(
 
   return {
     images: rawImages.map((x) => x.url).slice(0, 12),
-    videos: rawVideos.map((x) => x.url).slice(0, 6),
-    audios: rawAudios.map((x) => x.url).slice(0, 6),
+    videos: rawVideos.slice(0, 8),
+    audios: rawAudios.slice(0, 6),
     links: links.slice(0, 12),
+    cover,
+    title,
   };
 }
 
@@ -299,6 +419,7 @@ export function ToolRunnerView({
   const [asciiText, setAsciiText] = useState('');
   const [jsonResult, setJsonResult] = useState<unknown>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [showRaw, setShowRaw] = useState(false);
   const [sfxAudio, setSfxAudio] = useState<string | null>(null);
   const [sfxLoading, setSfxLoading] = useState<string | null>(null);
@@ -489,6 +610,14 @@ export function ToolRunnerView({
     }
   };
 
+  const handleCopyMediaUrl = async (url: string) => {
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      setCopiedUrl(url);
+      window.setTimeout(() => setCopiedUrl((curr) => (curr === url ? null : curr)), 1800);
+    }
+  };
+
   const openLightbox = (src: string, filename = 'wahyudev-hd.png') => {
     setLightboxSrc(src);
     setLightboxName(filename);
@@ -501,7 +630,7 @@ export function ToolRunnerView({
       if (res.type === 'json') {
         const extracted = collectMediaLinks(res.data, tool.kind);
         if (extracted.audios[0]) {
-          setSfxAudio(extracted.audios[0]);
+          setSfxAudio(extracted.audios[0].url);
         } else if (extracted.links[0]) {
           setSfxAudio(extracted.links[0].url);
         }
@@ -1105,116 +1234,276 @@ export function ToolRunnerView({
               tool.kind !== 'lahelu' &&
               tool.kind !== 'sfx' && (
                 <div className="space-y-4">
-                  {extractedMedia && extractedMedia.images.length > 0 && (
-                    <div
-                      className={`grid gap-3 ${
-                        extractedMedia.images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-                      }`}
-                    >
-                      {extractedMedia.images.map((src, i) => {
-                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'png'));
-                        const proxyImg = src.toLowerCase().includes('tmpfiles.org/dl/')
-                          ? buildDownloadUrl(src, dlName)
-                          : src;
-                        return (
-                          <div
-                            key={i}
-                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col"
-                          >
-                            <div className="relative group">
+                  {(() => {
+                    const hasPlayableMedia =
+                      Boolean(extractedMedia && (extractedMedia.videos.length > 0 || extractedMedia.audios.length > 0));
+                    const nonCoverImages =
+                      extractedMedia && hasPlayableMedia
+                        ? extractedMedia.images.filter((img) => img !== extractedMedia.cover)
+                        : extractedMedia?.images || [];
+                    const showMetaFields = flatFields.filter((row) => {
+                      if (!hasPlayableMedia) return true;
+                      return !['title', 'caption', 'judul', 'filename', 'extension', 'quality', 'size'].includes(
+                        row.key.toLowerCase()
+                      );
+                    });
+
+                    return (
+                      <>
+                        {hasPlayableMedia && (extractedMedia?.cover || extractedMedia?.title) && (
+                          <div className="border-2 border-[#2B3444] bg-[#131720] p-3.5 sm:p-4 flex items-center gap-3.5">
+                            {extractedMedia?.cover && (
                               <button
                                 type="button"
-                                onClick={() => openLightbox(proxyImg, dlName)}
-                                className="block w-full cursor-zoom-in"
-                                title="Klik untuk perbesar HD"
+                                onClick={() =>
+                                  openLightbox(
+                                    extractedMedia.cover!,
+                                    makeDownloadName(tool.id, 0, guessExtFromUrl(extractedMedia.cover!, 'jpg'))
+                                  )
+                                }
+                                className="shrink-0 cursor-zoom-in border border-[#2B3444] bg-[#0C0F14] overflow-hidden"
                               >
                                 <img
-                                  src={proxyImg}
-                                  alt={`Hasil HD ${i + 1}`}
+                                  src={extractedMedia.cover}
+                                  alt={extractedMedia.title || tool.title}
                                   decoding="async"
                                   referrerPolicy="no-referrer"
-                                  className="w-full h-auto max-h-[560px] object-contain mx-auto bg-[#0C0F14]"
+                                  className="w-16 h-20 sm:w-20 sm:h-24 object-cover"
                                 />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => openLightbox(proxyImg, dlName)}
-                                aria-label="Perbesar gambar HD"
-                                className="absolute top-2 right-2 p-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] hover:border-[#E5484D] cursor-pointer"
-                              >
-                                <Maximize2 className="w-3.5 h-3.5" />
-                              </button>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              {extractedMedia?.title && (
+                                <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-snug line-clamp-3">
+                                  {extractedMedia.title}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[#8993A6]">
+                                {extractedMedia?.videos.length ? (
+                                  <span className="text-[#34D399] font-bold">
+                                    {extractedMedia.videos.length} Video MP4 siap unduh
+                                  </span>
+                                ) : null}
+                                {extractedMedia?.videos.length && extractedMedia?.audios.length ? (
+                                  <span aria-hidden="true">·</span>
+                                ) : null}
+                                {extractedMedia?.audios.length ? (
+                                  <span className="text-[#FBBF24] font-bold">
+                                    {extractedMedia.audios.length} Audio MP3 siap unduh
+                                  </span>
+                                ) : null}
+                              </div>
                             </div>
-                            <a
-                              href={buildDownloadUrl(src, dlName)}
-                              download={dlName}
-                              className="mt-auto flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Unduh Gambar HD</span>
-                            </a>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        )}
 
-                  {extractedMedia && extractedMedia.videos.length > 0 && (
-                    <div className="space-y-3">
-                      {extractedMedia.videos.map((src, i) => {
-                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'mp4'));
-                        return (
-                          <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] shadow-[3px_3px_0px_#E5484D] overflow-hidden">
-                            <video src={src} controls playsInline className="w-full max-h-[520px]" />
-                            <a
-                              href={buildDownloadUrl(src, dlName)}
-                              download={dlName}
-                              className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Unduh Video #{i + 1}</span>
-                            </a>
+                        {extractedMedia && extractedMedia.videos.length > 0 && (
+                          <div className="space-y-3.5">
+                            {extractedMedia.videos.map((item, i) => {
+                              const dlName = makeDownloadName(tool.id, i, item.ext || 'mp4');
+                              const streamSrc = buildStreamUrl(item.url, dlName);
+                              const dlSrc = buildDownloadUrl(item.url, dlName);
+                              const isCopied = copiedUrl === item.url;
+                              return (
+                                <div
+                                  key={`${item.url}-${i}`}
+                                  className="border-2 border-[#2B3444] bg-[#131720] shadow-[3px_3px_0px_#05070A] overflow-hidden"
+                                >
+                                  <div className="px-4 py-3 border-b border-[#2B3444] flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-8 h-8 bg-[#0C0F14] border border-[#E5484D]/60 text-[#E5484D] flex items-center justify-center shrink-0">
+                                        <Film className="w-4 h-4" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-tight">
+                                          {item.label}
+                                        </p>
+                                        {item.meta && (
+                                          <p className="font-mono text-[10px] text-[#34D399] font-semibold mt-0.5">
+                                            {item.meta}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <a
+                                        href={dlSrc}
+                                        download={dlName}
+                                        title="Unduh Video"
+                                        aria-label={`Unduh ${item.label}`}
+                                        className="w-9 h-9 bg-[#E5484D] text-[#FFFFFF] hover:bg-[#DC2626] flex items-center justify-center transition-colors"
+                                      >
+                                        <Download className="w-4 h-4" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleCopyMediaUrl(item.url)}
+                                        title="Salin Link Video"
+                                        aria-label={`Salin link ${item.label}`}
+                                        className="w-9 h-9 bg-[#0C0F14] border border-[#2B3444] text-[#BFC6D4] hover:text-[#E4E8F0] hover:border-[#E5484D] flex items-center justify-center cursor-pointer transition-colors"
+                                      >
+                                        {isCopied ? (
+                                          <Check className="w-4 h-4 text-[#34D399]" />
+                                        ) : (
+                                          <Copy className="w-4 h-4" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div className="bg-[#0C0F14] p-3">
+                                    <video
+                                      src={streamSrc}
+                                      poster={extractedMedia.cover}
+                                      controls
+                                      playsInline
+                                      preload="metadata"
+                                      className="w-full max-h-[460px] mx-auto bg-[#05070A]"
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        )}
 
-                  {extractedMedia && extractedMedia.audios.length > 0 && (
-                    <div className="space-y-2">
-                      {extractedMedia.audios.map((src, i) => {
-                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'mp3'));
-                        return (
-                          <div key={i} className="p-3 border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] space-y-2">
-                            <audio src={src} controls className="w-full h-10" />
-                            <a
-                              href={buildDownloadUrl(src, dlName)}
-                              download={dlName}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] border border-[#2B3444] hover:bg-[#E5484D] transition-colors"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>Unduh Audio #{i + 1}</span>
-                            </a>
+                        {extractedMedia && extractedMedia.audios.length > 0 && (
+                          <div className="space-y-3">
+                            {extractedMedia.audios.map((item, i) => {
+                              const dlName = makeDownloadName(tool.id, i, item.ext || 'mp3');
+                              const streamSrc = buildStreamUrl(item.url, dlName);
+                              const dlSrc = buildDownloadUrl(item.url, dlName);
+                              const isCopied = copiedUrl === item.url;
+                              return (
+                                <div
+                                  key={`${item.url}-${i}`}
+                                  className="border-2 border-[#2B3444] bg-[#131720] shadow-[3px_3px_0px_#05070A] overflow-hidden"
+                                >
+                                  <div className="px-4 py-3 border-b border-[#2B3444] flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-8 h-8 bg-[#0C0F14] border border-[#F59E0B]/60 text-[#FBBF24] flex items-center justify-center shrink-0">
+                                        <Music2 className="w-4 h-4" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-tight">
+                                          {item.label}
+                                        </p>
+                                        {item.meta && (
+                                          <p className="font-mono text-[10px] text-[#FBBF24] font-semibold mt-0.5">
+                                            {item.meta}
+                                          </p>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <a
+                                        href={dlSrc}
+                                        download={dlName}
+                                        title="Unduh Audio MP3"
+                                        aria-label={`Unduh ${item.label}`}
+                                        className="w-9 h-9 bg-[#191F2A] border border-[#F59E0B]/60 text-[#FBBF24] hover:bg-[#F59E0B] hover:text-[#0C0F14] flex items-center justify-center transition-colors"
+                                      >
+                                        <Download className="w-4 h-4" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleCopyMediaUrl(item.url)}
+                                        title="Salin Link Audio"
+                                        aria-label={`Salin link ${item.label}`}
+                                        className="w-9 h-9 bg-[#0C0F14] border border-[#2B3444] text-[#BFC6D4] hover:text-[#E4E8F0] hover:border-[#F59E0B] flex items-center justify-center cursor-pointer transition-colors"
+                                      >
+                                        {isCopied ? (
+                                          <Check className="w-4 h-4 text-[#34D399]" />
+                                        ) : (
+                                          <Copy className="w-4 h-4" />
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 bg-[#0C0F14]">
+                                    <audio
+                                      src={streamSrc}
+                                      controls
+                                      preload="metadata"
+                                      className="w-full h-10"
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        )}
 
-                  {flatFields.length > 0 && (
-                    <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
-                      {flatFields.map((row) => (
-                        <div key={row.key} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
-                            {row.key}
-                          </span>
-                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] sm:text-right break-words max-w-md whitespace-pre-wrap">
-                            {row.value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        {nonCoverImages.length > 0 && (
+                          <div
+                            className={`grid gap-3 ${
+                              nonCoverImages.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                            }`}
+                          >
+                            {nonCoverImages.map((src, i) => {
+                              const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'png'));
+                              const proxyImg = src.toLowerCase().includes('tmpfiles.org/dl/')
+                                ? buildDownloadUrl(src, dlName)
+                                : src;
+                              return (
+                                <div
+                                  key={i}
+                                  className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col"
+                                >
+                                  <div className="relative group">
+                                    <button
+                                      type="button"
+                                      onClick={() => openLightbox(proxyImg, dlName)}
+                                      className="block w-full cursor-zoom-in"
+                                      title="Klik untuk perbesar HD"
+                                    >
+                                      <img
+                                        src={proxyImg}
+                                        alt={`Hasil HD ${i + 1}`}
+                                        decoding="async"
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-auto max-h-[560px] object-contain mx-auto bg-[#0C0F14]"
+                                      />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openLightbox(proxyImg, dlName)}
+                                      aria-label="Perbesar gambar HD"
+                                      className="absolute top-2 right-2 p-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] hover:border-[#E5484D] cursor-pointer"
+                                    >
+                                      <Maximize2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                  <a
+                                    href={buildDownloadUrl(src, dlName)}
+                                    download={dlName}
+                                    className="mt-auto flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    <span>Unduh Gambar HD</span>
+                                  </a>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {showMetaFields.length > 0 && (
+                          <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
+                            {showMetaFields.map((row) => (
+                              <div key={row.key} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
+                                  {row.key}
+                                </span>
+                                <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] sm:text-right break-words max-w-md whitespace-pre-wrap">
+                                  {row.value}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   {extractedMedia && extractedMedia.links.length > 0 && (
                     <div className="flex flex-wrap gap-2">

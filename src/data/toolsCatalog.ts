@@ -451,7 +451,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'PlaySquare',
     fields: [
-      { key: 'query', label: 'Kata Kunci Video', type: 'text', placeholder: 'contoh: lofi chill indonesia', required: true },
+      { key: 'q', label: 'Kata Kunci Video', type: 'text', placeholder: 'contoh: lofi chill indonesia', required: true },
     ],
   },
   {
@@ -463,19 +463,19 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Play',
     fields: [
-      { key: 'query', label: 'Judul Lagu / Artis', type: 'text', placeholder: 'contoh: hindia evaluasi', required: true },
+      { key: 'q', label: 'Judul Lagu / Artis', type: 'text', placeholder: 'contoh: hindia evaluasi', required: true },
     ],
   },
   {
     id: 'dl-ytvideo',
     title: 'YouTube Video Downloader',
-    subtitle: 'Ambil link unduhan video MP4 dari tautan YouTube.',
+    subtitle: 'Ambil link unduhan video MP4 dari tautan atau judul YouTube.',
     category: 'downloader',
     endpoint: '/api/ytvideo',
     kind: 'json',
     icon: 'Film',
     fields: [
-      { key: 'url', label: 'Link YouTube', type: 'url', placeholder: 'https://youtu.be/...', required: true },
+      { key: 'q', label: 'Link YouTube / Judul Video', type: 'text', placeholder: 'https://youtu.be/... atau judul video', required: true },
     ],
   },
   {
@@ -864,7 +864,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'news',
     icon: 'Search',
     fields: [
-      { key: 'query', label: 'Topik Berita', type: 'text', placeholder: 'Contoh: teknologi', defaultValue: 'teknologi', required: true },
+      { key: 'q', label: 'Topik Berita', type: 'text', placeholder: 'Contoh: teknologi', defaultValue: 'teknologi', required: true },
     ],
   },
   {

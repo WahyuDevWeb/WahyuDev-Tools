@@ -2,6 +2,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'node:stream';
+import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web';
 import nodemailer from 'nodemailer';
 import { isJwtFormat, verifyFirebaseIdTokenLocally } from '../src/lib/firebase-admin.ts';
 import { getDatabaseProvider, isSqlConfigured } from '../src/db/index.ts';
@@ -7224,6 +7226,7 @@ export function createApp() {
   app.get('/api/nexa/download', async (req: Request, res: Response) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     const rawName = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+    const isInline = req.query.inline === '1' || req.query.inline === 'true';
     if (!rawUrl) {
       res.status(400).json({ ok: false, error: 'URL unduhan kosong.' });
       return;
@@ -7242,19 +7245,33 @@ export function createApp() {
       return;
     }
 
+    const reqHeaders: Record<string, string> = {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      Accept: '*/*',
+    };
+    const rangeHeader = req.headers.range;
+    if (typeof rangeHeader === 'string' && rangeHeader.trim()) {
+      reqHeaders.Range = rangeHeader;
+    }
+    const hostLower = parsed.hostname.toLowerCase();
+    if (hostLower.includes('tiktok')) {
+      reqHeaders.Referer = 'https://www.tiktok.com/';
+    } else if (hostLower.includes('instagram') || hostLower.includes('cdninstagram')) {
+      reqHeaders.Referer = 'https://www.instagram.com/';
+    } else if (hostLower.includes('pinimg') || hostLower.includes('pinterest')) {
+      reqHeaders.Referer = 'https://www.pinterest.com/';
+    }
+
     try {
       const upstream = await fetch(parsed.toString(), {
         method: 'GET',
         redirect: 'follow',
-        signal: AbortSignal.timeout(45000),
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          Accept: '*/*',
-        },
+        signal: AbortSignal.timeout(90000),
+        headers: reqHeaders,
       });
 
-      if (!upstream.ok) {
+      if (!upstream.ok && upstream.status !== 206) {
         res.status(upstream.status).json({
           ok: false,
           error: `Gagal mengunduh file (status ${upstream.status}).`,
@@ -7262,8 +7279,8 @@ export function createApp() {
         return;
       }
 
-      const ct = (upstream.headers.get('content-type') || 'application/octet-stream').toLowerCase();
-      if (ct.includes('text/html')) {
+      const rawCt = (upstream.headers.get('content-type') || 'application/octet-stream').toLowerCase();
+      if (rawCt.includes('text/html')) {
         res.status(422).json({
           ok: false,
           error: 'Tautan ini mengarah ke halaman web, bukan file media langsung.',
@@ -7271,42 +7288,83 @@ export function createApp() {
         return;
       }
 
-      const buf = Buffer.from(await upstream.arrayBuffer());
-      const extFromCt = ct.includes('video/mp4')
+      const extHintMatch = rawName.toLowerCase().match(/\.([a-z0-9]{2,5})$/);
+      const extHint = extHintMatch ? extHintMatch[1] : '';
+      let ct = rawCt;
+      if (rawCt.includes('application/octet-stream')) {
+        if (extHint === 'mp4' || extHint === 'm4v') ct = 'video/mp4';
+        else if (extHint === 'webm') ct = 'video/webm';
+        else if (extHint === 'mov') ct = 'video/quicktime';
+        else if (extHint === 'mp3') ct = 'audio/mpeg';
+        else if (extHint === 'm4a') ct = 'audio/mp4';
+        else if (extHint === 'wav') ct = 'audio/wav';
+        else if (extHint === 'ogg') ct = 'audio/ogg';
+        else if (extHint === 'png') ct = 'image/png';
+        else if (extHint === 'jpg' || extHint === 'jpeg') ct = 'image/jpeg';
+        else if (extHint === 'webp') ct = 'image/webp';
+      }
+
+      const extFromCt = ct.includes('video/mp4') || ct.includes('video/')
         ? 'mp4'
-        : ct.includes('video/')
-          ? 'mp4'
-          : ct.includes('audio/mpeg') || ct.includes('audio/mp3')
-            ? 'mp3'
-            : ct.includes('audio/')
-              ? 'mp3'
-              : ct.includes('image/png')
-                ? 'png'
-                : ct.includes('image/webp')
-                  ? 'webp'
-                  : ct.includes('image/gif')
-                    ? 'gif'
-                    : ct.includes('image/jpeg') || ct.includes('image/jpg')
-                      ? 'jpg'
-                      : 'bin';
+        : ct.includes('audio/mpeg') || ct.includes('audio/mp3') || ct.includes('audio/')
+          ? 'mp3'
+          : ct.includes('image/png')
+            ? 'png'
+            : ct.includes('image/webp')
+              ? 'webp'
+              : ct.includes('image/gif')
+                ? 'gif'
+                : ct.includes('image/jpeg') || ct.includes('image/jpg')
+                  ? 'jpg'
+                  : 'bin';
+
       const cleanedName =
         rawName
           .replace(/[^a-z0-9._-]+/gi, '-')
           .replace(/^-|-$/g, '')
-          .slice(0, 64) || `wahyudev-media-${Date.now().toString().slice(-5)}.${extFromCt}`;
+          .slice(0, 72) || `wahyudev-media-${Date.now().toString().slice(-5)}.${extFromCt}`;
       const finalFile = /\.[a-z0-9]{2,5}$/i.test(cleanedName) ? cleanedName : `${cleanedName}.${extFromCt}`;
 
+      res.status(upstream.status === 206 ? 206 : 200);
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', isInline ? 'private, max-age=300' : 'no-store');
       res.setHeader('Content-Type', ct);
-      res.setHeader('Content-Length', String(buf.length));
-      res.setHeader('Content-Disposition', `attachment; filename="${finalFile}"`);
-      res.send(buf);
+      res.setHeader(
+        'Content-Disposition',
+        `${isInline ? 'inline' : 'attachment'}; filename="${finalFile}"`
+      );
+      const acceptRanges = upstream.headers.get('accept-ranges') || 'bytes';
+      res.setHeader('Accept-Ranges', acceptRanges);
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      if (upstream.body) {
+        const nodeStream = Readable.fromWeb(upstream.body as unknown as NodeWebReadableStream);
+        req.on('close', () => {
+          nodeStream.destroy();
+        });
+        nodeStream.on('error', () => {
+          if (!res.headersSent) {
+            res.status(502).json({ ok: false, error: 'Stream media terputus.' });
+          } else {
+            res.end();
+          }
+        });
+        nodeStream.pipe(res);
+      } else {
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        res.setHeader('Content-Length', String(buf.length));
+        res.send(buf);
+      }
     } catch {
-      res.status(502).json({
-        ok: false,
-        error: 'Gagal mengambil file unduhan dari server sumber.',
-      });
+      if (!res.headersSent) {
+        res.status(502).json({
+          ok: false,
+          error: 'Gagal mengambil file unduhan dari server sumber.',
+        });
+      }
     }
   });
 
