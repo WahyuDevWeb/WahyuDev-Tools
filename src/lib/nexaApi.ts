@@ -2,8 +2,11 @@ import type { NexaHealth } from '../types/tools';
 
 export function safeUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed) return null;
+  if (trimmed.startsWith('//')) {
+    trimmed = `https:${trimmed}`;
+  }
   if (trimmed.startsWith('blob:')) return trimmed;
   try {
     const parsed = new URL(trimmed);
@@ -14,6 +17,50 @@ export function safeUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+export function wsrvProxyUrl(rawUrl: string): string {
+  return `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}`;
+}
+
+export function normalizeUserHandle(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/^https?:\/\/(www\.)?[^/]+\//i, '')
+    .replace(/^@+/, '')
+    .split(/[/?#\s]/)[0];
+}
+
+export function normalizeCocInput(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .replace(/^#+\s*/, '');
+}
+
+export function normalizeSoundCloudUrl(raw: string): string {
+  const s = String(raw || '').trim();
+  try {
+    const u = new URL(s);
+    Array.from(u.searchParams.keys()).forEach((k) => {
+      if (k === 'in' || k === 'si' || k.startsWith('utm_')) {
+        u.searchParams.delete(k);
+      }
+    });
+    return u.href;
+  } catch {
+    return s;
+  }
+}
+
+export function applyFieldNormalizer(
+  value: string,
+  normalizer?: 'username' | 'coc' | 'soundcloud'
+): string {
+  if (!normalizer) return value.trim();
+  if (normalizer === 'username') return normalizeUserHandle(value);
+  if (normalizer === 'coc') return normalizeCocInput(value);
+  if (normalizer === 'soundcloud') return normalizeSoundCloudUrl(value);
+  return value.trim();
 }
 
 export function currentClock(): string {
@@ -55,6 +102,79 @@ export interface NexaJsonResult {
 
 export type NexaCallResult = NexaMediaResult | NexaJsonResult;
 
+export async function sniffBlobMime(blob: Blob): Promise<string> {
+  try {
+    const buf = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    const str = String.fromCharCode(...buf);
+    if (str.startsWith('GIF8')) return 'image/gif';
+    if (str.startsWith('RIFF') && str.slice(8, 12) === 'WEBP') return 'image/webp';
+    if (buf[0] === 0x89 && str.slice(1, 4) === 'PNG') return 'image/png';
+    if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+    if (str.slice(4, 8) === 'ftyp') {
+      return /ftyp(heic|heix|mif1|avif)/i.test(str)
+        ? `image/${str.toLowerCase().includes('avif') ? 'avif' : 'heic'}`
+        : 'video/mp4';
+    }
+    if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+      return 'video/webm';
+    }
+    if (str.startsWith('ID3') || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) {
+      return 'audio/mpeg';
+    }
+    if (str.startsWith('OggS')) return 'audio/ogg';
+  } catch {
+    // Ignore sniff failure
+  }
+  return '';
+}
+
+export function bfsFindKey(obj: unknown, keys: string[]): unknown {
+  const queue: unknown[] = [obj];
+  const visited = new Set<unknown>();
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    if (!cur || typeof cur !== 'object' || Array.isArray(cur) || visited.has(cur)) continue;
+    visited.add(cur);
+    const rec = cur as Record<string, unknown>;
+    for (const k of keys) {
+      const val = rec[k];
+      if (val != null && val !== '' && !(Array.isArray(val) && val.length === 0)) {
+        return val;
+      }
+    }
+    Object.values(rec).forEach((v) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) queue.push(v);
+    });
+  }
+  return null;
+}
+
+export function extractPrimaryMediaUrl(obj: unknown): string | null {
+  const v = bfsFindKey(obj, [
+    'download_url',
+    'download',
+    'video_url',
+    'video',
+    'image_url',
+    'image',
+    'gif',
+    'webp',
+    'mp4',
+    'output',
+    'resultUrl',
+    'result_url',
+    'url',
+    'file',
+    'result',
+  ]);
+  if (typeof v === 'string') return safeUrl(v);
+  if (v && typeof v === 'object') {
+    const rec = v as Record<string, unknown>;
+    return safeUrl(rec.url || rec.imageUrl || rec.videoUrl || rec.download_url);
+  }
+  return null;
+}
+
 export async function callNexa(
   endpoint: string,
   params: Record<string, string | undefined>,
@@ -73,17 +193,20 @@ export async function callNexa(
     cache: 'no-store',
   });
 
-  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  const rawCt = (res.headers.get('content-type') || '').toLowerCase();
+  const cleanCt = rawCt.split(';')[0].trim();
 
   if (!res.ok) {
     let errMsg = `Permintaan gagal (status ${res.status}).`;
-    if (ct.includes('application/json')) {
+    if (cleanCt.includes('application/json')) {
       try {
         const body = (await res.json()) as Record<string, unknown>;
         if (typeof body.error === 'string' && body.error.trim()) {
           errMsg = body.error.trim();
         } else if (typeof body.message === 'string' && body.message.trim()) {
           errMsg = body.message.trim();
+        } else if (typeof body.msg === 'string' && body.msg.trim()) {
+          errMsg = body.msg.trim();
         }
       } catch {
         // Keep fallback message
@@ -92,56 +215,76 @@ export async function callNexa(
     throw new Error(errMsg);
   }
 
-  const isBinary =
-    ct.startsWith('image/') ||
-    ct.startsWith('video/') ||
-    ct.startsWith('audio/') ||
-    ct.includes('application/octet-stream');
-
-  if (isBinary) {
-    const blob = await res.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const ext = ct.includes('video/mp4')
-      ? 'mp4'
-      : ct.includes('video/')
-      ? 'mp4'
-      : ct.includes('image/gif')
-      ? 'gif'
-      : ct.includes('image/jpeg') || ct.includes('image/jpg')
-      ? 'jpg'
-      : ct.includes('image/webp')
-      ? 'webp'
-      : ct.includes('audio/')
-      ? 'mp3'
-      : expectMedia
-      ? 'png'
-      : 'bin';
-    const slug = endpoint.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'hasil';
-    return {
-      type: 'media',
-      mime: ct || 'application/octet-stream',
-      blobUrl,
-      filename: `wahyudev-${slug}-${Date.now().toString().slice(-5)}.${ext}`,
-    };
+  const isJsonLike = cleanCt.includes('application/json') || cleanCt.startsWith('text/');
+  if (!isJsonLike) {
+    const rawBlob = await res.blob();
+    let resolvedMime = cleanCt;
+    if (!/^(image|video|audio)\//.test(resolvedMime)) {
+      resolvedMime = (await sniffBlobMime(rawBlob)) || resolvedMime;
+    }
+    if (/^(image|video|audio)\//.test(resolvedMime) || cleanCt.includes('application/octet-stream')) {
+      const typedBlob = rawBlob.type === resolvedMime ? rawBlob : new Blob([rawBlob], { type: resolvedMime || 'application/octet-stream' });
+      const blobUrl = URL.createObjectURL(typedBlob);
+      const ext = resolvedMime.includes('video/mp4')
+        ? 'mp4'
+        : resolvedMime.includes('video/webm')
+        ? 'webm'
+        : resolvedMime.includes('video/')
+        ? 'mp4'
+        : resolvedMime.includes('image/gif')
+        ? 'gif'
+        : resolvedMime.includes('image/jpeg') || resolvedMime.includes('image/jpg')
+        ? 'jpg'
+        : resolvedMime.includes('image/webp')
+        ? 'webp'
+        : resolvedMime.includes('image/png')
+        ? 'png'
+        : resolvedMime.includes('audio/')
+        ? 'mp3'
+        : expectMedia
+        ? 'png'
+        : 'bin';
+      const slug = endpoint.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'hasil';
+      return {
+        type: 'media',
+        mime: resolvedMime || 'application/octet-stream',
+        blobUrl,
+        filename: `wahyudev-${slug}-${Date.now().toString().slice(-5)}.${ext}`,
+      };
+    }
+    // Possibly JSON returned without application/json content-type
+    const textFallback = await rawBlob.text();
+    try {
+      const parsedFallback = JSON.parse(textFallback);
+      validateNexaJsonStatus(parsedFallback);
+      return { type: 'json', data: parsedFallback };
+    } catch (err) {
+      if (err instanceof Error && err.message && !err.message.includes('JSON')) {
+        throw err;
+      }
+    }
   }
 
   const data = await res.json();
-  if (
-    data &&
-    typeof data === 'object' &&
-    'status' in data &&
-    (data as Record<string, unknown>).status === false
-  ) {
+  validateNexaJsonStatus(data);
+
+  return { type: 'json', data };
+}
+
+function validateNexaJsonStatus(data: unknown): void {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+  const rec = data as Record<string, unknown>;
+  if (rec.status === false || rec.success === false || rec.ok === false) {
     const msg =
-      typeof (data as Record<string, unknown>).message === 'string'
-        ? String((data as Record<string, unknown>).message)
-        : typeof (data as Record<string, unknown>).error === 'string'
-        ? String((data as Record<string, unknown>).error)
+      typeof rec.message === 'string' && rec.message.trim()
+        ? rec.message.trim()
+        : typeof rec.error === 'string' && rec.error.trim()
+        ? rec.error.trim()
+        : typeof rec.msg === 'string' && rec.msg.trim()
+        ? rec.msg.trim()
         : 'Layanan tidak mengembalikan hasil untuk input tersebut.';
     throw new Error(msg);
   }
-
-  return { type: 'json', data };
 }
 
 export function copyTextToClipboard(text: string): Promise<boolean> {
@@ -181,35 +324,164 @@ export function buildStreamUrl(rawUrl: string, filename?: string): string {
   return `/api/nexa/download?${qs.toString()}`;
 }
 
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+
+export interface UploadedFileMeta {
+  url: string;
+  name?: string;
+  sizeHuman?: string;
+  extension?: string;
+  mime?: string;
+  expiresIn?: string;
+  expiresAt?: string;
+  expiresAtUnix?: number;
+  remainingSeconds?: number;
+  remaining?: string;
+  autoDelete?: boolean;
+  permanent?: boolean;
+  infoUrl?: string;
+}
+
+export async function uploadMediaForTool(file: File): Promise<UploadedFileMeta> {
+  if (file.size === 0) {
+    throw new Error('Berkas kosong atau tidak terbaca.');
+  }
+  if (file.size > 100 * 1024 * 1024) {
+    throw new Error('Ukuran berkas maksimal 100 MB.');
+  }
+
+  const res = await fetch('/api/nexa/upload-media', {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-Upload-Filename': encodeURIComponent(file.name || 'berkas'),
+    },
+    body: file,
+  });
+
+  const body = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    url?: string;
+    filename?: string;
+    file?: UploadedFileMeta;
+    error?: string;
+  } | null;
+
+  if (!res.ok || !body?.ok || !body.url) {
+    throw new Error(body?.error || 'Gagal mengunggah berkas. Coba lagi sebentar.');
+  }
+
+  return body.file || { url: body.url, name: body.filename || file.name, mime: file.type };
+}
+
 export async function uploadImageForTool(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Pilih file gambar (PNG, JPG, WebP, atau GIF).');
   }
-  if (file.size > 6 * 1024 * 1024) {
-    throw new Error('Ukuran foto maksimal 6 MB.');
+  const uploaded = await uploadMediaForTool(file);
+  return uploaded.url;
+}
+
+async function fetchHlsBuffer(url: string): Promise<ArrayBuffer> {
+  const tryFetch = async (target: string): Promise<ArrayBuffer> => {
+    const res = await fetch(target, {
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.arrayBuffer();
+  };
+
+  try {
+    return await tryFetch(url);
+  } catch {
+    // Retry via server download proxy to bypass SoundCloud CDN CORS restrictions
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await tryFetch(buildStreamUrl(url));
+      } catch (err) {
+        if (attempt >= 1) throw err;
+        await new Promise((ok) => setTimeout(ok, 800 * (attempt + 1)));
+      }
+    }
+    throw new Error('Gagal mengunduh segmen HLS.');
+  }
+}
+
+export async function downloadHlsAudio(
+  playlistUrl: string,
+  filename: string,
+  onProgress?: (label: string) => void
+): Promise<void> {
+  onProgress?.('Menyiapkan...');
+  const readText = async (u: string) => new TextDecoder().decode(await fetchHlsBuffer(u));
+  const parseLines = (txt: string) =>
+    txt
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+  let base = playlistUrl;
+  let manifest = await readText(base);
+
+  if (manifest.includes('#EXT-X-STREAM-INF')) {
+    const lines = parseLines(manifest);
+    const idx = lines.findIndex((l) => l.startsWith('#EXT-X-STREAM-INF'));
+    const sub = lines.slice(idx + 1).find((l) => !l.startsWith('#'));
+    if (sub) {
+      base = new URL(sub, base).href;
+      manifest = await readText(base);
+    }
   }
 
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('Gagal membaca file foto.'));
-    };
-    reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
-    reader.readAsDataURL(file);
-  });
-
-  const res = await fetch('/api/nexa/upload-image', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dataUrl, filename: file.name }),
-  });
-
-  const body = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
-  if (!res.ok || !body?.ok || !body.url) {
-    throw new Error(body?.error || 'Gagal mengunggah foto. Coba lagi sebentar.');
+  if (!manifest.startsWith('#EXTM3U')) {
+    throw new Error('Playlist audio tidak valid.');
   }
-  return body.url;
+  if (/#EXT-X-KEY:(?!METHOD=NONE)/.test(manifest)) {
+    throw new Error('Stream audio ini terenkripsi dan tidak bisa diunduh.');
+  }
+
+  const mapMatch = manifest.match(/#EXT-X-MAP:URI="([^"]+)"/);
+  const mapUri = mapMatch ? [mapMatch[1]] : [];
+  const segmentUrls = mapUri
+    .concat(parseLines(manifest).filter((l) => !l.startsWith('#')))
+    .map((line) => new URL(line, base).href);
+
+  if (segmentUrls.length === 0) {
+    throw new Error('Segmen audio tidak ditemukan di playlist.');
+  }
+
+  const parts = new Array<ArrayBuffer>(segmentUrls.length);
+  let nextIdx = 0;
+  let doneCount = 0;
+  let aborted = false;
+
+  const worker = async () => {
+    while (nextIdx < segmentUrls.length && !aborted) {
+      const idx = nextIdx++;
+      try {
+        parts[idx] = await fetchHlsBuffer(segmentUrls[idx]);
+      } catch (err) {
+        aborted = true;
+        throw err;
+      }
+      doneCount++;
+      onProgress?.(`${Math.round((doneCount / segmentUrls.length) * 100)}%`);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(4, segmentUrls.length) }, worker));
+  const outBlob = new Blob(parts, { type: mapUri.length > 0 ? 'audio/mp4' : 'audio/mpeg' });
+  triggerBlobDownload(outBlob, filename);
 }
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -237,7 +509,6 @@ export async function runLocalPngToJpg(imageSource: string): Promise<NexaMediaRe
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas tidak tersedia di browser.');
 
-  // Fill white matte behind transparent PNG regions
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0, w, h);
@@ -295,7 +566,6 @@ export async function runLocalImageToAscii(
   }
   const text = lines.join('\n');
 
-  // Render crisp HD monochrome PNG of the ASCII artwork
   const fontSize = 14;
   const lineHeight = 16;
   const charW = 8.4;
@@ -332,4 +602,3 @@ export async function runLocalImageToAscii(
     },
   };
 }
-

@@ -140,7 +140,7 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'text', label: 'Pesan Quote', type: 'textarea', placeholder: 'Tulis kutipan...', defaultValue: 'Ngoding malam ditemani kopi.', required: true },
       { key: 'time', label: 'Jam', type: 'text', defaultValue: currentClock(), required: true },
-      { key: 'url', label: 'URL Foto Profil', type: 'url', placeholder: 'https://...', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'url', label: 'URL Foto Profil', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
     ],
   },
   {
@@ -154,7 +154,7 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'name', label: 'Nama / Username', type: 'text', defaultValue: 'wahyudevweb', required: true },
       { key: 'text', label: 'Isi Komentar', type: 'textarea', defaultValue: 'Tools ini langsung jalan di web tanpa ribet!', required: true },
-      { key: 'url', label: 'URL Avatar', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'url', label: 'URL Avatar', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
     ],
   },
   {
@@ -169,7 +169,7 @@ export const TOOLS: ToolDefinition[] = [
       { key: 'usn', label: 'Nama Kontak', type: 'text', defaultValue: 'WahyuDev', required: true },
       { key: 'phone', label: 'Nomor Telepon', type: 'text', defaultValue: '+62 812-3456-7890', required: true },
       { key: 'text', label: 'Isi Pesan', type: 'textarea', defaultValue: 'Bro, web WahyuDev Tools sudah rilis nih!', required: true },
-      { key: 'pp', label: 'URL Foto Profil', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'pp', label: 'URL Foto Profil', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
       {
         key: 'mode',
         label: 'Tema Chat',
@@ -180,6 +180,8 @@ export const TOOLS: ToolDefinition[] = [
           { label: 'Light Mode', value: 'light' },
         ],
       },
+      { key: 'tag', label: 'Tag (opsional)', type: 'text', placeholder: 'ara-ara', required: false },
+      { key: 'img', label: 'Gambar Lampiran (opsional)', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: false },
     ],
   },
   {
@@ -245,7 +247,7 @@ export const TOOLS: ToolDefinition[] = [
     icon: 'Swords',
     fields: [
       { key: 'username', label: 'Nickname MLBB', type: 'text', defaultValue: 'WahyuDev', required: true },
-      { key: 'avatar', label: 'URL Avatar', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'avatar', label: 'URL Avatar', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
     ],
   },
   {
@@ -299,8 +301,8 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'usn', label: 'Username', type: 'text', defaultValue: 'wahyudevweb', required: true },
       { key: 'name', label: 'Nama Tampilan', type: 'text', defaultValue: 'Wahyu Ramadhan', required: true },
-      { key: 'avatar', label: 'URL Avatar', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
-      { key: 'photo', label: 'URL Foto Story', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'avatar', label: 'URL Avatar', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'photo', label: 'URL Foto Story', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
     ],
   },
   {
@@ -314,7 +316,7 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'name', label: 'Nama Penelepon', type: 'text', defaultValue: 'Sahabat Lama', required: true },
       { key: 'duration', label: 'Durasi', type: 'text', defaultValue: '04:20', required: true },
-      { key: 'ppurl', label: 'URL Foto', type: 'url', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'ppurl', label: 'URL Foto', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
     ],
   },
   {
@@ -339,7 +341,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'QrCode',
     fields: [
-      { key: 'url', label: 'Tautan / Teks', type: 'text', defaultValue: 'https://github.com/WahyuDevWeb', required: true },
+      { key: 'url', label: 'Tautan / Teks (bisa upload gambar)', type: 'text', mediaType: 'image', defaultValue: 'https://github.com/WahyuDevWeb', required: true },
     ],
   },
 
@@ -439,7 +441,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Radio',
     fields: [
-      { key: 'url', label: 'Link SoundCloud', type: 'url', placeholder: 'https://soundcloud.com/...', required: true },
+      { key: 'url', label: 'Link SoundCloud', type: 'url', placeholder: 'https://soundcloud.com/...', normalizer: 'soundcloud', required: true },
     ],
   },
   {
@@ -515,7 +517,7 @@ export const TOOLS: ToolDefinition[] = [
     icon: 'Box',
     featured: true,
     fields: [
-      { key: 'username', label: 'Username Roblox', type: 'text', placeholder: 'Contoh: Linkmon99', defaultValue: 'Linkmon99', required: true },
+      { key: 'username', label: 'Username Roblox', type: 'text', placeholder: 'Contoh: Linkmon99', defaultValue: 'Linkmon99', normalizer: 'username', required: true },
     ],
   },
   {
@@ -564,7 +566,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Castle',
     fields: [
-      { key: 'name', label: 'Nama Pemain / Klan', type: 'text', placeholder: 'Contoh: Indonesia', required: true },
+      { key: 'name', label: 'Nama Klan / Tag Pemain', type: 'text', placeholder: 'Contoh: perjuangan atau #TAG', normalizer: 'coc', required: true },
     ],
   },
   {
@@ -576,7 +578,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Instagram',
     fields: [
-      { key: 'username', label: 'Username Instagram', type: 'text', placeholder: 'tanpa @', required: true },
+      { key: 'username', label: 'Username Instagram', type: 'text', placeholder: 'tanpa @', normalizer: 'username', required: true },
     ],
   },
   {
@@ -588,7 +590,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'AtSign',
     fields: [
-      { key: 'username', label: 'Username TikTok', type: 'text', placeholder: 'tanpa @', defaultValue: 'wahyudevweb', required: true },
+      { key: 'username', label: 'Username TikTok', type: 'text', placeholder: 'tanpa @', defaultValue: 'wahyudevweb', normalizer: 'username', required: true },
     ],
   },
   {
@@ -600,7 +602,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Github',
     fields: [
-      { key: 'user', label: 'Username GitHub', type: 'text', placeholder: 'Contoh: WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
+      { key: 'user', label: 'Username GitHub', type: 'text', placeholder: 'Contoh: WahyuDevWeb', defaultValue: 'WahyuDevWeb', normalizer: 'username', required: true },
     ],
   },
   {
@@ -705,7 +707,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'ai',
     icon: 'ScanSearch',
     fields: [
-      { key: 'url', label: 'URL Gambar Publik', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'URL Gambar Publik', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
   },
   {
@@ -782,7 +784,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'lahelu',
     icon: 'Laugh',
     fields: [
-      { key: 'q', label: 'Kata Kunci Meme', type: 'text', placeholder: 'Contoh: programmer / kucing', defaultValue: 'programmer', required: true },
+      { key: 'query', label: 'Kata Kunci Meme', type: 'text', placeholder: 'Contoh: programmer / kucing', defaultValue: 'programmer', required: true },
     ],
   },
   {
@@ -864,7 +866,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'news',
     icon: 'Search',
     fields: [
-      { key: 'q', label: 'Topik Berita', type: 'text', placeholder: 'Contoh: teknologi', defaultValue: 'teknologi', required: true },
+      { key: 'query', label: 'Topik Berita', type: 'text', placeholder: 'Contoh: teknologi', defaultValue: 'teknologi', required: true },
     ],
   },
   {
@@ -904,13 +906,14 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'tools-removebg',
     title: 'Hapus Background (v1)',
-    subtitle: 'Buang latar belakang foto dari URL secara instan.',
+    subtitle: 'Buang latar belakang foto dari URL atau upload secara instan.',
     category: 'info',
     endpoint: '/tools/remove/',
     kind: 'image',
     icon: 'Eraser',
+    transparentChecker: true,
     fields: [
-      { key: 'url', label: 'URL Foto Publik', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
   },
   {
@@ -921,8 +924,9 @@ export const TOOLS: ToolDefinition[] = [
     endpoint: '/api/removebgv2/',
     kind: 'image',
     icon: 'Scissors',
+    transparentChecker: true,
     fields: [
-      { key: 'url', label: 'URL Foto Publik', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
   },
   {
@@ -934,19 +938,32 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'json',
     icon: 'Wand2',
     fields: [
-      { key: 'url', label: 'URL Foto Publik', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+    ],
+  },
+  {
+    id: 'tools-autotrace',
+    title: 'Auto Trace (PNG ke XML)',
+    subtitle: 'Ubah gambar vektor/foto menjadi project XML Alight Motion.',
+    category: 'info',
+    endpoint: '/api/autotrace/',
+    kind: 'json',
+    icon: 'PenLine',
+    badge: 'BARU',
+    fields: [
+      { key: 'url', label: 'Gambar (Wajib Upload)', type: 'url', mediaType: 'image', uploadRequired: true, placeholder: 'Upload gambar dulu', required: true },
     ],
   },
   {
     id: 'tools-pngtojpg',
     title: 'Konversi PNG ke JPG',
-    subtitle: 'Ubah gambar format PNG dari tautan menjadi JPG ringan.',
+    subtitle: 'Ubah gambar format PNG menjadi JPG ringan.',
     category: 'info',
     endpoint: '/api/pngtojpg/',
     kind: 'image',
     icon: 'FileImage',
     fields: [
-      { key: 'url', label: 'URL Gambar PNG', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'Gambar PNG', type: 'url', mediaType: 'image', accept: 'image/png', placeholder: 'https://... atau upload PNG', required: true },
     ],
   },
   {
@@ -958,8 +975,74 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Terminal',
     fields: [
-      { key: 'url', label: 'URL Gambar Publik', type: 'url', placeholder: 'https://...', required: true },
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
+  },
+  {
+    id: 'tools-mp4toascii',
+    title: 'MP4 ke ASCII Video',
+    subtitle: 'Konversi video MP4 menjadi video animasi karakter ASCII.',
+    category: 'info',
+    endpoint: '/api/toascli/',
+    kind: 'video',
+    icon: 'Terminal',
+    badge: 'BARU',
+    fields: [
+      { key: 'url', label: 'Video MP4', type: 'url', mediaType: 'video', accept: 'video/*', placeholder: 'https://...mp4 atau upload video', required: true },
+    ],
+  },
+  {
+    id: 'tools-fotolive',
+    title: 'Foto Live (Video ke GIF)',
+    subtitle: 'Ubah klip video MP4 menjadi animasi Foto Live siap bagikan.',
+    category: 'info',
+    endpoint: '/api/fotolive/',
+    kind: 'image',
+    icon: 'Film',
+    badge: 'BARU',
+    fields: [
+      { key: 'url', label: 'Video MP4', type: 'url', mediaType: 'video', accept: 'video/*', placeholder: 'https://...mp4 atau upload video', required: true },
+    ],
+  },
+  {
+    id: 'tools-wink',
+    title: 'Wink HD Enhancer',
+    subtitle: 'Perhalus dan tingkatkan detail gambar secara instan dengan Wink HD.',
+    category: 'info',
+    endpoint: '/api/wink',
+    kind: 'json',
+    icon: 'Wand2',
+    badge: 'BARU',
+    fields: [
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+    ],
+  },
+  {
+    id: 'tools-ngl',
+    title: 'Kirim Pesan NGL',
+    subtitle: 'Kirim pesan anonim ke tautan NGL sesuai jumlah yang diinginkan.',
+    category: 'info',
+    endpoint: '/tools/nglspam/',
+    kind: 'json',
+    icon: 'Send',
+    badge: 'BARU',
+    fields: [
+      { key: 'url', label: 'Link NGL', type: 'url', placeholder: 'https://ngl.link/username', required: true },
+      { key: 'pesan', label: 'Isi Pesan', type: 'text', placeholder: 'hallo', required: true },
+      { key: 'jumlah', label: 'Jumlah', type: 'text', placeholder: '1', defaultValue: '1', required: true },
+    ],
+  },
+  {
+    id: 'tools-uploader',
+    title: 'Pusat Unggah Berkas',
+    subtitle: 'Upload gambar, video, atau audio hingga 100 MB untuk dapat link langsung.',
+    category: 'info',
+    endpoint: '/uploader',
+    kind: 'uploader',
+    icon: 'HardDriveDownload',
+    featured: true,
+    badge: 'BARU',
+    fields: [],
   },
   {
     id: 'tools-ss',
@@ -1152,93 +1235,16 @@ export const TOOLS: ToolDefinition[] = [
     ],
   },
   {
-    id: 'animasu-search',
-    title: 'Animasu Cari Anime',
-    subtitle: 'Cari judul anime subtitle Indonesia dari database Animasu.',
+    id: 'anime-viewer',
+    title: 'Nonton Anime Sub Indo',
+    subtitle: 'Jelajahi anime ongoing, tamat, populer, jadwal rilis, dan tonton episode langsung.',
     category: 'hiburan',
     endpoint: '/animasu',
-    kind: 'json',
-    icon: 'Search',
+    kind: 'anime',
+    icon: 'PlaySquare',
+    featured: true,
     badge: 'BARU',
-    fields: [
-      { key: 'search', label: 'Judul Anime', type: 'text', placeholder: 'Contoh: naruto', defaultValue: 'naruto', required: true },
-    ],
-  },
-  {
-    id: 'animasu-ongoing',
-    title: 'Animasu Anime Ongoing',
-    subtitle: 'Daftar anime terbaru yang sedang tayang di Animasu.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'Flame',
-    badge: 'BARU',
-    fields: [
-      { key: 'ongoing', label: 'Mode', type: 'text', defaultValue: '1', required: true },
-      { key: 'page', label: 'Halaman', type: 'text', defaultValue: '1', required: true },
-    ],
-  },
-  {
-    id: 'animasu-completed',
-    title: 'Animasu Anime Tamat',
-    subtitle: 'Daftar anime yang sudah selesai tayang di Animasu.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'BadgeCheck',
-    fields: [
-      { key: 'completed', label: 'Mode', type: 'text', defaultValue: '1', required: true },
-      { key: 'page', label: 'Halaman', type: 'text', defaultValue: '1', required: true },
-    ],
-  },
-  {
-    id: 'animasu-popular',
-    title: 'Animasu Anime Populer',
-    subtitle: 'Daftar anime paling populer dan banyak ditonton.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'Flame',
-    fields: [
-      { key: 'popular', label: 'Mode', type: 'text', defaultValue: '1', required: true },
-      { key: 'page', label: 'Halaman', type: 'text', defaultValue: '1', required: true },
-    ],
-  },
-  {
-    id: 'animasu-schedule',
-    title: 'Animasu Jadwal Rilis',
-    subtitle: 'Cek jadwal rilis episode anime terbaru mingguan.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'Clock',
-    fields: [
-      { key: 'schedule', label: 'Mode Jadwal', type: 'text', defaultValue: '1', required: true },
-    ],
-  },
-  {
-    id: 'animasu-details',
-    title: 'Animasu Detail Anime',
-    subtitle: 'Lihat sinopsis, skor, genre, dan daftar episode anime.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'FileText',
-    fields: [
-      { key: 'details', label: 'Slug / URL Anime', type: 'text', placeholder: 'Masukkan slug dari hasil pencarian...', required: true },
-    ],
-  },
-  {
-    id: 'animasu-stream',
-    title: 'Animasu Link Stream',
-    subtitle: 'Ambil link server streaming untuk episode anime tertentu.',
-    category: 'hiburan',
-    endpoint: '/animasu',
-    kind: 'json',
-    icon: 'Play',
-    fields: [
-      { key: 'stream', label: 'Slug Episode', type: 'text', placeholder: 'Masukkan slug episode...', required: true },
-    ],
+    fields: [],
   },
   {
     id: 'chords-search',
@@ -1281,14 +1287,14 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'tools-upscale',
     title: 'AI Upscale HD Gambar',
-    subtitle: 'Perjelas dan tingkatkan resolusi gambar dari tautan URL.',
+    subtitle: 'Perjelas dan tingkatkan resolusi gambar dari tautan URL atau upload.',
     category: 'info',
     endpoint: '/api/upscale',
     kind: 'image',
     icon: 'ImagePlus',
     badge: 'BARU',
     fields: [
-      { key: 'url', label: 'URL Gambar', type: 'url', placeholder: 'https://contoh.com/gambar.jpg', required: true },
+      { key: 'url', label: 'Gambar', type: 'url', mediaType: 'image', placeholder: 'https://contoh.com/gambar.jpg atau upload', required: true },
     ],
   },
   {

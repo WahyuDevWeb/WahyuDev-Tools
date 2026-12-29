@@ -8005,6 +8005,7 @@ export function createApp() {
     '/api/stickerget',
     '/api/upscale',
     '/api/mcpdl/',
+    '/tools/nglspam/',
     // Keyed endpoints
     ...Array.from(NEXA_KEYED_PATHS),
   ]);
@@ -8076,6 +8077,201 @@ export function createApp() {
     return false;
   };
 
+  const sniffBufferMime = (buf: Buffer): string => {
+    if (!buf || buf.length < 4) return '';
+    const head12 = buf.subarray(0, Math.min(16, buf.length)).toString('latin1');
+    if (head12.startsWith('GIF8')) return 'image/gif';
+    if (head12.startsWith('RIFF') && head12.slice(8, 12) === 'WEBP') return 'image/webp';
+    if (buf[0] === 0x89 && head12.slice(1, 4) === 'PNG') return 'image/png';
+    if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg';
+    if (head12.slice(4, 8) === 'ftyp') {
+      return /ftyp(heic|heix|mif1|avif)/i.test(head12)
+        ? `image/${head12.toLowerCase().includes('avif') ? 'avif' : 'heic'}`
+        : 'video/mp4';
+    }
+    if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'video/webm';
+    if (head12.startsWith('ID3') || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+    if (head12.startsWith('OggS')) return 'audio/ogg';
+    return '';
+  };
+
+  interface ClooudFileInfo {
+    url: string;
+    name?: string;
+    sizeHuman?: string;
+    extension?: string;
+    mime?: string;
+    expiresIn?: string;
+    expiresAt?: string;
+    expiresAtUnix?: number;
+    remainingSeconds?: number;
+    remaining?: string;
+    autoDelete?: boolean;
+    permanent?: boolean;
+    infoUrl?: string;
+  }
+
+  const uploadBufferToClooud = async (
+    buffer: Buffer,
+    mime: string,
+    filename: string
+  ): Promise<ClooudFileInfo> => {
+    const fd = new FormData();
+    fd.append('files[]', new Blob([new Uint8Array(buffer)], { type: mime }), filename);
+    const upRes = await fetch('https://clooud.my.id/uploder/', {
+      method: 'POST',
+      body: fd,
+      signal: AbortSignal.timeout(120000),
+      headers: {
+        'User-Agent': 'WahyuDevTools/1.0 (+https://clooud.my.id/uploder/)',
+      },
+    });
+    const payload = (await upRes.json().catch(() => null)) as {
+      success?: boolean;
+      error?: string;
+      message?: string;
+      files?: ClooudFileInfo[];
+    } | null;
+    const fileObj = payload?.files?.[0];
+    if (!upRes.ok || !payload?.success || !fileObj?.url) {
+      throw new Error(payload?.error || payload?.message || `Upload clooud gagal (${upRes.status}).`);
+    }
+    return fileObj;
+  };
+
+  const uploadImageBufferToTmpfiles = async (
+    buffer: Buffer,
+    mime: string,
+    filename: string
+  ): Promise<ClooudFileInfo> => {
+    const fd = new FormData();
+    fd.append('file', new Blob([new Uint8Array(buffer)], { type: mime }), filename);
+    const uploadRes = await fetch('https://tmpfiles.org/api/v1/upload', {
+      method: 'POST',
+      body: fd,
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!uploadRes.ok) {
+      throw new Error(`Server upload sementara sibuk (${uploadRes.status}).`);
+    }
+    const payload = (await uploadRes.json().catch(() => null)) as { status?: string; data?: { url?: string } } | null;
+    const pageUrl = typeof payload?.data?.url === 'string' ? payload.data.url.trim() : '';
+    if (!pageUrl) {
+      throw new Error('Gagal mendapatkan tautan hasil upload.');
+    }
+    const directUrl = pageUrl.replace(/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i, 'https://tmpfiles.org/dl/');
+    return {
+      url: directUrl,
+      name: filename,
+      mime,
+    };
+  };
+
+  app.post(
+    '/api/nexa/upload-media',
+    express.raw({
+      type: ['image/*', 'video/*', 'audio/*', 'application/octet-stream'],
+      limit: '100mb',
+    }),
+    async (req: Request, res: Response) => {
+      try {
+        const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        if (buffer.length === 0) {
+          res.status(400).json({ ok: false, error: 'Berkas kosong atau gagal dibaca.' });
+          return;
+        }
+        if (buffer.length > 100 * 1024 * 1024) {
+          res.status(400).json({ ok: false, error: 'Ukuran berkas maksimal 100 MB.' });
+          return;
+        }
+
+        const headerCt = String(req.headers['content-type'] || '')
+          .split(';')[0]
+          .trim()
+          .toLowerCase();
+        const sniffed = sniffBufferMime(buffer);
+        const mime =
+          /^(image|video|audio)\//.test(headerCt)
+            ? headerCt === 'image/jpg'
+              ? 'image/jpeg'
+              : headerCt
+            : sniffed || 'application/octet-stream';
+
+        if (!/^(image|video|audio)\//.test(mime) && !sniffed) {
+          res.status(400).json({
+            ok: false,
+            error: 'Format berkas harus gambar, video, atau audio yang didukung.',
+          });
+          return;
+        }
+
+        const rawNameHeader = typeof req.headers['x-upload-filename'] === 'string'
+          ? req.headers['x-upload-filename']
+          : 'berkas';
+        let decodedName = rawNameHeader;
+        try {
+          decodedName = decodeURIComponent(rawNameHeader);
+        } catch {
+          // Keep raw name
+        }
+
+        const fallbackExt =
+          mime === 'image/png'
+            ? 'png'
+            : mime === 'image/webp'
+            ? 'webp'
+            : mime === 'image/gif'
+            ? 'gif'
+            : mime.startsWith('image/')
+            ? 'jpg'
+            : mime === 'video/webm'
+            ? 'webm'
+            : mime.startsWith('video/')
+            ? 'mp4'
+            : mime === 'audio/ogg'
+            ? 'ogg'
+            : mime === 'audio/mp4'
+            ? 'm4a'
+            : 'mp3';
+
+        const origExtMatch = decodedName.toLowerCase().match(/\.([a-z0-9]{2,5})$/);
+        const ext = origExtMatch ? origExtMatch[1] : fallbackExt;
+        const safeBase =
+          decodedName
+            .replace(/\.[^.]+$/, '')
+            .replace(/[^a-z0-9._-]+/gi, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 40) || 'berkas';
+        const finalName = `${safeBase}.${ext}`;
+
+        let fileInfo: ClooudFileInfo | null = null;
+        try {
+          fileInfo = await uploadBufferToClooud(buffer, mime, finalName);
+        } catch (clooudErr) {
+          if (mime.startsWith('image/') && buffer.length <= 6 * 1024 * 1024) {
+            fileInfo = await uploadImageBufferToTmpfiles(buffer, mime, finalName);
+          } else {
+            throw clooudErr;
+          }
+        }
+
+        res.setHeader('Cache-Control', 'no-store');
+        res.json({
+          ok: true,
+          url: fileInfo.url,
+          filename: fileInfo.name || finalName,
+          file: fileInfo,
+        });
+      } catch (err) {
+        const msg = err instanceof Error && err.message ? err.message : 'Gagal mengunggah berkas.';
+        res.status(502).json({
+          ok: false,
+          error: msg,
+        });
+      }
+    }
+  );
+
   app.post('/api/nexa/upload-image', async (req: Request, res: Response) => {
     try {
       const body = req.body as { dataUrl?: unknown; filename?: unknown };
@@ -8111,41 +8307,19 @@ export function createApp() {
           .slice(0, 32) || 'foto';
       const finalName = `${safeBase}.${ext}`;
 
-      const fd = new FormData();
-      fd.append('file', new Blob([buffer], { type: mime }), finalName);
-
-      const uploadRes = await fetch('https://tmpfiles.org/api/v1/upload', {
-        method: 'POST',
-        body: fd,
-        signal: AbortSignal.timeout(20000),
-      });
-
-      if (!uploadRes.ok) {
-        res.status(502).json({
-          ok: false,
-          error: 'Server upload foto sedang sibuk. Coba lagi sebentar.',
-        });
-        return;
+      let fileInfo: ClooudFileInfo;
+      try {
+        fileInfo = await uploadBufferToClooud(buffer, mime, finalName);
+      } catch {
+        fileInfo = await uploadImageBufferToTmpfiles(buffer, mime, finalName);
       }
-
-      const payload = (await uploadRes.json()) as { status?: string; data?: { url?: string } };
-      const pageUrl = typeof payload?.data?.url === 'string' ? payload.data.url.trim() : '';
-      if (!pageUrl) {
-        res.status(502).json({
-          ok: false,
-          error: 'Gagal mendapatkan tautan foto hasil upload.',
-        });
-        return;
-      }
-
-      // Convert https://tmpfiles.org/<id>/<file> -> https://tmpfiles.org/dl/<id>/<file>
-      const directUrl = pageUrl.replace(/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i, 'https://tmpfiles.org/dl/');
 
       res.setHeader('Cache-Control', 'no-store');
       res.json({
         ok: true,
-        url: directUrl,
+        url: fileInfo.url,
         filename: finalName,
+        file: fileInfo,
       });
     } catch {
       res.status(502).json({
@@ -8193,13 +8367,15 @@ export function createApp() {
       reqHeaders.Referer = 'https://www.instagram.com/';
     } else if (hostLower.includes('pinimg') || hostLower.includes('pinterest')) {
       reqHeaders.Referer = 'https://www.pinterest.com/';
+    } else if (hostLower.includes('sndcdn') || hostLower.includes('soundcloud')) {
+      reqHeaders.Referer = 'https://soundcloud.com/';
     }
 
     try {
       const upstream = await fetch(parsed.toString(), {
         method: 'GET',
         redirect: 'follow',
-        signal: AbortSignal.timeout(90000),
+        signal: AbortSignal.timeout(120000),
         headers: reqHeaders,
       });
 
@@ -8223,7 +8399,7 @@ export function createApp() {
       const extHintMatch = rawName.toLowerCase().match(/\.([a-z0-9]{2,5})$/);
       const extHint = extHintMatch ? extHintMatch[1] : '';
       let ct = rawCt;
-      if (rawCt.includes('application/octet-stream')) {
+      if (rawCt.includes('application/octet-stream') || !rawCt) {
         if (extHint === 'mp4' || extHint === 'm4v') ct = 'video/mp4';
         else if (extHint === 'webm') ct = 'video/webm';
         else if (extHint === 'mov') ct = 'video/quicktime';
@@ -8234,6 +8410,8 @@ export function createApp() {
         else if (extHint === 'png') ct = 'image/png';
         else if (extHint === 'jpg' || extHint === 'jpeg') ct = 'image/jpeg';
         else if (extHint === 'webp') ct = 'image/webp';
+        else if (extHint === 'gif') ct = 'image/gif';
+        else if (extHint === 'xml') ct = 'application/xml';
       }
 
       const extFromCt = ct.includes('video/mp4') || ct.includes('video/')
@@ -8248,7 +8426,9 @@ export function createApp() {
                 ? 'gif'
                 : ct.includes('image/jpeg') || ct.includes('image/jpg')
                   ? 'jpg'
-                  : 'bin';
+                  : ct.includes('xml')
+                    ? 'xml'
+                    : 'bin';
 
       const cleanedName =
         rawName
@@ -8350,7 +8530,7 @@ export function createApp() {
       fetch(urlStr, {
         method: 'GET',
         redirect: 'follow',
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.timeout(120000),
         headers: {
           Accept: 'application/json, image/*, video/*, audio/*, text/plain, */*',
           'User-Agent': 'WahyuDevTools/1.0 (+https://api.nexadev.my.id)',
@@ -8380,7 +8560,7 @@ export function createApp() {
         resolvedKey?.hasAutoAccount &&
         (upstreamRes.status === 401 || upstreamRes.status === 403 || !upstreamRes.ok);
 
-      let prefetchedText: string | null = null;
+      let prefetchedBuf: Buffer | null = null;
       if (shouldInspectKeyRetry) {
         const refreshed = await resolveEffectiveNexaApiKey({ forceRefresh: true });
         if (refreshed.apiKey && refreshed.apiKey !== nexaKey) {
@@ -8389,14 +8569,18 @@ export function createApp() {
           contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
         }
       } else if (isKeyed && resolvedKey?.hasAutoAccount && contentType.includes('application/json')) {
-        prefetchedText = await upstreamRes.text();
-        if (/"status"\s*:\s*false|"ok"\s*:\s*false/i.test(prefetchedText) && /key|limit|expired|invalid/i.test(prefetchedText)) {
+        prefetchedBuf = Buffer.from(await upstreamRes.arrayBuffer());
+        const prefetchedText = prefetchedBuf.toString('utf8');
+        if (
+          /"(status|success|ok)"\s*:\s*false/i.test(prefetchedText) &&
+          /key|limit|expired|invalid/i.test(prefetchedText)
+        ) {
           const refreshed = await resolveEffectiveNexaApiKey({ forceRefresh: true });
           if (refreshed.apiKey && refreshed.apiKey !== nexaKey) {
             nexaKey = refreshed.apiKey;
             upstreamRes = await runUpstreamRequest(buildTargetUrl(nexaKey).toString());
             contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
-            prefetchedText = null;
+            prefetchedBuf = null;
           }
         }
       }
@@ -8404,25 +8588,35 @@ export function createApp() {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'no-store');
 
-      const isBinary =
-        contentType.startsWith('image/') ||
-        contentType.startsWith('video/') ||
-        contentType.startsWith('audio/') ||
-        contentType.includes('application/octet-stream');
+      const buf = prefetchedBuf !== null ? prefetchedBuf : Buffer.from(await upstreamRes.arrayBuffer());
+      const cleanCt = contentType.split(';')[0].trim();
+      const sniffedMime =
+        !cleanCt.includes('json') && !cleanCt.startsWith('text/')
+          ? sniffBufferMime(buf)
+          : '';
+      const resolvedMime =
+        /^(image|video|audio)\//.test(cleanCt)
+          ? cleanCt
+          : sniffedMime || (cleanCt.includes('application/octet-stream') ? 'application/octet-stream' : '');
 
-      if (isBinary && upstreamRes.ok) {
-        const arrayBuf = await upstreamRes.arrayBuffer();
-        const buf = Buffer.from(arrayBuf);
+      const isBinary =
+        upstreamRes.ok &&
+        Boolean(resolvedMime) &&
+        !cleanCt.includes('application/json') &&
+        !cleanCt.startsWith('text/');
+
+      if (isBinary) {
         res.status(upstreamRes.status);
-        res.setHeader('Content-Type', contentType || 'application/octet-stream');
+        res.setHeader('Content-Type', resolvedMime);
         res.setHeader('Content-Length', String(buf.length));
         res.send(buf);
         if (isKeyed) triggerBackgroundDashboardRefresh();
         return;
       }
 
-      const rawText = prefetchedText !== null ? prefetchedText : await upstreamRes.text();
-      if (contentType.includes('application/json') || rawText.trim().startsWith('{') || rawText.trim().startsWith('[')) {
+      const rawText = buf.toString('utf8');
+      const trimmedText = rawText.trim();
+      if (contentType.includes('application/json') || trimmedText.startsWith('{') || trimmedText.startsWith('[')) {
         try {
           const parsed = JSON.parse(rawText);
           res.status(upstreamRes.status).json(parsed);
@@ -8452,7 +8646,7 @@ export function createApp() {
       res.status(isTimeout ? 504 : 502).json({
         ok: false,
         error: isTimeout
-          ? 'Permintaan ke layanan tools melebihi batas waktu. Coba lagi sebentar.'
+          ? 'Permintaan ke layanan tools melebihi batas 2 menit. Coba lagi sebentar.'
           : 'Tidak dapat terhubung ke layanan tools saat ini. Coba lagi nanti.',
       });
     }

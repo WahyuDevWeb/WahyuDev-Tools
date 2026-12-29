@@ -1,39 +1,60 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Check,
+  ClipboardPaste,
   Copy,
   Download,
   ExternalLink,
+  FileDown,
   Film,
+  Gamepad2,
   Heart,
   ImagePlus,
   KeyRound,
+  Link2,
   Loader2,
+  MapPin,
   Maximize2,
   Music2,
+  Newspaper,
   Play,
   RefreshCw,
+  Shield,
   Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import { CATEGORY_MAP } from '../data/toolsCatalog';
 import {
+  applyFieldNormalizer,
   buildDownloadUrl,
   buildStreamUrl,
   callNexa,
   copyTextToClipboard,
+  downloadHlsAudio,
+  extractPrimaryMediaUrl,
   runLocalImageToAscii,
   runLocalPngToJpg,
   safeUrl,
-  uploadImageForTool,
+  uploadMediaForTool,
+  wsrvProxyUrl,
   type NexaMediaResult,
 } from '../lib/nexaApi';
+import {
+  cleanSoundTitle,
+  extractSfxDetailAudio,
+  extractSlugTitle,
+  parseStructuredTool,
+  type ParsedToolCard,
+} from '../lib/nexaParsers';
 import type { ToolDefinition, ToolField } from '../types/tools';
+import { AnimeViewer } from './AnimeViewer';
 import { DoaView, QuranView, SholatView } from './IslamiTools';
 import { KomikuView } from './KomikuReader';
 import { ToolIcon } from './ToolIcon';
+import { UploaderView } from './UploaderView';
 
 interface ToolRunnerViewProps {
   tool: ToolDefinition;
@@ -54,16 +75,20 @@ const IMAGE_TOOL_IDS = new Set([
   'tools-removebg',
   'tools-removebg-v2',
   'tools-remini',
+  'tools-autotrace',
   'tools-pngtojpg',
   'tools-pngtoascii',
+  'tools-wink',
   'tools-upscale',
 ]);
 
 const LOCAL_CONVERTER_IDS = new Set(['tools-pngtojpg', 'tools-pngtoascii']);
 
-function isImageInputField(tool: ToolDefinition, field: ToolField): boolean {
+function getFieldMediaType(tool: ToolDefinition, field: ToolField): 'image' | 'video' | null {
+  if (field.mediaType === 'video') return 'video';
+  if (field.mediaType === 'image') return 'image';
   if (field.type === 'select' || field.type === 'textarea' || field.type === 'number') {
-    return false;
+    return null;
   }
   const fk = field.key.toLowerCase();
   const fl = field.label.toLowerCase();
@@ -78,16 +103,13 @@ function isImageInputField(tool: ToolDefinition, field: ToolField): boolean {
     fk.includes('pic') ||
     fk.includes('cover')
   ) {
-    return true;
+    return 'image';
   }
-  if (field.type === 'url' && IMAGE_TOOL_IDS.has(tool.id)) return true;
-  if (
-    field.type === 'url' &&
-    /(foto|gambar|avatar|photo|image|png|jpg|profil)/i.test(fl)
-  ) {
-    return true;
+  if (field.type === 'url' && IMAGE_TOOL_IDS.has(tool.id)) return 'image';
+  if (field.type === 'url' && /(foto|gambar|avatar|photo|image|png|jpg|profil)/i.test(fl)) {
+    return 'image';
   }
-  return false;
+  return null;
 }
 
 function buildInitialValues(tool: ToolDefinition): Record<string, string> {
@@ -103,9 +125,9 @@ function readFileAsDataUrl(file: File): Promise<string> {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('Gagal membaca file gambar.'));
+      else reject(new Error('Gagal membaca berkas.'));
     };
-    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas.'));
     reader.readAsDataURL(file);
   });
 }
@@ -122,8 +144,26 @@ function scoreMediaQuality(url: string, keyName: string): number {
 }
 
 function guessExtFromUrl(url: string, fallback: string): string {
-  const m = url.toLowerCase().match(/\.([a-z0-9]{3,4})(\?|#|$)/);
-  if (m && ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'webm', 'mov', 'mp3', 'm4a', 'wav', 'ogg'].includes(m[1])) {
+  const m = url.toLowerCase().match(/\.([a-z0-9]{2,5})(\?|#|$)/);
+  if (
+    m &&
+    [
+      'png',
+      'jpg',
+      'jpeg',
+      'webp',
+      'gif',
+      'mp4',
+      'webm',
+      'mov',
+      'mp3',
+      'm4a',
+      'wav',
+      'ogg',
+      'xml',
+      'zip',
+    ].includes(m[1])
+  ) {
     return m[1];
   }
   return fallback;
@@ -205,8 +245,19 @@ function collectMediaLinks(
       const pk = parentKey.toLowerCase();
       const isTmpfilesDl = lower.includes('tmpfiles.org/dl/');
 
-      const siblingType = readSiblingText(parent, ['type', 'label', 'text', 'title', 'name', 'format', 'mime', 'mimeType']);
-      const siblingExt = readSiblingText(parent, ['extension', 'ext']).toLowerCase().replace(/^\./, '');
+      const siblingType = readSiblingText(parent, [
+        'type',
+        'label',
+        'text',
+        'title',
+        'name',
+        'format',
+        'mime',
+        'mimeType',
+      ]);
+      const siblingExt = readSiblingText(parent, ['extension', 'ext'])
+        .toLowerCase()
+        .replace(/^\./, '');
       const siblingQuality = readSiblingText(parent, ['quality', 'resolution', 'res']);
       const siblingSize = readSiblingText(parent, ['size', 'filesize']);
       const siblingFile = readSiblingText(parent, ['filename', 'fileName']);
@@ -214,7 +265,8 @@ function collectMediaLinks(
       const meta = metaParts.length > 0 ? metaParts.join(' · ') : undefined;
 
       const ctx = `${lk} ${pk} ${siblingType} ${siblingExt} ${siblingFile}`.toLowerCase();
-      const urlIsImage = /\.(png|jpg|jpeg|webp|gif|bmp)(\?|#|$)/.test(lower) || lower.includes('mime_type=image');
+      const urlIsImage =
+        /\.(png|jpg|jpeg|webp|gif|bmp)(\?|#|$)/.test(lower) || lower.includes('mime_type=image');
       const urlIsVideo =
         /\.(mp4|webm|mov|m3u8)(\?|#|$)/.test(lower) ||
         lower.includes('mime_type=video') ||
@@ -275,13 +327,14 @@ function collectMediaLinks(
           lk === 'pp' ||
           lk === 'hd_url' ||
           isTmpfilesDl ||
-          (kindHint === 'image' && (lk === 'url' || lk === 'link' || lk === 'data' || lk === 'output')));
+          (kindHint === 'image' &&
+            (lk === 'url' || lk === 'link' || lk === 'data' || lk === 'output')));
 
       if (looksLikeVideo) {
         seen.add(url);
         const label =
           siblingType ||
-          (siblingQuality ? `Download Video MP4 (${siblingQuality})` : '') ||
+          (siblingQuality ? `Video MP4 (${siblingQuality})` : '') ||
           (keyName && keyName.toLowerCase() !== 'url' ? keyName : 'Download MP4 Video');
         const ext =
           siblingExt && ['mp4', 'webm', 'mov'].includes(siblingExt)
@@ -293,7 +346,7 @@ function collectMediaLinks(
         seen.add(url);
         const label =
           siblingType ||
-          (siblingQuality ? `Download Audio MP3 (${siblingQuality})` : '') ||
+          (siblingQuality ? `Audio MP3 (${siblingQuality})` : '') ||
           (keyName && keyName.toLowerCase() !== 'url' ? keyName : 'Download MP3 Audio');
         const ext =
           siblingExt && ['mp3', 'm4a', 'wav', 'ogg', 'flac'].includes(siblingExt)
@@ -321,13 +374,13 @@ function collectMediaLinks(
       return;
     }
     if (Array.isArray(node)) {
-      node.slice(0, 16).forEach((item) => walk(item, keyName, lvl + 1, parent, keyName));
+      node.slice(0, 20).forEach((item) => walk(item, keyName, lvl + 1, parent, keyName));
       return;
     }
     if (typeof node === 'object') {
-      const rec = node as Record<string, unknown>;
-      for (const [k, v] of Object.entries(rec)) {
-        walk(v, k, lvl + 1, rec, keyName);
+      const recObj = node as Record<string, unknown>;
+      for (const [k, v] of Object.entries(recObj)) {
+        walk(v, k, lvl + 1, recObj, keyName);
       }
     }
   };
@@ -340,8 +393,8 @@ function collectMediaLinks(
 
   return {
     images: rawImages.map((x) => x.url).slice(0, 12),
-    videos: rawVideos.slice(0, 1),
-    audios: rawAudios.slice(0, 1),
+    videos: rawVideos.slice(0, 8),
+    audios: rawAudios.slice(0, 8),
     links: links.slice(0, 12),
     cover,
     title,
@@ -359,15 +412,21 @@ function extractFlatFields(obj: unknown): { key: string; value: string }[] {
       : root;
 
   const rows: { key: string; value: string }[] = [];
-  for (const [k, v] of Object.entries(target)) {
-    if (k === 'author' || k === 'status' || k === 'creator' || k === 'raw') continue;
-    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-      const str = String(v).trim();
-      if (!str || str.startsWith('http://') || str.startsWith('https://')) continue;
-      rows.push({ key: k, value: str.slice(0, 600) });
+  const walk = (o: Record<string, unknown>, prefix = '') => {
+    for (const [k, v] of Object.entries(o)) {
+      if (['author', 'status', 'creator', 'raw'].includes(k) && !prefix) continue;
+      const keyName = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === 'object' && !Array.isArray(v) && keyName.split('.').length < 3) {
+        walk(v as Record<string, unknown>, keyName);
+      } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
+        const str = String(v).trim();
+        if (!str || str.startsWith('http://') || str.startsWith('https://')) continue;
+        rows.push({ key: keyName, value: str.slice(0, 600) });
+      }
     }
-  }
-  return rows.slice(0, 20);
+  };
+  walk(target);
+  return rows.slice(0, 24);
 }
 
 function extractAiMessage(payload: unknown): string {
@@ -391,7 +450,7 @@ function extractArrayItems(payload: unknown): Record<string, unknown>[] {
     if (Array.isArray(candidate)) return candidate as Record<string, unknown>[];
     if (candidate && typeof candidate === 'object') {
       const nested = candidate as Record<string, unknown>;
-      for (const nk of ['items', 'posts', 'list', 'results', 'articles', 'data']) {
+      for (const nk of ['postInfos', 'posts', 'items', 'list', 'results', 'articles', 'data']) {
         if (Array.isArray(nested[nk])) return nested[nk] as Record<string, unknown>[];
       }
     }
@@ -404,6 +463,41 @@ function makeDownloadName(toolId: string, idx: number, ext: string): string {
   return `wahyudev-${clean}-${idx + 1}.${ext}`;
 }
 
+function FallbackImg({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const [proxy, setProxy] = useState(false);
+  const [gone, setGone] = useState(false);
+
+  useEffect(() => {
+    setProxy(false);
+    setGone(false);
+  }, [src]);
+
+  if (!src || gone) return null;
+
+  return (
+    <img
+      src={proxy ? wsrvProxyUrl(src) : src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => {
+        if (!proxy && !src.startsWith('https://wsrv.nl/')) setProxy(true);
+        else setGone(true);
+      }}
+      className={className}
+    />
+  );
+}
+
 export function ToolRunnerView({
   tool,
   isFavorite,
@@ -414,18 +508,29 @@ export function ToolRunnerView({
   const category = CATEGORY_MAP[tool.category];
   const [values, setValues] = useState<Record<string, string>>(() => buildInitialValues(tool));
   const [loading, setLoading] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [error, setError] = useState('');
   const [mediaResult, setMediaResult] = useState<NexaMediaResult | null>(null);
+  const [remoteMedia, setRemoteMedia] = useState<{ url: string; kind: 'image' | 'video' } | null>(
+    null
+  );
+  const [bgTheme, setBgTheme] = useState<'chk' | 'white' | 'black'>('chk');
   const [asciiText, setAsciiText] = useState('');
   const [jsonResult, setJsonResult] = useState<unknown>(null);
+  const [laheluItems, setLaheluItems] = useState<Record<string, unknown>[]>([]);
+  const [laheluPage, setLaheluPage] = useState<number>(1);
+  const [laheluHasMore, setLaheluHasMore] = useState<boolean>(false);
+  const [laheluLoadingMore, setLaheluLoadingMore] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const [showRaw, setShowRaw] = useState(false);
   const [sfxAudio, setSfxAudio] = useState<string | null>(null);
+  const [sfxAudioProxied, setSfxAudioProxied] = useState(false);
   const [sfxLoading, setSfxLoading] = useState<string | null>(null);
+  const [hlsProgress, setHlsProgress] = useState<Record<string, string>>({});
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<Record<string, string>>({});
-  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const [localPreviews, setLocalPreviews] = useState<Record<string, { url: string; type: 'image' | 'video' }>>({});
   const [localFileNames, setLocalFileNames] = useState<Record<string, string>>({});
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [lightboxName, setLightboxName] = useState<string>('wahyudev-hd.png');
@@ -436,7 +541,9 @@ export function ToolRunnerView({
     tool.kind === 'quran' ||
     tool.kind === 'sholat' ||
     tool.kind === 'doa' ||
-    tool.kind === 'komik';
+    tool.kind === 'komik' ||
+    tool.kind === 'anime' ||
+    tool.kind === 'uploader';
 
   const isLocalConverter = LOCAL_CONVERTER_IDS.has(tool.id);
 
@@ -444,9 +551,16 @@ export function ToolRunnerView({
     setValues(buildInitialValues(tool));
     setError('');
     setJsonResult(null);
+    setRemoteMedia(null);
+    setBgTheme('chk');
+    setLaheluItems([]);
+    setLaheluPage(1);
+    setLaheluHasMore(false);
     setAsciiText('');
     setShowRaw(false);
     setSfxAudio(null);
+    setSfxAudioProxied(false);
+    setHlsProgress({});
     setUploadingField(null);
     setUploadError({});
     setLocalPreviews({});
@@ -463,13 +577,25 @@ export function ToolRunnerView({
   }, [tool.id]);
 
   useEffect(() => {
+    if (!loading) {
+      setElapsedSec(0);
+      return;
+    }
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - t0) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [loading]);
+
+  useEffect(() => {
     if (loading || !shouldScrollOutputRef.current) return;
-    if (!mediaResult && jsonResult === null && !asciiText && !error) return;
+    if (!mediaResult && !remoteMedia && jsonResult === null && !asciiText && !error) return;
     shouldScrollOutputRef.current = false;
     window.requestAnimationFrame(() => {
       outputPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }, [loading, mediaResult, jsonResult, asciiText, error]);
+  }, [loading, mediaResult, remoteMedia, jsonResult, asciiText, error]);
 
   useEffect(() => {
     return () => {
@@ -488,52 +614,82 @@ export function ToolRunnerView({
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxSrc]);
 
-  const handleImageUpload = async (fieldKey: string, file: File | null) => {
+  const handleMediaUpload = async (
+    field: ToolField,
+    expectedType: 'image' | 'video',
+    file: File | null
+  ) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
+    if (expectedType === 'video' && !file.type.startsWith('video/')) {
       setUploadError((prev) => ({
         ...prev,
-        [fieldKey]: 'Format harus gambar (PNG, JPG, WebP, atau GIF).',
+        [field.key]: 'Pilih file video (MP4, WEBM, MOV).',
       }));
       return;
     }
-    if (file.size > 6 * 1024 * 1024) {
+    if (expectedType === 'image' && !file.type.startsWith('image/')) {
       setUploadError((prev) => ({
         ...prev,
-        [fieldKey]: 'Ukuran foto maksimal 6 MB.',
+        [field.key]: 'Format harus gambar (PNG, JPG, WebP, atau GIF).',
+      }));
+      return;
+    }
+    if (field.accept === 'image/png' && file.type && file.type !== 'image/png') {
+      setUploadError((prev) => ({
+        ...prev,
+        [field.key]: 'Harap pilih file gambar berformat PNG.',
+      }));
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setUploadError((prev) => ({
+        ...prev,
+        [field.key]: 'Ukuran berkas maksimal 100 MB.',
       }));
       return;
     }
 
     setUploadError((prev) => {
       const next = { ...prev };
-      delete next[fieldKey];
+      delete next[field.key];
       return next;
     });
     setError('');
 
     try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setLocalPreviews((prev) => ({ ...prev, [fieldKey]: dataUrl }));
-      setLocalFileNames((prev) => ({ ...prev, [fieldKey]: file.name }));
+      if (expectedType === 'image') {
+        const dataUrl = await readFileAsDataUrl(file);
+        setLocalPreviews((prev) => ({
+          ...prev,
+          [field.key]: { url: dataUrl, type: 'image' },
+        }));
+      } else {
+        const objUrl = URL.createObjectURL(file);
+        setLocalPreviews((prev) => ({
+          ...prev,
+          [field.key]: { url: objUrl, type: 'video' },
+        }));
+      }
+      setLocalFileNames((prev) => ({ ...prev, [field.key]: file.name }));
 
-      if (isLocalConverter) {
-        // Local HD Canvas converters do not need external upload.
+      if (isLocalConverter && expectedType === 'image') {
+        // Local HD Canvas converters can operate directly without uploading,
+        // unless fallback is needed.
         return;
       }
 
-      setUploadingField(fieldKey);
-      const hostedUrl = await uploadImageForTool(file);
-      setValues((prev) => ({ ...prev, [fieldKey]: hostedUrl }));
+      setUploadingField(field.key);
+      const uploaded = await uploadMediaForTool(file);
+      setValues((prev) => ({ ...prev, [field.key]: uploaded.url }));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengunggah foto.';
-      setUploadError((prev) => ({ ...prev, [fieldKey]: msg }));
+      const msg = err instanceof Error ? err.message : 'Gagal mengunggah berkas.';
+      setUploadError((prev) => ({ ...prev, [field.key]: msg }));
     } finally {
       setUploadingField(null);
     }
   };
 
-  const clearUploadedImage = (fieldKey: string) => {
+  const clearUploadedMedia = (fieldKey: string) => {
     setLocalPreviews((prev) => {
       const next = { ...prev };
       delete next[fieldKey];
@@ -554,17 +710,41 @@ export function ToolRunnerView({
     }
   };
 
+  const handlePasteField = async (fieldKey: string) => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt.trim()) {
+        setValues((prev) => ({ ...prev, [fieldKey]: txt.trim() }));
+      }
+    } catch {
+      setError('Izin clipboard ditolak browser. Tempel secara manual.');
+    }
+  };
+
   const runTool = async (overrideVals?: Record<string, string>, fromUserClick = true) => {
     if (uploadingField) {
-      setError('Tunggu sebentar hingga proses unggah foto selesai.');
+      setError('Tunggu sebentar hingga proses unggah berkas selesai.');
       return;
     }
 
-    const activeVals = overrideVals ?? values;
+    const rawVals = { ...(overrideVals ?? values) };
+    const activeVals: Record<string, string> = {};
+    for (const f of tool.fields) {
+      const normalized = applyFieldNormalizer(rawVals[f.key] ?? '', f.normalizer);
+      activeVals[f.key] = normalized;
+    }
+    if (!overrideVals) {
+      setValues((prev) => ({ ...prev, ...activeVals }));
+    }
+
     for (const f of tool.fields) {
       const hasLocal = Boolean(isLocalConverter && localPreviews[f.key]);
-      if (f.required && !hasLocal && !(activeVals[f.key] || '').trim()) {
-        setError(`Mohon isi atau upload "${f.label}" terlebih dahulu.`);
+      if (f.required && !hasLocal && !activeVals[f.key]) {
+        setError(
+          f.uploadRequired
+            ? `Upload gambar terlebih dahulu pada "${f.label}".`
+            : `Mohon isi atau upload "${f.label}" terlebih dahulu.`
+        );
         shouldScrollOutputRef.current = fromUserClick;
         return;
       }
@@ -574,44 +754,153 @@ export function ToolRunnerView({
     setLoading(true);
     setError('');
     setJsonResult(null);
+    setRemoteMedia(null);
+    setLaheluItems([]);
+    setLaheluPage(1);
+    setLaheluHasMore(false);
     setAsciiText('');
     setSfxAudio(null);
+    setSfxAudioProxied(false);
     setMediaResult((prev) => {
       if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
       return null;
     });
 
     try {
+      const params: Record<string, string | undefined> = {
+        ...(tool.fixedParams || {}),
+      };
+      for (const f of tool.fields) {
+        const val = activeVals[f.key];
+        if (val) {
+          params[f.key] = val;
+          if (f.aliasKey) params[f.aliasKey] = val;
+        }
+      }
+
       if (tool.id === 'tools-pngtojpg') {
-        const src = localPreviews.url || (activeVals.url || '').trim();
-        const media = await runLocalPngToJpg(src);
-        setMediaResult(media);
-        return;
+        const src = localPreviews.url?.url || activeVals.url || '';
+        try {
+          const media = await runLocalPngToJpg(src);
+          setMediaResult(media);
+          return;
+        } catch (localErr) {
+          if (activeVals.url) {
+            const fallbackRes = await callNexa(tool.endpoint, params, true);
+            if (fallbackRes.type === 'media') {
+              setMediaResult(fallbackRes);
+              return;
+            }
+            const u = extractPrimaryMediaUrl(fallbackRes.data);
+            if (u) {
+              setRemoteMedia({ url: u, kind: 'image' });
+              return;
+            }
+          }
+          throw localErr;
+        }
       }
 
       if (tool.id === 'tools-pngtoascii') {
-        const src = localPreviews.url || (activeVals.url || '').trim();
-        const out = await runLocalImageToAscii(src);
-        setAsciiText(out.text);
-        setMediaResult(out.media);
-        return;
+        const src = localPreviews.url?.url || activeVals.url || '';
+        try {
+          const out = await runLocalImageToAscii(src);
+          setAsciiText(out.text);
+          setMediaResult(out.media);
+          return;
+        } catch (localErr) {
+          if (activeVals.url) {
+            const fallbackRes = await callNexa(tool.endpoint, params, true);
+            if (fallbackRes.type === 'media') {
+              setMediaResult(fallbackRes);
+              return;
+            }
+            const u = extractPrimaryMediaUrl(fallbackRes.data);
+            if (u) {
+              setRemoteMedia({ url: u, kind: 'image' });
+              return;
+            }
+          }
+          throw localErr;
+        }
       }
 
-      const params: Record<string, string | undefined> = {
-        ...(tool.fixedParams || {}),
-        ...activeVals,
-      };
       const expectMedia = tool.kind === 'image' || tool.kind === 'video';
       const result = await callNexa(tool.endpoint, params, expectMedia);
       if (result.type === 'media') {
         setMediaResult(result);
       } else {
+        if (expectMedia) {
+          const directMedia = extractPrimaryMediaUrl(result.data);
+          if (directMedia) {
+            const isVid =
+              /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(directMedia) ||
+              (tool.kind === 'video' &&
+                !/\.(gif|webp|png|jpe?g|avif)(\?|#|$)/i.test(directMedia));
+            setRemoteMedia({ url: directMedia, kind: isVid ? 'video' : 'image' });
+            return;
+          }
+        }
         setJsonResult(result.data);
+        if (tool.kind === 'lahelu') {
+          const j = (result.data || {}) as Record<string, unknown>;
+          const d =
+            j.data && typeof j.data === 'object' && !Array.isArray(j.data)
+              ? (j.data as Record<string, unknown>)
+              : {};
+          const items = extractArrayItems(result.data);
+          setLaheluItems(items);
+          const more = d.hasMore !== false && items.length > 0;
+          const nextPg = Math.max(parseInt(String(d.nextPage ?? d.nextCursor ?? ''), 10) || 0, 1);
+          setLaheluHasMore(more);
+          setLaheluPage(nextPg);
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memproses permintaan.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMoreLahelu = async () => {
+    const qVal = applyFieldNormalizer(values.query || values.q || '');
+    if (!qVal || laheluLoadingMore) return;
+    setLaheluLoadingMore(true);
+    try {
+      const result = await callNexa(tool.endpoint, {
+        query: qVal,
+        page: String(laheluPage),
+      });
+      if (result.type === 'json') {
+        const j = (result.data || {}) as Record<string, unknown>;
+        const d =
+          j.data && typeof j.data === 'object' && !Array.isArray(j.data)
+            ? (j.data as Record<string, unknown>)
+            : {};
+        const nextItems = extractArrayItems(result.data);
+        const existingKeys = new Set(
+          laheluItems.map((x) => String(x.postId || x.postID || x.media || x.title || ''))
+        );
+        const uniqueNew = nextItems.filter((x) => {
+          const k = String(x.postId || x.postID || x.media || x.title || '');
+          if (existingKeys.has(k)) return false;
+          existingKeys.add(k);
+          return true;
+        });
+        setLaheluItems((prev) => [...prev, ...uniqueNew]);
+        const more = d.hasMore !== false && uniqueNew.length > 0;
+        const nextPg = Math.max(
+          parseInt(String(d.nextPage ?? d.nextCursor ?? ''), 10) || 0,
+          laheluPage + 1
+        );
+        setLaheluHasMore(more);
+        setLaheluPage(nextPg);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memuat meme tambahan.');
+    } finally {
+      setLaheluLoadingMore(false);
     }
   };
 
@@ -638,14 +927,16 @@ export function ToolRunnerView({
 
   const playSfxDetail = async (rawUrl: string) => {
     setSfxLoading(rawUrl);
+    setError('');
     try {
       const res = await callNexa('/api/soundeffect/detail', { url: rawUrl });
       if (res.type === 'json') {
-        const extracted = collectMediaLinks(res.data, tool.kind);
-        if (extracted.audios[0]) {
-          setSfxAudio(extracted.audios[0].url);
-        } else if (extracted.links[0]) {
-          setSfxAudio(extracted.links[0].url);
+        const directMp3 = extractSfxDetailAudio(res.data);
+        if (directMp3) {
+          setSfxAudio(directMp3);
+          setSfxAudioProxied(false);
+        } else {
+          setError('File MP3 tidak ditemukan.');
         }
       }
     } catch (err) {
@@ -655,13 +946,55 @@ export function ToolRunnerView({
     }
   };
 
+  const handleHlsDownload = async (url: string, filename: string) => {
+    setHlsProgress((prev) => ({ ...prev, [url]: 'Menyiapkan...' }));
+    try {
+      await downloadHlsAudio(url, filename, (label) => {
+        setHlsProgress((prev) => ({ ...prev, [url]: label }));
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengunduh audio HLS.');
+    } finally {
+      setHlsProgress((prev) => {
+        const next = { ...prev };
+        delete next[url];
+        return next;
+      });
+    }
+  };
+
   const aiText = tool.kind === 'ai' && jsonResult ? extractAiMessage(jsonResult) : '';
   const listItems =
-    (tool.kind === 'news' || tool.kind === 'lahelu' || tool.kind === 'sfx') && jsonResult
+    (tool.kind === 'news' || tool.kind === 'sfx') && jsonResult
       ? extractArrayItems(jsonResult)
       : [];
-  const extractedMedia = jsonResult ? collectMediaLinks(jsonResult, tool.kind) : null;
-  const flatFields = jsonResult ? extractFlatFields(jsonResult) : [];
+
+  const dedupedSfxItems = (() => {
+    if (tool.kind !== 'sfx') return [];
+    const seen = new Set<string>();
+    return listItems.filter((item) => {
+      const u = safeUrl(item.url || item.link);
+      if (!u || seen.has(u)) return false;
+      seen.add(u);
+      return true;
+    });
+  })();
+
+  const structuredCard: ParsedToolCard | null =
+    jsonResult && !showRaw && tool.kind !== 'ai' && tool.kind !== 'news' && tool.kind !== 'lahelu' && tool.kind !== 'sfx'
+      ? parseStructuredTool(tool.id, jsonResult)
+      : null;
+
+  const extractedMedia =
+    jsonResult && !structuredCard ? collectMediaLinks(jsonResult, tool.kind) : null;
+  const flatFields = jsonResult && !structuredCard ? extractFlatFields(jsonResult) : [];
+
+  const bgPreviewClass =
+    bgTheme === 'chk'
+      ? 'bg-checkerboard'
+      : bgTheme === 'white'
+      ? 'bg-[#FFFFFF]'
+      : 'bg-[#0A0A0A]';
 
   return (
     <div className="space-y-6">
@@ -731,6 +1064,8 @@ export function ToolRunnerView({
       {tool.kind === 'sholat' && <SholatView />}
       {tool.kind === 'doa' && <DoaView />}
       {tool.kind === 'komik' && <KomikuView />}
+      {tool.kind === 'anime' && <AnimeViewer />}
+      {tool.kind === 'uploader' && <UploaderView />}
 
       {/* Standard 2-Column Manga Workbench */}
       {!isSpecialView && (
@@ -770,18 +1105,26 @@ export function ToolRunnerView({
             ) : (
               <div className="space-y-4">
                 {tool.fields.map((field) => {
-                  const acceptsImage = isImageInputField(tool, field);
+                  const mediaKind = getFieldMediaType(tool, field);
                   const isUploading = uploadingField === field.key;
                   const localPreview = localPreviews[field.key];
                   const localName = localFileNames[field.key];
                   const fieldUploadErr = uploadError[field.key];
+                  const isPasteable = field.type === 'url' && !field.uploadRequired;
 
                   return (
                     <div key={field.key} className="space-y-1.5">
-                      <label htmlFor={`field-${tool.id}-${field.key}`} className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] flex items-center justify-between">
+                      <label
+                        htmlFor={`field-${tool.id}-${field.key}`}
+                        className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] flex items-center justify-between"
+                      >
                         <span>{field.label}</span>
-                        {field.required && (
-                          <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#F87171]">WAJIB</span>
+                        {field.required ? (
+                          <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#F87171]">
+                            WAJIB
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[10px] text-[#8993A6]">OPSIONAL</span>
                         )}
                       </label>
 
@@ -812,46 +1155,79 @@ export function ToolRunnerView({
                           ))}
                         </select>
                       ) : (
-                        <input
-                          id={`field-${tool.id}-${field.key}`}
-                          type={field.type}
-                          value={values[field.key] ?? ''}
-                          onChange={(e) =>
-                            setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-                          }
-                          placeholder={
-                            acceptsImage && isLocalConverter
-                              ? 'Atau tempel URL gambar (opsional jika upload)'
-                              : field.placeholder
-                          }
-                          className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium"
-                        />
+                        <div className="flex items-center gap-2">
+                          <input
+                            id={`field-${tool.id}-${field.key}`}
+                            type={field.type}
+                            readOnly={Boolean(field.uploadRequired)}
+                            value={values[field.key] ?? ''}
+                            onChange={(e) =>
+                              setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                            }
+                            placeholder={
+                              mediaKind && isLocalConverter
+                                ? 'Atau tempel URL gambar (opsional jika upload)'
+                                : field.placeholder
+                            }
+                            className={`manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium ${
+                              field.uploadRequired ? 'opacity-80 cursor-not-allowed' : ''
+                            }`}
+                          />
+                          {isPasteable && (
+                            <button
+                              type="button"
+                              onClick={() => void handlePasteField(field.key)}
+                              title="Tempel dari Clipboard"
+                              className="manga-btn-paper px-3 py-2.5 text-xs inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                            >
+                              <ClipboardPaste className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Tempel</span>
+                            </button>
+                          )}
+                        </div>
                       )}
 
-                      {acceptsImage && (
+                      {mediaKind && (
                         <div className="space-y-2 pt-0.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="manga-btn-paper px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <label
+                              className={`${
+                                field.uploadRequired ? 'manga-btn-crimson' : 'manga-btn-paper'
+                              } px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer select-none`}
+                            >
                               <input
                                 type="file"
-                                accept="image/png,image/jpeg,image/webp,image/gif"
+                                accept={
+                                  field.accept ||
+                                  (mediaKind === 'video'
+                                    ? 'video/*'
+                                    : 'image/png,image/jpeg,image/webp,image/gif')
+                                }
                                 className="hidden"
                                 disabled={isUploading}
                                 onChange={(e) => {
                                   const f = e.target.files?.[0] || null;
-                                  void handleImageUpload(field.key, f);
+                                  void handleMediaUpload(field, mediaKind, f);
                                   e.target.value = '';
                                 }}
                               />
                               {isUploading ? (
                                 <>
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E5484D]" />
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                   <span>Mengunggah...</span>
                                 </>
                               ) : (
                                 <>
-                                  <Upload className="w-3.5 h-3.5 text-[#E5484D]" />
-                                  <span>{localPreview ? 'Ganti Foto Galeri' : 'Upload Foto dari Galeri'}</span>
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>
+                                    {localPreview
+                                      ? mediaKind === 'video'
+                                        ? 'Ganti Video'
+                                        : 'Ganti Foto Galeri'
+                                      : mediaKind === 'video'
+                                      ? 'Upload Video (Maks 100MB)'
+                                      : 'Upload Foto Galeri'}
+                                  </span>
                                 </>
                               )}
                             </label>
@@ -863,34 +1239,46 @@ export function ToolRunnerView({
                           </div>
 
                           {fieldUploadErr && (
-                            <p className="text-[11px] font-semibold text-[#F87171]">{fieldUploadErr}</p>
+                            <p className="text-[11px] font-semibold text-[#F87171]">
+                              {fieldUploadErr}
+                            </p>
                           )}
 
                           {localPreview && (
                             <div className="flex items-center gap-3 p-2 border border-[#2B3444] bg-[#0C0F14]">
-                              <img
-                                src={localPreview}
-                                alt={localName || 'Preview foto'}
-                                className="w-12 h-12 object-cover border border-[#2B3444] shrink-0"
-                              />
+                              {localPreview.type === 'video' ? (
+                                <video
+                                  src={localPreview.url}
+                                  muted
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-16 h-12 object-cover border border-[#2B3444] shrink-0 bg-black"
+                                />
+                              ) : (
+                                <img
+                                  src={localPreview.url}
+                                  alt={localName || 'Preview foto'}
+                                  className="w-12 h-12 object-cover border border-[#2B3444] shrink-0"
+                                />
+                              )}
                               <div className="min-w-0 flex-1">
                                 <p className="text-[11px] font-bold text-[#E4E8F0] truncate">
-                                  {localName || 'Foto terpilih'}
+                                  {localName || 'Berkas terpilih'}
                                 </p>
                                 <p className="font-mono text-[10px] text-[#34D399]">
                                   {isUploading
-                                    ? 'Menyiapkan tautan HD...'
+                                    ? 'Menyiapkan tautan upload...'
                                     : isLocalConverter
                                     ? 'Siap diproses HD'
                                     : fieldUploadErr
                                     ? 'Gagal unggah'
-                                    : 'Foto HD siap digunakan'}
+                                    : 'Siap digunakan'}
                                 </p>
                               </div>
                               <button
                                 type="button"
-                                onClick={() => clearUploadedImage(field.key)}
-                                aria-label="Hapus foto"
+                                onClick={() => clearUploadedMedia(field.key)}
+                                aria-label="Hapus berkas"
                                 className="p-1.5 text-[#8993A6] hover:text-[#F87171] cursor-pointer"
                               >
                                 <X className="w-4 h-4" />
@@ -901,7 +1289,9 @@ export function ToolRunnerView({
                       )}
 
                       {field.helper && (
-                        <span className="block text-[10px] text-[#52504A] dark:text-[#8993A6]">{field.helper}</span>
+                        <span className="block text-[10px] text-[#52504A] dark:text-[#8993A6]">
+                          {field.helper}
+                        </span>
                       )}
                     </div>
                   );
@@ -917,12 +1307,12 @@ export function ToolRunnerView({
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Memproses...</span>
+                  <span>Memproses{elapsedSec > 0 ? `... ${elapsedSec}s` : '...'}</span>
                 </>
               ) : uploadingField ? (
                 <>
                   <ImagePlus className="w-4 h-4 animate-pulse" />
-                  <span>Mengunggah Foto...</span>
+                  <span>Mengunggah Berkas...</span>
                 </>
               ) : (
                 <>
@@ -956,8 +1346,15 @@ export function ToolRunnerView({
             </div>
 
             {error && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#E5484D]/60 bg-[#FAF8F3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]">
-                {error}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#E5484D]/60 bg-[#FAF8F3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-between gap-3">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={() => void runTool()}
+                  className="manga-btn-paper px-3 py-1.5 text-[11px] shrink-0 cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
               </div>
             )}
 
@@ -965,27 +1362,67 @@ export function ToolRunnerView({
               <div className="py-16 text-center space-y-3">
                 <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#D61F26] dark:text-[#E5484D]" />
                 <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8993A6]">
-                  {isLocalConverter ? 'Merender hasil HD di browser...' : 'Menghubungi layanan WahyuDev Tools...'}
+                  {isLocalConverter
+                    ? 'Merender hasil HD di browser...'
+                    : `Menghubungi layanan WahyuDev Tools${elapsedSec > 0 ? ` (${elapsedSec}s)` : ''}...`}
                 </p>
               </div>
             )}
 
-            {!loading && !error && !mediaResult && !asciiText && jsonResult === null && (
-              <div className="py-16 text-center space-y-2">
-                <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#E5484D] flex items-center justify-center">
-                  <ToolIcon name={tool.icon} className="w-5 h-5" />
+            {!loading &&
+              !error &&
+              !mediaResult &&
+              !remoteMedia &&
+              !asciiText &&
+              jsonResult === null && (
+                <div className="py-16 text-center space-y-2">
+                  <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#E5484D] flex items-center justify-center">
+                    <ToolIcon name={tool.icon} className="w-5 h-5" />
+                  </div>
+                  <p className="font-display text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
+                    Siap Dijalankan
+                  </p>
+                  <p className="text-xs text-[#52504A] dark:text-[#8993A6] max-w-xs mx-auto font-medium">
+                    Lengkapi kolom di panel sebelah kiri lalu tekan <strong>Jalankan Tool</strong>.
+                  </p>
                 </div>
-                <p className="font-display text-base text-[#0A0A0A] dark:text-[#E4E8F0]">Siap Dijalankan</p>
-                <p className="text-xs text-[#52504A] dark:text-[#8993A6] max-w-xs mx-auto font-medium">
-                  Lengkapi kolom di panel sebelah kiri lalu tekan <strong>Jalankan Tool</strong>.
-                </p>
-              </div>
-            )}
+              )}
 
             {/* Binary Media Result (and Local HD Converters) */}
             {!loading && mediaResult && (
               <div className="space-y-4">
-                <div className="relative border-[3px] border-[#0A0A0A] dark:border-[#2B3444] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#05070A] bg-[#0C0F14] overflow-hidden group">
+                {tool.transparentChecker && !mediaResult.mime.startsWith('video/') && (
+                  <div className="flex items-center gap-2">
+                    {(
+                      [
+                        ['chk', 'Transparan'],
+                        ['white', 'Putih'],
+                        ['black', 'Hitam'],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setBgTheme(k)}
+                        className={`px-3 py-1 text-[11px] font-bold border-2 cursor-pointer ${
+                          bgTheme === k
+                            ? 'bg-[#D61F26] text-white border-[#0A0A0A]'
+                            : 'manga-btn-paper'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  className={`relative border-[3px] border-[#0A0A0A] dark:border-[#2B3444] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#05070A] overflow-hidden group ${
+                    tool.transparentChecker && !mediaResult.mime.startsWith('video/')
+                      ? bgPreviewClass
+                      : 'bg-[#0C0F14]'
+                  }`}
+                >
                   {mediaResult.mime.startsWith('video/') ? (
                     <video
                       src={mediaResult.blobUrl}
@@ -1011,7 +1448,7 @@ export function ToolRunnerView({
                           src={mediaResult.blobUrl}
                           alt={tool.title}
                           decoding="async"
-                          className="w-full h-auto max-h-[680px] object-contain mx-auto bg-[#0C0F14]"
+                          className="w-full h-auto max-h-[680px] object-contain mx-auto"
                         />
                       </button>
                       <button
@@ -1041,7 +1478,11 @@ export function ToolRunnerView({
                       onClick={() => void handleCopy(asciiText)}
                       className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      {copied ? <Check className="w-4 h-4 text-[#34D399]" /> : <Copy className="w-4 h-4" />}
+                      {copied ? (
+                        <Check className="w-4 h-4 text-[#34D399]" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
                       <span>{copied ? 'Teks ASCII Disalin' : 'Salin Teks ASCII'}</span>
                     </button>
                   )}
@@ -1055,6 +1496,91 @@ export function ToolRunnerView({
               </div>
             )}
 
+            {/* JSON-Wrapped Image/Video Output Fallback */}
+            {!loading && remoteMedia && (
+              <div className="space-y-4">
+                {tool.transparentChecker && remoteMedia.kind === 'image' && (
+                  <div className="flex items-center gap-2">
+                    {(
+                      [
+                        ['chk', 'Transparan'],
+                        ['white', 'Putih'],
+                        ['black', 'Hitam'],
+                      ] as const
+                    ).map(([k, lbl]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setBgTheme(k)}
+                        className={`px-3 py-1 text-[11px] font-bold border-2 cursor-pointer ${
+                          bgTheme === k
+                            ? 'bg-[#D61F26] text-white border-[#0A0A0A]'
+                            : 'manga-btn-paper'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  className={`border-[3px] border-[#0A0A0A] dark:border-[#2B3444] shadow-[5px_5px_0px_#0A0A0A] overflow-hidden ${
+                    tool.transparentChecker && remoteMedia.kind === 'image'
+                      ? bgPreviewClass
+                      : 'bg-[#0C0F14]'
+                  }`}
+                >
+                  {remoteMedia.kind === 'video' ? (
+                    <video
+                      src={remoteMedia.url}
+                      controls
+                      playsInline
+                      loop
+                      preload="metadata"
+                      className="w-full max-h-[600px] mx-auto"
+                    />
+                  ) : (
+                    <FallbackImg
+                      src={remoteMedia.url}
+                      alt={tool.title}
+                      className="w-full h-auto max-h-[680px] object-contain mx-auto"
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={buildDownloadUrl(
+                      remoteMedia.url,
+                      makeDownloadName(
+                        tool.id,
+                        0,
+                        guessExtFromUrl(
+                          remoteMedia.url,
+                          remoteMedia.kind === 'video' ? 'mp4' : 'png'
+                        )
+                      )
+                    )}
+                    download
+                    className="manga-btn-crimson px-5 py-2.5 text-xs inline-flex items-center gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh {remoteMedia.kind === 'video' ? 'Video' : 'Gambar'}</span>
+                  </a>
+                  <a
+                    href={remoteMedia.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Buka Link</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
             {/* Raw JSON View */}
             {!loading && jsonResult !== null && showRaw && (
               <div className="space-y-3">
@@ -1064,7 +1590,11 @@ export function ToolRunnerView({
                     onClick={() => void handleCopy(JSON.stringify(jsonResult, null, 2))}
                     className="manga-btn-paper px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                     <span>{copied ? 'Disalin' : 'Salin'}</span>
                   </button>
                 </div>
@@ -1091,106 +1621,236 @@ export function ToolRunnerView({
               </div>
             )}
 
-            {/* News List Renderer */}
+            {/* News List Renderer (Detik, Kompas, FF News) */}
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'news' && (
               <div className="space-y-3">
-                {listItems.slice(0, 15).map((item, idx) => {
-                  const title = String(item.title || item.judul || item.headline || `Berita ${idx + 1}`);
-                  const desc = item.desc || item.description || item.summary || item.subtitle || item.date || item.waktu;
-                  const link = safeUrl(item.link || item.url);
-                  const img = safeUrl(item.image || item.thumbnail || item.thumb || item.img);
-                  return (
-                    <div
-                      key={idx}
-                      className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] p-4 flex gap-3 items-start"
-                    >
-                      {img && (
-                        <button
-                          type="button"
-                          onClick={() => openLightbox(img, makeDownloadName(tool.id, idx, guessExtFromUrl(img, 'jpg')))}
-                          className="shrink-0 cursor-zoom-in"
-                        >
-                          <img
-                            src={img}
-                            alt={title}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-24 h-20 object-cover border border-[#0A0A0A] dark:border-[#2B3444]"
-                          />
-                        </button>
-                      )}
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E4E8F0] leading-snug">
-                          {title}
-                        </h4>
-                        {Boolean(desc) && (
-                          <p className="text-[11px] text-[#52504A] dark:text-[#8993A6] line-clamp-2">{String(desc)}</p>
-                        )}
-                        {link && (
-                          <a
-                            href={link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D61F26] dark:text-[#F87171] hover:underline pt-1"
+                {listItems.length === 0 ? (
+                  <p className="text-xs font-bold text-[#D61F26]">Tidak ada berita ditemukan.</p>
+                ) : (
+                  listItems.slice(0, 20).map((item, idx) => {
+                    const link = safeUrl(item.url || item.link);
+                    const rawTitle = String(item.alt || item.title || item.judul || item.headline || '').trim();
+                    const isBareDetik = /^detik\w*$/i.test(rawTitle);
+                    const title =
+                      (isBareDetik && link ? extractSlugTitle(link) : '') ||
+                      rawTitle ||
+                      (link ? extractSlugTitle(link) : '') ||
+                      `Berita ${idx + 1}`;
+                    const meta = [
+                      isBareDetik ? rawTitle : null,
+                      item.category,
+                      item.time || item.date || item.waktu,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    const desc = item.desc || item.description || item.summary || item.subtitle;
+                    const img = safeUrl(item.image || item.thumbnail || item.thumb || item.img);
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] p-4 flex gap-3 items-start"
+                      >
+                        {img ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openLightbox(
+                                img,
+                                makeDownloadName(tool.id, idx, guessExtFromUrl(img, 'jpg'))
+                              )
+                            }
+                            className="shrink-0 cursor-zoom-in"
                           >
-                            <span>Baca Selengkapnya</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                            <FallbackImg
+                              src={img}
+                              alt={title}
+                              className="w-24 h-20 object-cover border border-[#0A0A0A] dark:border-[#2B3444]"
+                            />
+                          </button>
+                        ) : (
+                          <div className="w-10 h-10 bg-[#0A0A0A] text-[#E4E8F0] flex items-center justify-center shrink-0">
+                            <Newspaper className="w-4 h-4" />
+                          </div>
                         )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E4E8F0] leading-snug">
+                            {title}
+                          </h4>
+                          {meta && (
+                            <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171]">
+                              {meta}
+                            </p>
+                          )}
+                          {Boolean(desc) && (
+                            <p className="text-[11px] text-[#52504A] dark:text-[#8993A6] line-clamp-2">
+                              {String(desc)}
+                            </p>
+                          )}
+                          {link && (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D61F26] dark:text-[#F87171] hover:underline pt-1"
+                            >
+                              <span>Baca Selengkapnya</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             )}
 
-            {/* Lahelu Meme Grid */}
+            {/* Lahelu Meme Grid with Pagination */}
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'lahelu' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {listItems.slice(0, 8).map((item, idx) => {
-                  const title = String(item.title || `Meme #${idx + 1}`);
-                  const media = safeUrl(item.media || item.url || item.image || item.video);
-                  const isVid = Boolean(media && /\.(mp4|webm)(\?|$)/i.test(media));
-                  const dlName = makeDownloadName(tool.id, idx, isVid ? 'mp4' : guessExtFromUrl(media || '', 'jpg'));
-                  return (
-                    <div key={idx} className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col">
-                      <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444] text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0]">
-                        {title}
-                      </div>
-                      {media && (
-                        isVid ? (
-                          <video src={media} controls className="w-full max-h-[420px] bg-[#0C0F14]" />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openLightbox(media, dlName)}
-                            className="block w-full cursor-zoom-in bg-[#0C0F14]"
-                          >
-                            <img
-                              src={media}
-                              alt={title}
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              className="w-full h-auto max-h-[420px] object-contain mx-auto"
-                            />
-                          </button>
-                        )
-                      )}
-                      {media && (
-                        <a
-                          href={buildDownloadUrl(media, dlName)}
-                          download={dlName}
-                          className="mt-auto flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+              <div className="space-y-4">
+                {laheluItems.length === 0 ? (
+                  <p className="text-xs font-bold text-[#D61F26]">
+                    Tidak ada meme ditemukan untuk kata kunci ini.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {laheluItems.map((item, idx) => {
+                      const contentArr = Array.isArray(item.content) ? item.content : [];
+                      const contentVid = contentArr.find(
+                        (c) =>
+                          c &&
+                          typeof c === 'object' &&
+                          /\.(mp4|webm|mov)(\?|$)/i.test(String((c as Record<string, unknown>).value || ''))
+                      ) as Record<string, unknown> | undefined;
+                      const firstContent = contentArr[0] as Record<string, unknown> | undefined;
+                      const media = safeUrl(
+                        item.media ||
+                          contentVid?.value ||
+                          firstContent?.value ||
+                          item.url ||
+                          item.image ||
+                          item.video
+                      );
+                      const isVid = Boolean(media && /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(media));
+                      const userInfo = (item.userInfo || {}) as Record<string, unknown>;
+                      const username = String(item.userUsername || userInfo.username || '');
+                      const avatar = safeUrl(item.userAvatar);
+                      const tags = (Array.isArray(item.hashtags) ? item.hashtags : [])
+                        .filter(Boolean)
+                        .slice(0, 6);
+                      const postId = String(item.postId || item.postID || '');
+                      const title = String(item.title || `Meme #${idx + 1}`);
+                      const dlName = makeDownloadName(
+                        tool.id,
+                        idx,
+                        isVid ? 'mp4' : guessExtFromUrl(media || '', 'jpg')
+                      );
+                      return (
+                        <div
+                          key={`${postId || idx}`}
+                          className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col"
                         >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Unduh Meme</span>
-                        </a>
-                      )}
-                    </div>
-                  );
-                })}
+                          <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444] flex items-center gap-2.5">
+                            {avatar && (
+                              <FallbackImg
+                                src={avatar}
+                                alt={username}
+                                className="w-8 h-8 rounded-full object-cover border border-[#0A0A0A]"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                                {title}
+                              </p>
+                              {username && (
+                                <p className="font-mono text-[10px] text-[#8993A6]">@{username}</p>
+                              )}
+                            </div>
+                          </div>
+                          {media &&
+                            (isVid ? (
+                              <video
+                                src={media}
+                                poster={safeUrl(item.mediaThumbnail) || undefined}
+                                controls
+                                playsInline
+                                preload="none"
+                                className="w-full max-h-[420px] bg-[#0C0F14]"
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openLightbox(media, dlName)}
+                                className="block w-full cursor-zoom-in bg-[#0C0F14]"
+                              >
+                                <FallbackImg
+                                  src={media}
+                                  alt={title}
+                                  className="w-full h-auto max-h-[420px] object-contain mx-auto"
+                                />
+                              </button>
+                            ))}
+                          {tags.length > 0 && (
+                            <div className="px-3 py-2 flex flex-wrap gap-1">
+                              {tags.map((tag) => (
+                                <span
+                                  key={String(tag)}
+                                  className="px-1.5 py-0.5 text-[10px] font-mono border border-[#0A0A0A]/25 dark:border-[#2B3444]"
+                                >
+                                  #{String(tag)}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <div className="mt-auto px-3 py-2 border-t border-[#2B3444] bg-[#191F2A] text-[#E4E8F0] flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-mono text-[10px]">
+                              ▲ {Number(item.totalUpvotes || 0)} · {Number(item.totalComments || 0)} komentar
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {media && (
+                                <a
+                                  href={buildDownloadUrl(media, dlName)}
+                                  download={dlName}
+                                  className="px-2 py-1 bg-[#E5484D] text-white font-bold inline-flex items-center gap-1 hover:bg-[#DC2626]"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>Unduh</span>
+                                </a>
+                              )}
+                              {postId && (
+                                <a
+                                  href={`https://lahelu.com/post/${encodeURIComponent(postId)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label="Buka di Lahelu"
+                                  className="p-1 border border-white/25 hover:border-[#E5484D]"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {laheluHasMore && (
+                  <button
+                    type="button"
+                    disabled={laheluLoadingMore}
+                    onClick={() => void loadMoreLahelu()}
+                    className="manga-btn-paper w-full py-2.5 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {laheluLoadingMore ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4" />
+                    )}
+                    <span>{laheluLoadingMore ? 'Memuat...' : 'Muat Postingan Lainnya'}</span>
+                  </button>
+                )}
               </div>
             )}
 
@@ -1205,7 +1865,10 @@ export function ToolRunnerView({
                         <span>PEMUTAR EFEK SUARA</span>
                       </span>
                       <a
-                        href={buildDownloadUrl(sfxAudio, makeDownloadName(tool.id, 0, guessExtFromUrl(sfxAudio, 'mp3')))}
+                        href={buildDownloadUrl(
+                          sfxAudio,
+                          makeDownloadName(tool.id, 0, guessExtFromUrl(sfxAudio, 'mp3'))
+                        )}
                         download={makeDownloadName(tool.id, 0, guessExtFromUrl(sfxAudio, 'mp3'))}
                         className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
                       >
@@ -1213,16 +1876,26 @@ export function ToolRunnerView({
                         <span>Unduh MP3</span>
                       </a>
                     </div>
-                    <audio src={sfxAudio} controls autoPlay className="w-full h-10" />
+                    <audio
+                      src={sfxAudioProxied ? buildStreamUrl(sfxAudio, 'sfx.mp3') : sfxAudio}
+                      controls
+                      autoPlay
+                      onError={() => {
+                        if (!sfxAudioProxied) setSfxAudioProxied(true);
+                      }}
+                      className="w-full h-10"
+                    />
                   </div>
                 )}
                 <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444] border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720]">
-                  {listItems.slice(0, 12).map((item, idx) => {
-                    const title = String(item.title || item.name || `SFX #${idx + 1}`);
-                    const rawUrl = typeof item.url === 'string' ? item.url : typeof item.link === 'string' ? item.link : '';
+                  {dedupedSfxItems.slice(0, 18).map((item, idx) => {
+                    const title = cleanSoundTitle(item.title || item.name || `SFX #${idx + 1}`);
+                    const rawUrl = safeUrl(item.url || item.link) || '';
                     return (
                       <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">{title}</span>
+                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                          {title}
+                        </span>
                         {rawUrl && (
                           <button
                             type="button"
@@ -1230,7 +1903,11 @@ export function ToolRunnerView({
                             disabled={sfxLoading === rawUrl}
                             className="manga-btn-ink px-3 py-1.5 text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0"
                           >
-                            {sfxLoading === rawUrl ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
+                            {sfxLoading === rawUrl ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Play className="w-3 h-3" />
+                            )}
                             <span>Putar</span>
                           </button>
                         )}
@@ -1241,77 +1918,593 @@ export function ToolRunnerView({
               </div>
             )}
 
+            {/* Structured Tool Card Renderer (Gempa, SoundCloud, Stalkers, Downloaders, Auto Trace, etc.) */}
+            {!loading && jsonResult !== null && !showRaw && structuredCard && (
+              <div className="space-y-4">
+                {/* Info Gempa Card */}
+                {structuredCard.gempa && (
+                  <div className="space-y-4">
+                    <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-4 flex items-center gap-4">
+                      <div className="w-20 h-20 bg-[#D61F26] text-white border-2 border-[#0A0A0A] flex flex-col items-center justify-center shrink-0">
+                        <Activity className="w-4 h-4 mb-0.5" />
+                        <span className="font-display text-2xl leading-none">
+                          {structuredCard.gempa.magnitude}
+                        </span>
+                        <span className="font-mono text-[9px] uppercase mt-0.5">Magnitudo</span>
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
+                          {structuredCard.gempa.location}
+                        </h4>
+                        {structuredCard.gempa.dateTime && (
+                          <p className="font-mono text-xs text-[#52504A] dark:text-[#8993A6] mt-1">
+                            {structuredCard.gempa.dateTime}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {structuredCard.gempa.rows.length > 0 && (
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
+                        {structuredCard.gempa.rows.map(([k, v]) => (
+                          <div
+                            key={k}
+                            className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                          >
+                            <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
+                              {k}
+                            </span>
+                            <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] sm:text-right">
+                              {v}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {structuredCard.gempa.shakemap && (
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] overflow-hidden">
+                        <FallbackImg
+                          src={structuredCard.gempa.shakemap}
+                          alt="Shakemap BMKG"
+                          className="w-full h-auto max-h-[420px] object-contain mx-auto"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      {structuredCard.gempa.mapUrl && (
+                        <a
+                          href={structuredCard.gempa.mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="manga-btn-ink px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                          <span>Lihat di Peta</span>
+                        </a>
+                      )}
+                      {structuredCard.gempa.shakemap && (
+                        <a
+                          href={buildDownloadUrl(
+                            structuredCard.gempa.shakemap,
+                            `shakemap-${structuredCard.gempa.rawDate}.jpg`
+                          )}
+                          download={`shakemap-${structuredCard.gempa.rawDate}.jpg`}
+                          className="manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Unduh Shakemap</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Head / Thumbnail / Tags / Stats */}
+                {(structuredCard.title || structuredCard.thumb) && !structuredCard.gempa && (
+                  <div className="border-2 border-[#2B3444] bg-[#131720] p-4 flex items-center gap-4">
+                    {structuredCard.thumb && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openLightbox(structuredCard.thumb!, `${tool.id}-cover.jpg`)
+                        }
+                        className="shrink-0 cursor-zoom-in border border-[#2B3444] bg-[#0C0F14] overflow-hidden"
+                      >
+                        <FallbackImg
+                          src={structuredCard.thumb}
+                          alt={structuredCard.title || tool.title}
+                          className="w-16 h-16 sm:w-20 sm:h-20 object-cover"
+                        />
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm sm:text-base font-bold text-[#E4E8F0]">
+                          {structuredCard.title}
+                        </h4>
+                        {(structuredCard.tags || []).map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#E5484D] text-white"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      {structuredCard.sub && (
+                        <p className="text-xs text-[#8993A6] line-clamp-2">{structuredCard.sub}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {structuredCard.stats && structuredCard.stats.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+                    {structuredCard.stats.map(([label, val]) => (
+                      <div
+                        key={label}
+                        className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 text-center"
+                      >
+                        <b className="block font-display text-lg text-[#0A0A0A] dark:text-[#E4E8F0]">
+                          {val}
+                        </b>
+                        <span className="font-mono text-[10px] uppercase text-[#52504A] dark:text-[#8993A6]">
+                          {label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {structuredCard.desc && (
+                  <details
+                    open
+                    className="border-2 border-[#0A0A0A]/25 dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3.5"
+                  >
+                    <summary className="font-mono text-xs font-bold uppercase text-[#0A0A0A] dark:text-[#E4E8F0] cursor-pointer">
+                      {structuredCard.descLabel || 'Deskripsi'}
+                    </summary>
+                    <p className="mt-2 text-xs text-[#35332E] dark:text-[#BFC6D4] whitespace-pre-line leading-relaxed">
+                      {structuredCard.desc}
+                    </p>
+                  </details>
+                )}
+
+                {structuredCard.info && structuredCard.info.length > 0 && (
+                  <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
+                    {structuredCard.info.map(([k, v], idx) =>
+                      k === '#' ? (
+                        <div
+                          key={`sec-${v}-${idx}`}
+                          className="px-4 py-2 bg-[#0A0A0A] text-[#FF6B6B] font-mono text-[11px] font-bold uppercase tracking-wider"
+                        >
+                          {v}
+                        </div>
+                      ) : (
+                        <div
+                          key={`${k}-${idx}`}
+                          className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                        >
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
+                            {k}
+                          </span>
+                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] sm:text-right break-words max-w-md">
+                            {v}
+                          </span>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
+
+                {/* Gallery Images inside structuredCard */}
+                {structuredCard.dl &&
+                  structuredCard.dl.filter((x) => x.type === 'image').length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {structuredCard.dl
+                        .filter((x) => x.type === 'image')
+                        .map((imgItem, idx) => {
+                          const fn = imgItem.filename || makeDownloadName(tool.id, idx, 'png');
+                          return (
+                            <div
+                              key={`${imgItem.url}-${idx}`}
+                              className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] overflow-hidden flex flex-col"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => openLightbox(imgItem.url, fn)}
+                                className="block w-full cursor-zoom-in"
+                              >
+                                <FallbackImg
+                                  src={imgItem.url}
+                                  alt={imgItem.label}
+                                  className="w-full h-auto max-h-72 object-contain mx-auto"
+                                />
+                              </button>
+                              <a
+                                href={buildDownloadUrl(imgItem.url, fn)}
+                                download={fn}
+                                className="mt-auto flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] border-t border-[#2B3444]"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{imgItem.label}</span>
+                              </a>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                {/* Video / Audio / File / Link Rows */}
+                {structuredCard.dl &&
+                  structuredCard.dl.filter((x) => x.type !== 'image').length > 0 && (
+                    <div className="space-y-3">
+                      {structuredCard.dl
+                        .filter((x) => x.type !== 'image')
+                        .map((item, idx) => {
+                          const fn = item.filename || makeDownloadName(tool.id, idx, 'bin');
+                          const isCopying = copiedUrl === item.url;
+                          const hlsStatus = hlsProgress[item.url];
+                          return (
+                            <div
+                              key={`${item.url}-${idx}`}
+                              className="border-2 border-[#2B3444] bg-[#131720] p-3.5 space-y-2.5"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#E5484D] flex items-center justify-center shrink-0">
+                                    {item.type === 'video' ? (
+                                      <Film className="w-4 h-4" />
+                                    ) : item.type === 'audio' ? (
+                                      <Music2 className="w-4 h-4 text-[#FBBF24]" />
+                                    ) : item.type === 'link' ? (
+                                      <Link2 className="w-4 h-4 text-[#60A5FA]" />
+                                    ) : (
+                                      <FileDown className="w-4 h-4 text-[#34D399]" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] truncate">
+                                      {item.label}
+                                    </p>
+                                    {item.sub && (
+                                      <p className="font-mono text-[10px] text-[#8993A6]">
+                                        {item.sub}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {item.type === 'link' ? (
+                                    <a
+                                      href={item.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="manga-btn-ink px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                      <span>Buka</span>
+                                    </a>
+                                  ) : item.isHls ? (
+                                    <button
+                                      type="button"
+                                      disabled={Boolean(hlsStatus)}
+                                      onClick={() => void handleHlsDownload(item.url, fn)}
+                                      className="manga-btn-crimson px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                      {hlsStatus ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      ) : (
+                                        <Download className="w-3.5 h-3.5" />
+                                      )}
+                                      <span>{hlsStatus || 'Unduh'}</span>
+                                    </button>
+                                  ) : item.direct ? (
+                                    <a
+                                      href={item.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      download={fn}
+                                      className="manga-btn-crimson px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                                    >
+                                      <Download className="w-3.5 h-3.5" />
+                                      <span>Unduh</span>
+                                    </a>
+                                  ) : (
+                                    <a
+                                      href={buildDownloadUrl(item.url, fn)}
+                                      download={fn}
+                                      className="manga-btn-crimson px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                                    >
+                                      <Download className="w-3.5 h-3.5" />
+                                      <span>Unduh</span>
+                                    </a>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleCopyMediaUrl(item.url)}
+                                    title="Salin Link"
+                                    className="p-2 border border-[#2B3444] bg-[#0C0F14] text-[#BFC6D4] hover:border-[#E5484D] cursor-pointer"
+                                  >
+                                    {isCopying ? (
+                                      <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+
+                              {item.type === 'video' && (
+                                <video
+                                  src={buildStreamUrl(item.url, fn)}
+                                  controls
+                                  playsInline
+                                  preload="metadata"
+                                  className="w-full max-h-[420px] bg-black"
+                                />
+                              )}
+                              {item.type === 'audio' && !item.isHls && (
+                                <audio
+                                  src={buildStreamUrl(item.url, fn)}
+                                  controls
+                                  preload="none"
+                                  className="w-full h-10"
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                {/* Roblox Games */}
+                {structuredCard.extraGames && structuredCard.extraGames.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h5 className="font-mono text-xs font-bold uppercase text-[#0A0A0A] dark:text-[#E4E8F0]">
+                      Game Roblox ({structuredCard.extraGames.length})
+                    </h5>
+                    <div className="space-y-2">
+                      {structuredCard.extraGames.slice(0, 8).map((g, i) => (
+                        <a
+                          key={i}
+                          href={g.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3 hover:border-[#D61F26]"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Gamepad2 className="w-4 h-4 text-[#D61F26] shrink-0" />
+                            <div className="min-w-0">
+                              <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                                {g.name}
+                              </b>
+                              <span className="font-mono text-[10px] text-[#8993A6]">
+                                {g.visits} kunjungan · update {g.updated}
+                              </span>
+                            </div>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-[#8993A6] shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Roblox Limited Inventory */}
+                {structuredCard.extraInventory && structuredCard.extraInventory.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h5 className="font-mono text-xs font-bold uppercase text-[#0A0A0A] dark:text-[#E4E8F0]">
+                      Limited ({structuredCard.extraInventory.length})
+                      {structuredCard.totalRap ? ` · Total RAP ${structuredCard.totalRap}` : ''}
+                    </h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {structuredCard.extraInventory.slice(0, 12).map((inv, i) => (
+                        <a
+                          key={i}
+                          href={inv.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#D61F26]"
+                        >
+                          <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                            {inv.name}
+                          </b>
+                          <span className="block font-mono text-xs font-bold text-[#0F7B53] dark:text-[#34D399]">
+                            R$ {inv.rap}
+                          </span>
+                          <span className="block font-mono text-[10px] text-[#8993A6]">
+                            Stok {inv.stock} · Awal R$ {inv.originalPrice}
+                            {inv.serial ? ` · ${inv.serial}` : ''}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* COC Clan Search Cards */}
+                {structuredCard.cocClans && structuredCard.cocClans.length > 0 && (
+                  <div className="space-y-3">
+                    {structuredCard.cocClans.slice(0, 10).map((clan, i) => (
+                      <div
+                        key={`${clan.tag}-${i}`}
+                        className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-4 space-y-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          {clan.badge ? (
+                            <FallbackImg
+                              src={clan.badge}
+                              alt={clan.name}
+                              className="w-12 h-12 object-contain shrink-0"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 bg-[#0A0A0A] text-white flex items-center justify-center shrink-0">
+                              <Shield className="w-5 h-5" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <b className="text-sm text-[#0A0A0A] dark:text-[#E4E8F0] truncate">
+                                {clan.name}
+                              </b>
+                              <span className="px-1.5 py-0.5 font-mono text-[10px] font-bold bg-[#D61F26] text-white">
+                                Lv.{clan.level}
+                              </span>
+                            </div>
+                            <p className="font-mono text-[11px] text-[#8993A6]">
+                              {[clan.tag, clan.location].filter(Boolean).join(' · ')}
+                            </p>
+                          </div>
+                        </div>
+
+                        {clan.chips.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {clan.chips.map((ch) => (
+                              <span
+                                key={ch}
+                                className="px-2 py-0.5 text-[10px] font-mono border border-[#0A0A0A]/25 dark:border-[#2B3444]"
+                              >
+                                {ch}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {clan.rows.length > 0 && (
+                          <details className="border border-[#0A0A0A]/20 dark:border-[#2B3444] p-2.5">
+                            <summary className="font-mono text-[11px] font-bold cursor-pointer">
+                              Detail Clan
+                            </summary>
+                            <div className="mt-2 divide-y divide-[#0A0A0A]/10 dark:divide-[#2B3444]">
+                              {clan.rows.map(([rk, rv]) => (
+                                <div key={rk} className="py-1.5 flex justify-between text-xs gap-2">
+                                  <span className="font-mono text-[#8993A6]">{rk}</span>
+                                  <span className="font-bold text-right">{rv}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyMediaUrl(clan.tag)}
+                            className="manga-btn-paper px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedUrl === clan.tag ? (
+                              <Check className="w-3.5 h-3.5 text-[#34D399]" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            <span>{copiedUrl === clan.tag ? 'Tag Disalin' : 'Salin Tag'}</span>
+                          </button>
+                          <a
+                            href={clan.gameUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="manga-btn-ink px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Buka di Game</span>
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Generic Smart JSON Renderer */}
             {!loading &&
               jsonResult !== null &&
               !showRaw &&
+              !structuredCard &&
               tool.kind !== 'ai' &&
               tool.kind !== 'news' &&
               tool.kind !== 'lahelu' &&
               tool.kind !== 'sfx' && (
                 <div className="space-y-4">
                   {(() => {
-                    const hasPlayableMedia =
-                      Boolean(extractedMedia && (extractedMedia.videos.length > 0 || extractedMedia.audios.length > 0));
+                    const hasPlayableMedia = Boolean(
+                      extractedMedia &&
+                        (extractedMedia.videos.length > 0 || extractedMedia.audios.length > 0)
+                    );
                     const nonCoverImages =
                       extractedMedia && hasPlayableMedia
                         ? extractedMedia.images.filter((img) => img !== extractedMedia.cover)
                         : extractedMedia?.images || [];
                     const showMetaFields = flatFields.filter((row) => {
                       if (!hasPlayableMedia) return true;
-                      return !['title', 'caption', 'judul', 'filename', 'extension', 'quality', 'size'].includes(
-                        row.key.toLowerCase()
-                      );
+                      return ![
+                        'title',
+                        'caption',
+                        'judul',
+                        'filename',
+                        'extension',
+                        'quality',
+                        'size',
+                      ].includes(row.key.toLowerCase());
                     });
 
                     return (
                       <>
-                        {hasPlayableMedia && (extractedMedia?.cover || extractedMedia?.title) && (
-                          <div className="border-2 border-[#2B3444] bg-[#131720] p-3.5 sm:p-4 flex items-center gap-3.5">
-                            {extractedMedia?.cover && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openLightbox(
-                                    extractedMedia.cover!,
-                                    makeDownloadName(tool.id, 0, guessExtFromUrl(extractedMedia.cover!, 'jpg'))
-                                  )
-                                }
-                                className="shrink-0 cursor-zoom-in border border-[#2B3444] bg-[#0C0F14] overflow-hidden"
-                              >
-                                <img
-                                  src={extractedMedia.cover}
-                                  alt={extractedMedia.title || tool.title}
-                                  decoding="async"
-                                  referrerPolicy="no-referrer"
-                                  className="w-16 h-20 sm:w-20 sm:h-24 object-cover"
-                                />
-                              </button>
-                            )}
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              {extractedMedia?.title && (
-                                <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-snug line-clamp-3">
-                                  {extractedMedia.title}
-                                </p>
+                        {hasPlayableMedia &&
+                          (extractedMedia?.cover || extractedMedia?.title) && (
+                            <div className="border-2 border-[#2B3444] bg-[#131720] p-3.5 sm:p-4 flex items-center gap-3.5">
+                              {extractedMedia?.cover && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openLightbox(
+                                      extractedMedia.cover!,
+                                      makeDownloadName(
+                                        tool.id,
+                                        0,
+                                        guessExtFromUrl(extractedMedia.cover!, 'jpg')
+                                      )
+                                    )
+                                  }
+                                  className="shrink-0 cursor-zoom-in border border-[#2B3444] bg-[#0C0F14] overflow-hidden"
+                                >
+                                  <FallbackImg
+                                    src={extractedMedia.cover}
+                                    alt={extractedMedia.title || tool.title}
+                                    className="w-16 h-20 sm:w-20 sm:h-24 object-cover"
+                                  />
+                                </button>
                               )}
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[#8993A6]">
-                                {extractedMedia?.videos.length ? (
-                                  <span className="text-[#34D399] font-bold">
-                                    {extractedMedia.videos.length} Video MP4 siap unduh
-                                  </span>
-                                ) : null}
-                                {extractedMedia?.videos.length && extractedMedia?.audios.length ? (
-                                  <span aria-hidden="true">·</span>
-                                ) : null}
-                                {extractedMedia?.audios.length ? (
-                                  <span className="text-[#FBBF24] font-bold">
-                                    {extractedMedia.audios.length} Audio MP3 siap unduh
-                                  </span>
-                                ) : null}
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                {extractedMedia?.title && (
+                                  <p className="text-xs sm:text-sm font-bold text-[#E4E8F0] leading-snug line-clamp-3">
+                                    {extractedMedia.title}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[#8993A6]">
+                                  {extractedMedia?.videos.length ? (
+                                    <span className="text-[#34D399] font-bold">
+                                      {extractedMedia.videos.length} Video MP4 siap unduh
+                                    </span>
+                                  ) : null}
+                                  {extractedMedia?.videos.length &&
+                                  extractedMedia?.audios.length ? (
+                                    <span aria-hidden="true">·</span>
+                                  ) : null}
+                                  {extractedMedia?.audios.length ? (
+                                    <span className="text-[#FBBF24] font-bold">
+                                      {extractedMedia.audios.length} Audio MP3 siap unduh
+                                    </span>
+                                  ) : null}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {extractedMedia && extractedMedia.videos.length > 0 && (
                           <div className="space-y-3.5">
@@ -1452,11 +2645,17 @@ export function ToolRunnerView({
                         {nonCoverImages.length > 0 && (
                           <div
                             className={`grid gap-3 ${
-                              nonCoverImages.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                              nonCoverImages.length === 1
+                                ? 'grid-cols-1'
+                                : 'grid-cols-1 sm:grid-cols-2'
                             }`}
                           >
                             {nonCoverImages.map((src, i) => {
-                              const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'png'));
+                              const dlName = makeDownloadName(
+                                tool.id,
+                                i,
+                                guessExtFromUrl(src, 'png')
+                              );
                               const proxyImg = src.toLowerCase().includes('tmpfiles.org/dl/')
                                 ? buildDownloadUrl(src, dlName)
                                 : src;
@@ -1472,11 +2671,9 @@ export function ToolRunnerView({
                                       className="block w-full cursor-zoom-in"
                                       title="Klik untuk perbesar HD"
                                     >
-                                      <img
+                                      <FallbackImg
                                         src={proxyImg}
                                         alt={`Hasil HD ${i + 1}`}
-                                        decoding="async"
-                                        referrerPolicy="no-referrer"
                                         className="w-full h-auto max-h-[560px] object-contain mx-auto bg-[#0C0F14]"
                                       />
                                     </button>
@@ -1506,7 +2703,10 @@ export function ToolRunnerView({
                         {showMetaFields.length > 0 && (
                           <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
                             {showMetaFields.map((row) => (
-                              <div key={row.key} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                              <div
+                                key={row.key}
+                                className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
+                              >
                                 <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
                                   {row.key}
                                 </span>
@@ -1525,10 +2725,16 @@ export function ToolRunnerView({
                     <div className="flex flex-wrap gap-2">
                       {extractedMedia.links.map((lk, i) => {
                         const isDirectFile =
-                          /\.(zip|rar|7z|apk|pdf|mp3|mp4|png|jpg|jpeg|webp|gif|xml|json)(\?|$)/i.test(lk.url) ||
+                          /\.(zip|rar|7z|apk|pdf|mp3|mp4|png|jpg|jpeg|webp|gif|xml|json)(\?|$)/i.test(
+                            lk.url
+                          ) ||
                           lk.label.toLowerCase().includes('download') ||
                           lk.url.toLowerCase().includes('tmpfiles.org/dl/');
-                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(lk.url, 'bin'));
+                        const dlName = makeDownloadName(
+                          tool.id,
+                          i,
+                          guessExtFromUrl(lk.url, 'bin')
+                        );
                         return (
                           <div key={i} className="inline-flex items-center gap-1">
                             {isDirectFile ? (
@@ -1571,14 +2777,18 @@ export function ToolRunnerView({
           aria-modal="true"
           aria-label="Pratinjau Gambar HD"
         >
-          <div className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3"
+            onClick={(e) => e.stopPropagation()}
+          >
             <span className="font-mono text-[11px] font-bold text-[#BFC6D4] truncate">
               {lightboxName}
             </span>
             <div className="flex items-center gap-2 shrink-0">
               <a
                 href={
-                  lightboxSrc.startsWith('blob:') || lightboxSrc.startsWith('/api/nexa/download')
+                  lightboxSrc.startsWith('blob:') ||
+                  lightboxSrc.startsWith('/api/nexa/download')
                     ? lightboxSrc
                     : buildDownloadUrl(lightboxSrc, lightboxName)
                 }

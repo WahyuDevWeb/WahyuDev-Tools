@@ -19,7 +19,9 @@ export type ToolResponseKind =
   | 'quran'
   | 'sholat'
   | 'doa'
-  | 'komik';
+  | 'komik'
+  | 'anime'
+  | 'uploader';
 
 export interface ToolFieldOption {
   label: string;
@@ -28,6 +30,7 @@ export interface ToolFieldOption {
 
 export interface ToolField {
   key: string;
+  aliasKey?: string;
   label: string;
   type: 'text' | 'textarea' | 'url' | 'number' | 'select';
   placeholder?: string;
@@ -35,6 +38,10 @@ export interface ToolField {
   required?: boolean;
   helper?: string;
   options?: ToolFieldOption[];
+  mediaType?: 'image' | 'video' | 'audio';
+  accept?: string;
+  uploadRequired?: boolean;
+  normalizer?: 'username' | 'coc' | 'soundcloud';
 }
 
 export interface ToolCategoryMeta {
@@ -62,6 +69,7 @@ export interface ToolDefinition {
   badge?: string;
   fixedParams?: Record<string, string>;
   note?: string;
+  transparentChecker?: boolean;
 }
 
 export interface NexaHealth {
