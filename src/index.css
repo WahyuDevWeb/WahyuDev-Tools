@@ -637,11 +637,28 @@ a:focus-visible {
   will-change: transform, opacity;
 }
 
+@keyframes wd-live-blink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85), 0 0 8px rgba(52, 211, 153, 0.75);
+  }
+  50% {
+    opacity: 0.28;
+    transform: scale(0.88);
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0), 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.wd-live-dot {
+  animation: wd-live-blink 1.15s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .manga-tap, .manga-panel, .manga-panel-ink, .manga-card, .manga-btn-ink, .manga-btn-paper, .manga-btn-crimson, .comic-card, .comic-btn-gold, .comic-btn-cobalt, .comic-btn-dark {
     transition: none;
   }
-  .manga-pop-in, .manga-float, .manga-shake, .manga-speedlines, .screentone-animated, .gh-alert-progress {
+  .manga-pop-in, .manga-float, .manga-shake, .manga-speedlines, .screentone-animated, .gh-alert-progress, .wd-live-dot {
     animation: none;
   }
 }

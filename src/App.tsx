@@ -65,6 +65,88 @@ const SESSION_TOKEN_STORAGE = 'gh_token';
 const SESSION_USER_STORAGE = 'gh_user_cache';
 const CHANNEL_GATE_SESSION_KEY = 'gh_channel_gate_ok';
 const FAVORITES_KEY_PREFIX = 'wd_tool_favorites:';
+const NAV_STATE_STORAGE_KEY = 'wd_nav_state';
+
+const VALID_APP_VIEWS: ReadonlySet<string> = new Set<AppView>([
+  'home',
+  'tools',
+  'saved',
+  'vip',
+  'about',
+  'admin',
+]);
+
+interface PersistedNavState {
+  view: AppView;
+  toolId: string | null;
+  category: 'all' | ToolCategoryId;
+}
+
+function readInitialNavState(): PersistedNavState {
+  try {
+    const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
+    if (rawHash) {
+      if (rawHash.startsWith('tool/')) {
+        const id = decodeURIComponent(rawHash.slice(5));
+        if (TOOLS.some((t) => t.id === id)) {
+          return { view: 'tools', toolId: id, category: 'all' };
+        }
+      }
+      if (VALID_APP_VIEWS.has(rawHash)) {
+        const storedRaw = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
+        const storedCat = storedRaw
+          ? (JSON.parse(storedRaw) as Partial<PersistedNavState>).category
+          : undefined;
+        return {
+          view: rawHash as AppView,
+          toolId: null,
+          category:
+            storedCat &&
+            (storedCat === 'all' || TOOL_CATEGORIES.some((c) => c.id === storedCat))
+              ? storedCat
+              : 'all',
+        };
+      }
+    }
+    const stored = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<PersistedNavState>;
+      const validView: AppView =
+        parsed.view && VALID_APP_VIEWS.has(parsed.view) ? parsed.view : 'home';
+      const validToolId =
+        validView === 'tools' && parsed.toolId && TOOLS.some((t) => t.id === parsed.toolId)
+          ? parsed.toolId
+          : null;
+      const validCat: 'all' | ToolCategoryId =
+        parsed.category &&
+        (parsed.category === 'all' || TOOL_CATEGORIES.some((c) => c.id === parsed.category))
+          ? parsed.category
+          : 'all';
+      return { view: validView, toolId: validToolId, category: validCat };
+    }
+  } catch {
+    // ignore storage/hash errors
+  }
+  return { view: 'home', toolId: null, category: 'all' };
+}
+
+function writeNavState(state: PersistedNavState): void {
+  try {
+    window.sessionStorage.setItem(NAV_STATE_STORAGE_KEY, JSON.stringify(state));
+    const nextHash =
+      state.view === 'tools' && state.toolId
+        ? `#tool/${encodeURIComponent(state.toolId)}`
+        : state.view === 'home'
+          ? ''
+          : `#${state.view}`;
+    if (window.location.hash !== nextHash) {
+      const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  } catch {
+    // ignore storage/history errors
+  }
+}
 
 const BASE_NAV_ITEMS: Array<{ id: AppView; label: string }> = [
   { id: 'home', label: 'Beranda' },
@@ -208,13 +290,33 @@ export default function App() {
     }
   }, [sessionUser, otpToken]);
 
-  // Navigation & WahyuDev Tools state
-  const [view, setView] = useState<AppView>('home');
-  const [toolCategoryFilter, setToolCategoryFilter] = useState<'all' | ToolCategoryId>('all');
+  // Navigation & WahyuDev Tools state (persisted across page reloads)
+  const initialNav = useMemo(() => readInitialNavState(), []);
+  const [view, setView] = useState<AppView>(initialNav.view);
+  const [toolCategoryFilter, setToolCategoryFilter] = useState<'all' | ToolCategoryId>(
+    initialNav.category
+  );
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTool, setActiveTool] = useState<ToolDefinition | null>(null);
+  const [activeTool, setActiveTool] = useState<ToolDefinition | null>(() =>
+    initialNav.toolId ? TOOLS.find((t) => t.id === initialNav.toolId) || null : null
+  );
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [nexaHealth, setNexaHealth] = useState<NexaHealth | null>(null);
+
+  useEffect(() => {
+    writeNavState({
+      view,
+      toolId: view === 'tools' && activeTool ? activeTool.id : null,
+      category: toolCategoryFilter,
+    });
+  }, [view, activeTool, toolCategoryFilter]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (view === 'admin' && sessionUser && !sessionUser.isAdmin && sessionUser.role !== 'admin') {
+      setView('home');
+    }
+  }, [authReady, view, sessionUser]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dotsMenuOpen, setDotsMenuOpen] = useState(false);
@@ -997,6 +1099,11 @@ export default function App() {
     clearLocalSession();
     try {
       window.sessionStorage.removeItem('gh_presence_cache');
+      window.sessionStorage.removeItem(NAV_STATE_STORAGE_KEY);
+      window.sessionStorage.removeItem('wd_admin_tab');
+      if (window.location.hash) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      }
     } catch {
       // Ignore storage error
     }
@@ -1006,6 +1113,7 @@ export default function App() {
     setOtpToken('');
     setSessionUser(null);
     setActiveTool(null);
+    setView('home');
     const logoutHeaders: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
     if (liveToken) {
       logoutHeaders.Authorization = `Bearer ${liveToken}`;
@@ -1207,16 +1315,16 @@ export default function App() {
           <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] border-b border-white/15 dark:border-[#2E3646]/25">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
               <div
-                className="inline-flex items-center gap-2 font-bold shrink-0 px-2 py-0.5 bg-white/[0.06] border border-white/15"
+                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-white/[0.07] border border-[#34D399]/35"
                 title={
                   presence
                     ? `${presence.onlineCount} online dari ${presence.totalRegistered} akun terdaftar`
                     : 'Menyinkronkan user online...'
                 }
               >
-                <span className="relative inline-flex w-2 h-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-75 animate-ping" />
-                  <span className="relative inline-flex w-2 h-2 rounded-full bg-[#34D399]" />
+                <span className="relative inline-flex w-2.5 h-2.5 shrink-0" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-80 animate-ping" />
+                  <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot" />
                 </span>
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span
@@ -1228,8 +1336,8 @@ export default function App() {
                 >
                   {presence ? presence.onlineCount : 1}
                 </motion.span>
-                <span className="text-[#FAF8F3]/85 font-semibold">Online</span>
-                <span className="hidden min-[390px]:inline text-[#34D399] text-[10px] font-semibold">
+                <span className="text-[#FAF8F3]/90 font-semibold">Online</span>
+                <span className="hidden min-[390px]:inline text-[#34D399] text-[10px] font-bold">
                   · Live
                 </span>
               </div>
