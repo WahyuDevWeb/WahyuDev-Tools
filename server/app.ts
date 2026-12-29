@@ -8461,8 +8461,12 @@ export function createApp() {
         if (k === 'target' || k === 'mode') continue;
         const val = typeof v === 'string' ? v : Array.isArray(v) && typeof v[0] === 'string' ? v[0] : '';
         if (val !== '') {
-          upstreamUrl.searchParams.set(k, val);
           formFields[k] = val;
+          // /bot/tochannel multipart sends session, channel, ptt cleanly in FormData only;
+          // /bot/sticker/send, /bot/sticker, raw & json modes use URL searchParams.
+          if (!(mode === 'multipart' && rawTarget === '/bot/tochannel')) {
+            upstreamUrl.searchParams.set(k, val);
+          }
         }
       }
 
@@ -8507,8 +8511,10 @@ export function createApp() {
           fetchBody = new Uint8Array(bodyBuffer);
         } else {
           const fd = new FormData();
-          for (const [fk, fv] of Object.entries(formFields)) {
-            fd.append(fk, fv);
+          if (rawTarget === '/bot/tochannel') {
+            for (const [fk, fv] of Object.entries(formFields)) {
+              fd.append(fk, fv);
+            }
           }
           fd.append('file', new Blob([new Uint8Array(bodyBuffer)], { type: headerCt }), filename || 'file');
           fetchBody = fd;
@@ -8576,8 +8582,7 @@ export function createApp() {
     if (isKeyed && !nexaKey) {
       res.status(401).json({
         ok: false,
-        error:
-          'Fitur ini memerlukan API Key NexaDev. Silakan isi Username, Password, dan Cookie Login NexaDev di Panel Admin (atau atur NEXA_API_KEY di server).',
+        error: 'Fitur ini memerlukan konfigurasi API Key di Panel Admin.',
       });
       return;
     }

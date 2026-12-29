@@ -114,8 +114,8 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Users',
     fields: [
-      { key: 'nickname1', label: 'Nickname 1', type: 'text', placeholder: 'nexa', defaultValue: 'nexa', required: true },
-      { key: 'nickname2', label: 'Nickname 2', type: 'text', placeholder: 'nexaa', defaultValue: 'nexaa', required: true },
+      { key: 'nickname1', label: 'Nickname 1', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
+      { key: 'nickname2', label: 'Nickname 2', type: 'text', placeholder: 'WahyuDevWeb2', defaultValue: 'WahyuDevWeb2', required: true },
     ],
   },
   {
@@ -127,7 +127,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'User',
     fields: [
-      { key: 'usn', label: 'Username', type: 'text', placeholder: 'NexaDev', defaultValue: 'NexaDev', required: true },
+      { key: 'usn', label: 'Username', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
     ],
   },
   {
@@ -139,7 +139,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Crown',
     fields: [
-      { key: 'username', label: 'Username', type: 'text', placeholder: 'nexa', defaultValue: 'nexa', required: true },
+      { key: 'username', label: 'Username', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
     ],
   },
   {
@@ -182,8 +182,8 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Swords',
     fields: [
-      { key: 'username', label: 'Username', type: 'text', placeholder: 'nexa prikitiw', defaultValue: 'nexa prikitiw', required: true },
-      { key: 'avatar', label: 'Avatar', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'username', label: 'Username', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
+      { key: 'avatar', label: 'Avatar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
   },
   {
@@ -233,10 +233,10 @@ export const TOOLS: ToolDefinition[] = [
     icon: 'Smartphone',
     fields: [
       { key: 'text', label: 'Teks', type: 'textarea', placeholder: 'kata-kata hari ini', defaultValue: 'kata-kata hari ini', required: true },
-      { key: 'from', label: 'Dari', type: 'text', placeholder: 'nexa', defaultValue: 'nexa', required: true },
+      { key: 'from', label: 'Dari', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
       { key: 'date', label: 'Tanggal', type: 'text', defaultValue: currentDateSlash(), required: true },
       { key: 'time', label: 'Jam', type: 'text', defaultValue: currentClock(), required: true },
-      { key: 'title', label: 'Judul', type: 'text', placeholder: 'nexa', defaultValue: 'nexa', required: true },
+      { key: 'title', label: 'Judul', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
     ],
   },
   {
@@ -262,7 +262,7 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'text', label: 'Teks', type: 'textarea', placeholder: 'aku lucu gak?', defaultValue: 'aku lucu gak?', required: true },
       { key: 'time', label: 'Jam', type: 'text', defaultValue: currentClock('.'), required: true },
-      { key: 'url', label: 'Foto profil', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'url', label: 'Foto profil', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
     ],
   },
   {
@@ -274,9 +274,9 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Music',
     fields: [
-      { key: 'url', label: 'Foto profil', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
-      { key: 'name', label: 'Nama', type: 'text', placeholder: 'NexaDev', defaultValue: 'NexaDev', required: true },
-      { key: 'text', label: 'Teks', type: 'textarea', placeholder: 'halo gua nexa', defaultValue: 'halo gua nexa', required: true },
+      { key: 'url', label: 'Foto profil', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+      { key: 'name', label: 'Nama', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
+      { key: 'text', label: 'Teks', type: 'textarea', placeholder: 'halo WahyuDevWeb', defaultValue: 'halo WahyuDevWeb', required: true },
     ],
   },
   {
@@ -290,7 +290,7 @@ export const TOOLS: ToolDefinition[] = [
     fields: [
       { key: 'usn', label: 'Username', type: 'text', placeholder: 'raja iblis', defaultValue: 'raja iblis', required: true },
       { key: 'phone', label: 'Nomor', type: 'text', placeholder: '6287876034799', defaultValue: '6287876034799', required: true },
-      { key: 'pp', label: 'Foto profil', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
+      { key: 'pp', label: 'Foto profil', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
       { key: 'text', label: 'Teks', type: 'textarea', placeholder: 'btw ini my bini gw', defaultValue: 'btw ini my bini gw', required: true },
       {
         key: 'mode',
@@ -315,10 +315,10 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'Camera',
     fields: [
-      { key: 'photo', label: 'Foto story', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
-      { key: 'avatar', label: 'Avatar', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
-      { key: 'usn', label: 'Username', type: 'text', placeholder: 'nexadev', defaultValue: 'nexadev', required: true },
-      { key: 'name', label: 'Nama', type: 'text', placeholder: 'Nexa', defaultValue: 'Nexa', required: true },
+      { key: 'photo', label: 'Foto story', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+      { key: 'avatar', label: 'Avatar', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+      { key: 'usn', label: 'Username', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
+      { key: 'name', label: 'Nama', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
     ],
   },
   {
@@ -330,8 +330,8 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'PhoneCall',
     fields: [
-      { key: 'ppurl', label: 'Foto profil', type: 'url', mediaType: 'image', defaultValue: 'https://files.catbox.moe/95o9fj.jpg', required: true },
-      { key: 'name', label: 'Nama', type: 'text', placeholder: 'NexaDev', defaultValue: 'NexaDev', required: true },
+      { key: 'ppurl', label: 'Foto profil', type: 'url', mediaType: 'image', placeholder: 'https://... atau upload', required: true },
+      { key: 'name', label: 'Nama', type: 'text', placeholder: 'WahyuDevWeb', defaultValue: 'WahyuDevWeb', required: true },
       { key: 'duration', label: 'Durasi', type: 'text', placeholder: '19.45', defaultValue: '19.45', required: true },
     ],
   },
@@ -344,7 +344,7 @@ export const TOOLS: ToolDefinition[] = [
     kind: 'image',
     icon: 'QrCode',
     fields: [
-      { key: 'url', label: 'URL (bisa upload gambar)', type: 'text', mediaType: 'image', placeholder: 'https://...', defaultValue: 'https://github.com/WahyuDevWeb', required: true },
+      { key: 'url', label: 'URL (bisa upload gambar)', type: 'text', mediaType: 'image', placeholder: 'https://...', required: true },
     ],
   },
 

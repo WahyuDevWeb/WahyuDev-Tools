@@ -225,7 +225,10 @@ function judgeResp(o: BotResp) {
     }
   }
   const fail = !o.ok || Boolean(j && (j.status === false || j.success === false || j.ok === false));
-  const m = bmsg(j);
+  const rawM = bmsg(j);
+  const m = /akses langsung dari browser/i.test(rawM)
+    ? 'Layanan proxy Bot WA menolak akses langsung dari browser (403).'
+    : rawM;
   return {
     ok: !fail,
     j,
@@ -1624,12 +1627,10 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
     }
   };
 
-  const packParams = () => {
-    const out: Record<string, string> = {};
-    if (pack.p.trim()) out.pack = pack.p.trim();
-    if (pack.a.trim()) out.author = pack.a.trim();
-    return out;
-  };
+  const packParams = () => ({
+    pack: pack.p.trim() || 'WahyuDevWeb Sticker',
+    author: pack.a.trim() || 'WahyuDevWeb',
+  });
 
   // Mode Teks Handlers
   const isDrake = stickerType === 'drakememe';
@@ -2312,7 +2313,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
   };
 
   const livePreviewFontSize = (() => {
-    const v = textVal || 'halo nexa';
+    const v = textVal || 'halo WahyuDevWeb';
     const n = Math.max(1, v.length);
     return `${Math.max(14, Math.min(54, Math.floor((200 / Math.sqrt(n)) * 1.1)))}px`;
   })();
@@ -2323,15 +2324,17 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
     <div className="space-y-5">
       {notice && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 p-3 border-2 border-[#0A0A0A] text-xs font-bold ${
-            notice.ok ? 'bg-[#ECFDF5] text-[#065F46]' : 'bg-[#FFF1F2] text-[#D61F26]'
+          className={`flex flex-wrap items-center justify-between gap-2 p-3 border-2 text-xs font-bold ${
+            notice.ok
+              ? 'border-[#10B981]/60 bg-[#0F7B53]/15 text-[#34D399]'
+              : 'border-[#E5484D]/70 bg-[#E5484D]/15 text-[#F87171]'
           }`}
         >
           <span className="break-words">{notice.text}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="p-1 hover:bg-black/5 cursor-pointer"
+            className="p-1 hover:bg-white/10 cursor-pointer"
             aria-label="Tutup pemberitahuan"
           >
             <X className="w-3.5 h-3.5" />
@@ -2340,14 +2343,14 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
       )}
 
       {/* STEP 1: NOMOR BOT */}
-      <div className="border-2 border-[#0A0A0A] bg-[#F7F4EC] p-4 space-y-2.5">
+      <div className="border-2 border-[#2B3444] bg-[#161B25] p-4 space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="w-6 h-6 bg-[#0A0A0A] text-white font-display text-xs flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 bg-[#E5484D] text-white font-display text-xs flex items-center justify-center shrink-0">
             1
           </span>
-          <h4 className="font-display text-base uppercase tracking-wider text-[#0A0A0A]">Nomor Bot WhatsApp</h4>
+          <h4 className="font-display text-base uppercase tracking-wider text-[#E4E8F0]">Nomor Bot WhatsApp</h4>
         </div>
-        <label htmlFor="bot-num-input" className="block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
+        <label htmlFor="bot-num-input" className="block text-[11px] font-bold uppercase tracking-wider text-[#8993A6]">
           Masukkan nomor kamu yang jadi bot
         </label>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -2367,53 +2370,53 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
               }
             }}
             placeholder="6281234567890"
-            className={`manga-input flex-1 px-3 py-2 text-sm font-mono ${numErr ? 'border-[#D61F26] bg-[#FFF1F2]' : ''}`}
+            className={`manga-input flex-1 px-3 py-2 text-sm font-mono ${numErr ? '!border-[#E5484D]' : ''}`}
           />
           <button
             type="button"
             onClick={handleSaveNum}
-            className="manga-btn-dark manga-tap px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="manga-btn-ink manga-tap px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Simpan</span>
           </button>
         </div>
-        <p className="text-[11px] text-[#525252] leading-relaxed">
-          Format internasional tanpa <strong>+</strong> (awalan 0 otomatis menjadi 62). Nomor ini dipakai sebagai{' '}
-          <strong>session</strong>. Stiker dikirim ke chat WhatsApp nomor tersebut; untuk Saluran, nomor ini harus menjadi
+        <p className="text-[11px] text-[#8993A6] leading-relaxed">
+          Format internasional tanpa <strong className="text-[#E4E8F0]">+</strong> (awalan 0 otomatis menjadi 62). Nomor ini dipakai sebagai{' '}
+          <strong className="text-[#E4E8F0]">session</strong>. Stiker dikirim ke chat WhatsApp nomor tersebut; untuk Saluran, nomor ini harus menjadi
           admin saluran.
         </p>
       </div>
 
       {/* STEP 2: HUBUNGKAN */}
-      <div className="border-2 border-[#0A0A0A] bg-[#F7F4EC] p-4 space-y-3">
+      <div className="border-2 border-[#2B3444] bg-[#161B25] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 bg-[#0A0A0A] text-white font-display text-xs flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 bg-[#E5484D] text-white font-display text-xs flex items-center justify-center shrink-0">
               2
             </span>
-            <h4 className="font-display text-base uppercase tracking-wider text-[#0A0A0A]">Hubungkan Bot</h4>
+            <h4 className="font-display text-base uppercase tracking-wider text-[#E4E8F0]">Hubungkan Bot</h4>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#0A0A0A] text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#2B3444] text-[11px] font-bold ${
               connStatus === true
-                ? 'bg-[#DCFCE7] text-[#166534]'
+                ? 'bg-[#0F7B53]/20 text-[#34D399]'
                 : connStatus === false
-                ? 'bg-[#FEE2E2] text-[#991B1B]'
+                ? 'bg-[#E5484D]/20 text-[#F87171]'
                 : connStatus === 'wait'
-                ? 'bg-[#FEF3C7] text-[#92400E]'
-                : 'bg-white text-[#525252]'
+                ? 'bg-[#F59E0B]/20 text-[#FBBF24]'
+                : 'bg-[#131720] text-[#8993A6]'
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${
                 connStatus === true
-                  ? 'bg-[#16A34A]'
+                  ? 'bg-[#34D399]'
                   : connStatus === false
-                  ? 'bg-[#DC2626]'
+                  ? 'bg-[#F87171]'
                   : connStatus === 'wait'
-                  ? 'bg-[#D97706] animate-pulse'
-                  : 'bg-[#A3A3A3]'
+                  ? 'bg-[#FBBF24] animate-pulse'
+                  : 'bg-[#8993A6]'
               }`}
             />
             <span>{connText}</span>
@@ -2452,9 +2455,9 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
         </div>
 
         {pairCodeStr && (
-          <div className="border-2 border-[#0A0A0A] bg-white p-4 space-y-3 text-center">
-            <p className="text-xs text-[#525252]">
-              Kode pairing untuk <strong>+{savedNum}</strong>
+          <div className="border-2 border-[#2B3444] bg-[#131720] p-4 space-y-3 text-center">
+            <p className="text-xs text-[#8993A6]">
+              Kode pairing untuk <strong className="text-[#E4E8F0]">+{savedNum}</strong>
             </p>
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               {pairCodeStr
@@ -2462,8 +2465,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 .split('')
                 .map((ch, idx) => (
                   <React.Fragment key={idx}>
-                    {idx === 4 && <span className="font-display text-xl text-[#737373] px-1">–</span>}
-                    <span className="w-8 h-10 border-2 border-[#0A0A0A] bg-[#F7F4EC] font-display text-lg flex items-center justify-center shadow-[2px_2px_0_#0A0A0A]">
+                    {idx === 4 && <span className="font-display text-xl text-[#8993A6] px-1">–</span>}
+                    <span className="w-8 h-10 border-2 border-[#2B3444] bg-[#191F2A] text-[#E4E8F0] font-display text-lg flex items-center justify-center shadow-[2px_2px_0_#05070A]">
                       {ch}
                     </span>
                   </React.Fragment>
@@ -2483,42 +2486,42 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 }}
                 className="manga-btn-paper manga-tap px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
-                {copiedPair ? <Check className="w-3.5 h-3.5 text-[#0F7B53]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedPair ? <Check className="w-3.5 h-3.5 text-[#34D399]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedPair ? 'Tersalin' : 'Salin kode'}</span>
               </button>
             </div>
-            <div className="text-left text-xs text-[#404040] bg-[#FAF8F2] border border-[#D4D4D4] p-3">
-              <p className="font-bold mb-1">Cara menautkan:</p>
+            <div className="text-left text-xs text-[#BFC6D4] bg-[#0C0F14] border border-[#2B3444] p-3">
+              <p className="font-bold text-[#E4E8F0] mb-1">Cara menautkan:</p>
               <ol className="list-decimal list-inside space-y-0.5">
                 <li>Buka WhatsApp di HP nomor bot.</li>
                 <li>
-                  Ketuk <strong>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</strong>.
+                  Ketuk <strong className="text-[#E4E8F0]">⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</strong>.
                 </li>
                 <li>
-                  Pilih <strong>Tautkan dengan nomor telepon saja</strong>.
+                  Pilih <strong className="text-[#E4E8F0]">Tautkan dengan nomor telepon saja</strong>.
                 </li>
                 <li>Masukkan 8 karakter kode di atas.</li>
               </ol>
             </div>
-            <p className={`text-xs font-bold ${waitConnected ? 'text-[#0F7B53]' : 'text-[#525252]'}`}>{waitText}</p>
+            <p className={`text-xs font-bold ${waitConnected ? 'text-[#34D399]' : 'text-[#8993A6]'}`}>{waitText}</p>
           </div>
         )}
 
         {pairErrMsg && (
-          <div className="border-2 border-[#D61F26] bg-[#FFF1F2] p-3 text-xs font-bold text-[#D61F26] break-words">
+          <div className="border-2 border-[#E5484D] bg-[#E5484D]/15 p-3 text-xs font-bold text-[#F87171] break-words">
             {pairErrMsg}
           </div>
         )}
 
         {rawDetail && (
-          <details className="border border-[#0A0A0A] bg-white">
-            <summary className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider cursor-pointer flex items-center justify-between gap-2">
+          <details className="border border-[#2B3444] bg-[#131720]">
+            <summary className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-[#E4E8F0] cursor-pointer flex items-center justify-between gap-2">
               <span>
                 Respons terakhir · {rawDetail.label} (HTTP {rawDetail.status})
               </span>
               <ChevronDown className="w-3.5 h-3.5 shrink-0" />
             </summary>
-            <pre className="p-3 text-[11px] font-mono bg-[#0A0A0A] text-[#F5F5F5] overflow-x-auto max-h-56 whitespace-pre-wrap break-words">
+            <pre className="p-3 text-[11px] font-mono bg-[#0A0A0A] text-[#E4E8F0] overflow-x-auto max-h-56 whitespace-pre-wrap break-words">
               {rawDetail.body}
             </pre>
           </details>
@@ -2526,12 +2529,12 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
       </div>
 
       {/* STEP 3: KIRIM STIKER / SALURAN */}
-      <div className="border-2 border-[#0A0A0A] bg-[#F7F4EC] p-4 space-y-4">
+      <div className="border-2 border-[#2B3444] bg-[#161B25] p-4 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="w-6 h-6 bg-[#0A0A0A] text-white font-display text-xs flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 bg-[#E5484D] text-white font-display text-xs flex items-center justify-center shrink-0">
             3
           </span>
-          <h4 className="font-display text-base uppercase tracking-wider text-[#0A0A0A]">
+          <h4 className="font-display text-base uppercase tracking-wider text-[#E4E8F0]">
             {mode === 'ch' ? 'Kirim MP3 ke Saluran' : 'Kirim Stiker WhatsApp'}
           </h4>
         </div>
@@ -2541,8 +2544,10 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
           <button
             type="button"
             onClick={() => setMode('teks')}
-            className={`manga-tap py-2 px-2 border-2 border-[#0A0A0A] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
-              mode === 'teks' ? 'bg-[#0A0A0A] text-white shadow-[3px_3px_0_#D61F26]' : 'bg-white text-[#0A0A0A]'
+            className={`manga-tap py-2 px-2 border-2 border-[#2B3444] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
+              mode === 'teks'
+                ? 'bg-[#E5484D] text-white shadow-[3px_3px_0_#05070A]'
+                : 'bg-[#131720] text-[#E4E8F0] hover:bg-[#191F2A]'
             }`}
           >
             <Type className="w-3.5 h-3.5" />
@@ -2551,8 +2556,10 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
           <button
             type="button"
             onClick={() => setMode('file')}
-            className={`manga-tap py-2 px-2 border-2 border-[#0A0A0A] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
-              mode === 'file' ? 'bg-[#0A0A0A] text-white shadow-[3px_3px_0_#D61F26]' : 'bg-white text-[#0A0A0A]'
+            className={`manga-tap py-2 px-2 border-2 border-[#2B3444] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
+              mode === 'file'
+                ? 'bg-[#E5484D] text-white shadow-[3px_3px_0_#05070A]'
+                : 'bg-[#131720] text-[#E4E8F0] hover:bg-[#191F2A]'
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5" />
@@ -2561,8 +2568,10 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
           <button
             type="button"
             onClick={() => setMode('ch')}
-            className={`manga-tap py-2 px-2 border-2 border-[#0A0A0A] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
-              mode === 'ch' ? 'bg-[#0A0A0A] text-white shadow-[3px_3px_0_#D61F26]' : 'bg-white text-[#0A0A0A]'
+            className={`manga-tap py-2 px-2 border-2 border-[#2B3444] font-display text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer ${
+              mode === 'ch'
+                ? 'bg-[#E5484D] text-white shadow-[3px_3px_0_#05070A]'
+                : 'bg-[#131720] text-[#E4E8F0] hover:bg-[#191F2A]'
             }`}
           >
             <Megaphone className="w-3.5 h-3.5" />
@@ -2572,8 +2581,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
         {/* Pack & Author (for Teks & Media) */}
         {mode !== 'ch' && (
-          <details className="border border-[#0A0A0A] bg-white">
-            <summary className="px-3 py-2 text-xs font-bold cursor-pointer">
+          <details className="border border-[#2B3444] bg-[#131720]">
+            <summary className="px-3 py-2 text-xs font-bold text-[#E4E8F0] cursor-pointer">
               Nama pack &amp; author stiker (opsional)
             </summary>
             <div className="p-3 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2582,7 +2591,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 maxLength={64}
                 value={pack.p}
                 onChange={(e) => updatePack({ ...pack, p: e.target.value })}
-                placeholder="Nama Pack (contoh: WahyuDev Sticker)"
+                placeholder="Nama Pack (contoh: WahyuDevWeb Sticker)"
                 className="manga-input px-3 py-2 text-xs"
               />
               <input
@@ -2590,7 +2599,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 maxLength={64}
                 value={pack.a}
                 onChange={(e) => updatePack({ ...pack, a: e.target.value })}
-                placeholder="Author (contoh: wahyudev)"
+                placeholder="Author (contoh: WahyuDevWeb)"
                 className="manga-input px-3 py-2 text-xs"
               />
             </div>
@@ -2601,16 +2610,16 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
         {mode === 'teks' && (
           <div className="space-y-3">
             {!isDrake ? (
-              <div className="border-2 border-[#0A0A0A] bg-white min-h-[120px] p-4 flex items-center justify-center text-center">
+              <div className="border-2 border-[#2B3444] bg-white min-h-[120px] p-4 flex items-center justify-center text-center">
                 <span
                   style={{ fontSize: livePreviewFontSize }}
                   className="font-bold text-[#0A0A0A] leading-tight break-words"
                 >
-                  {textVal || 'halo nexa'}
+                  {textVal || 'halo WahyuDevWeb'}
                 </span>
               </div>
             ) : (
-              <div className="border-2 border-[#0A0A0A] bg-white grid grid-cols-2 divide-x-2 divide-[#0A0A0A]">
+              <div className="border-2 border-[#2B3444] bg-white grid grid-cols-2 divide-x-2 divide-[#0A0A0A]">
                 <div className="p-3 space-y-1">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#D61F26]">
                     <X className="w-3 h-3" /> Ditolak
@@ -2627,7 +2636,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
             )}
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1">
                 Tipe stiker
               </label>
               <select
@@ -2646,8 +2655,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
             {!isDrake ? (
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">Teks</label>
-                  <span className="text-[11px] font-mono text-[#737373]">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#8993A6]">Teks</label>
+                  <span className="text-[11px] font-mono text-[#8993A6]">
                     {textVal.length}/{BOT_CFG.maxText}
                   </span>
                 </div>
@@ -2656,14 +2665,14 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   maxLength={BOT_CFG.maxText}
                   value={textVal}
                   onChange={(e) => setTextVal(e.target.value)}
-                  placeholder="halo nexa"
+                  placeholder="halo WahyuDevWeb"
                   className="manga-input w-full px-3 py-2 text-sm"
                 />
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1">
                     Teks atas (ditolak)
                   </label>
                   <input
@@ -2676,7 +2685,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1">
                     Teks bawah (disukai)
                   </label>
                   <input
@@ -2696,7 +2705,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 type="button"
                 disabled={sendTextBusy || dlTextBusy}
                 onClick={handleSendTextSticker}
-                className="manga-btn-red manga-tap flex-1 py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="manga-btn-crimson manga-tap flex-1 py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
                 <span>{sendTextBusy ? 'Mengirim ke WhatsApp...' : 'Kirim ke WhatsApp'}</span>
@@ -2735,8 +2744,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 setDzOver(false);
                 addMediaFiles(e.dataTransfer.files);
               }}
-              className={`block border-2 border-dashed border-[#0A0A0A] p-5 text-center cursor-pointer transition-colors ${
-                dzOver ? 'bg-[#FFF1F2]' : 'bg-white hover:bg-[#FAF8F2]'
+              className={`block border-2 border-dashed border-[#2B3444] p-5 text-center cursor-pointer transition-colors ${
+                dzOver ? 'bg-[#E5484D]/15 border-[#E5484D]' : 'bg-[#131720] hover:bg-[#191F2A]'
               }`}
             >
               <input
@@ -2749,27 +2758,27 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   e.target.value = '';
                 }}
               />
-              <div className="w-11 h-11 mx-auto mb-2 border-2 border-[#0A0A0A] bg-[#F7F4EC] flex items-center justify-center">
-                <Sticker className="w-5 h-5 text-[#D61F26]" />
+              <div className="w-11 h-11 mx-auto mb-2 border-2 border-[#2B3444] bg-[#161B25] flex items-center justify-center">
+                <Sticker className="w-5 h-5 text-[#E5484D]" />
               </div>
-              <p className="text-sm font-bold text-[#0A0A0A]">
-                Seret &amp; lepas file di sini, atau <span className="underline text-[#D61F26]">pilih gambar / video</span>
+              <p className="text-sm font-bold text-[#E4E8F0]">
+                Seret &amp; lepas file di sini, atau <span className="underline text-[#F87171]">pilih gambar / video</span>
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold uppercase text-[#525252]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#0A0A0A] bg-[#F7F4EC]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold uppercase text-[#8993A6]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2B3444] bg-[#161B25]">
                   <ImageIcon className="w-3 h-3" /> PNG · JPG · WEBP · GIF
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#0A0A0A] bg-[#F7F4EC]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2B3444] bg-[#161B25]">
                   <Film className="w-3 h-3" /> MP4 · WEBM
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#0A0A0A] bg-[#F7F4EC]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2B3444] bg-[#161B25]">
                   <HardDrive className="w-3 h-3" /> Maks. {BOT_CFG.maxMB} MB
                 </span>
               </div>
             </label>
 
-            <p className="text-[11px] text-[#525252] text-center">
-              Ketuk <strong>Edit</strong> untuk crop, potong durasi video (maks {BOT_CFG.maxSec} detik), atau ubah ke PNG.
+            <p className="text-[11px] text-[#8993A6] text-center">
+              Ketuk <strong className="text-[#E4E8F0]">Edit</strong> untuk crop, potong durasi video (maks {BOT_CFG.maxSec} detik), atau ubah ke PNG.
               Video bersuara otomatis dikirim menjadi stiker musik.
             </p>
 
@@ -2781,9 +2790,9 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   const showDur =
                     f.kind === 'video' ? (f.outFile && f.ed.end != null ? f.ed.end - f.ed.start : f.dur) : 0;
                   return (
-                    <div key={f.id} className="border-2 border-[#0A0A0A] bg-white p-3 space-y-2">
+                    <div key={f.id} className="border-2 border-[#2B3444] bg-[#131720] p-3 space-y-2">
                       <div className="flex flex-wrap items-center gap-3">
-                        <div className="relative w-14 h-14 border border-[#0A0A0A] bg-[#F7F4EC] shrink-0 overflow-hidden">
+                        <div className="relative w-14 h-14 border border-[#2B3444] bg-[#0C0F14] shrink-0 overflow-hidden">
                           {f.kind === 'video' ? (
                             <video
                               src={`${previewUrl}${f.outUrl ? '' : '#t=0.1'}`}
@@ -2803,14 +2812,14 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                         </div>
 
                         <div className="flex-1 min-w-[140px]">
-                          <p className="text-xs font-bold text-[#0A0A0A] break-all">{f.file.name}</p>
+                          <p className="text-xs font-bold text-[#E4E8F0] break-all">{f.file.name}</p>
                           <p
                             className={`text-[11px] font-medium break-words ${
                               f.status === 'ok'
-                                ? 'text-[#0F7B53] font-bold'
+                                ? 'text-[#34D399] font-bold'
                                 : f.status === 'err'
-                                ? 'text-[#D61F26] font-bold'
-                                : 'text-[#525252]'
+                                ? 'text-[#F87171] font-bold'
+                                : 'text-[#8993A6]'
                             }`}
                           >
                             {f.statusText}
@@ -2844,7 +2853,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                             disabled={Boolean(mediaBusy)}
                             onClick={() => removeQueuedFile(f.id)}
                             aria-label="Hapus file"
-                            className="manga-btn-paper manga-tap p-1.5 text-[#D61F26] cursor-pointer disabled:opacity-50"
+                            className="manga-btn-paper manga-tap p-1.5 text-[#F87171] cursor-pointer disabled:opacity-50"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -2856,8 +2865,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                           {chips.map((c, idx) => (
                             <span
                               key={idx}
-                              className={`px-2 py-0.5 text-[10px] font-bold border border-[#0A0A0A] ${
-                                c.startsWith('✓') ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#F7F4EC] text-[#0A0A0A]'
+                              className={`px-2 py-0.5 text-[10px] font-bold border border-[#2B3444] ${
+                                c.startsWith('✓') ? 'bg-[#0F7B53]/20 text-[#34D399]' : 'bg-[#191F2A] text-[#E4E8F0]'
                               }`}
                             >
                               {c}
@@ -2867,16 +2876,16 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                       )}
 
                       {f.progress !== 0 && (
-                        <div className="h-1.5 w-full bg-[#E5E5E5] border border-[#0A0A0A] overflow-hidden">
+                        <div className="h-1.5 w-full bg-[#0C0F14] border border-[#2B3444] overflow-hidden">
                           <div
                             className={`h-full transition-all duration-150 ${
                               f.status === 'ok'
-                                ? 'bg-[#0F7B53]'
+                                ? 'bg-[#34D399]'
                                 : f.status === 'err'
-                                ? 'bg-[#D61F26]'
+                                ? 'bg-[#F87171]'
                                 : f.progress < 0
-                                ? 'bg-[#D61F26] animate-pulse w-2/3'
-                                : 'bg-[#0A0A0A]'
+                                ? 'bg-[#E5484D] animate-pulse w-2/3'
+                                : 'bg-[#E4E8F0]'
                             }`}
                             style={f.progress >= 0 ? { width: `${Math.round(f.progress * 100)}%` } : undefined}
                           />
@@ -2892,7 +2901,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
               type="button"
               disabled={Boolean(mediaBusy) || pendingSendCount === 0}
               onClick={handleSendAllStickers}
-              className="manga-btn-red manga-tap w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+              className="manga-btn-crimson manga-tap w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
             >
               <Send className="w-4 h-4" />
               <span>
@@ -2910,7 +2919,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
         {mode === 'ch' && (
           <div className="space-y-3">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1">
                 Link saluran WhatsApp
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -2924,7 +2933,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   placeholder="https://whatsapp.com/channel/..."
                   autoCapitalize="off"
                   spellCheck={false}
-                  className={`manga-input flex-1 px-3 py-2 text-sm ${chLinkErr ? 'border-[#D61F26] bg-[#FFF1F2]' : ''}`}
+                  className={`manga-input flex-1 px-3 py-2 text-sm ${chLinkErr ? '!border-[#E5484D]' : ''}`}
                 />
                 <button
                   type="button"
@@ -2955,8 +2964,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 setAudioDzOver(false);
                 pickChannelAudio(e.dataTransfer.files[0]);
               }}
-              className={`block border-2 border-dashed border-[#0A0A0A] p-5 text-center cursor-pointer transition-colors ${
-                audioDzOver ? 'bg-[#FFF1F2]' : 'bg-white hover:bg-[#FAF8F2]'
+              className={`block border-2 border-dashed border-[#2B3444] p-5 text-center cursor-pointer transition-colors ${
+                audioDzOver ? 'bg-[#E5484D]/15 border-[#E5484D]' : 'bg-[#131720] hover:bg-[#191F2A]'
               }`}
             >
               <input
@@ -2968,37 +2977,37 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   e.target.value = '';
                 }}
               />
-              <div className="w-11 h-11 mx-auto mb-2 border-2 border-[#0A0A0A] bg-[#F7F4EC] flex items-center justify-center">
-                <Music className="w-5 h-5 text-[#D61F26]" />
+              <div className="w-11 h-11 mx-auto mb-2 border-2 border-[#2B3444] bg-[#161B25] flex items-center justify-center">
+                <Music className="w-5 h-5 text-[#E5484D]" />
               </div>
-              <p className="text-sm font-bold text-[#0A0A0A]">
-                Seret &amp; lepas MP3 di sini, atau <span className="underline text-[#D61F26]">pilih berkas audio</span>
+              <p className="text-sm font-bold text-[#E4E8F0]">
+                Seret &amp; lepas MP3 di sini, atau <span className="underline text-[#F87171]">pilih berkas audio</span>
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold uppercase text-[#525252]">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#0A0A0A] bg-[#F7F4EC]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold uppercase text-[#8993A6]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2B3444] bg-[#161B25]">
                   <Headphones className="w-3 h-3" /> MP3 · M4A · OGG · WAV
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#0A0A0A] bg-[#F7F4EC]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 border border-[#2B3444] bg-[#161B25]">
                   <HardDrive className="w-3 h-3" /> Maks. {BOT_CFG.audioMB} MB
                 </span>
               </div>
             </label>
 
             {audioFile && (
-              <div className="border-2 border-[#0A0A0A] bg-white p-3 space-y-2">
+              <div className="border-2 border-[#2B3444] bg-[#131720] p-3 space-y-2">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="w-10 h-10 border border-[#0A0A0A] bg-[#F7F4EC] flex items-center justify-center shrink-0">
-                    <Music className="w-5 h-5 text-[#D61F26]" />
+                  <div className="w-10 h-10 border border-[#2B3444] bg-[#161B25] flex items-center justify-center shrink-0">
+                    <Music className="w-5 h-5 text-[#E5484D]" />
                   </div>
                   <div className="flex-1 min-w-[140px]">
-                    <p className="text-xs font-bold text-[#0A0A0A] break-all">{audioFile.name}</p>
-                    <p className="text-[11px] text-[#525252]">{fsz(audioFile.size)}</p>
+                    <p className="text-xs font-bold text-[#E4E8F0] break-all">{audioFile.name}</p>
+                    <p className="text-[11px] text-[#8993A6]">{fsz(audioFile.size)}</p>
                   </div>
                   <button
                     type="button"
                     disabled={chBusy}
                     onClick={clearChannelAudio}
-                    className="manga-btn-paper manga-tap p-1.5 text-[#D61F26] cursor-pointer disabled:opacity-50"
+                    className="manga-btn-paper manga-tap p-1.5 text-[#F87171] cursor-pointer disabled:opacity-50"
                     aria-label="Hapus audio"
                   >
                     <X className="w-4 h-4" />
@@ -3010,24 +3019,24 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                     <p
                       className={`text-xs font-bold break-words ${
                         audioProgress.cls === 'ok'
-                          ? 'text-[#0F7B53]'
+                          ? 'text-[#34D399]'
                           : audioProgress.cls === 'bad'
-                          ? 'text-[#D61F26]'
-                          : 'text-[#525252]'
+                          ? 'text-[#F87171]'
+                          : 'text-[#8993A6]'
                       }`}
                     >
                       {audioProgress.text}
                     </p>
-                    <div className="h-1.5 w-full bg-[#E5E5E5] border border-[#0A0A0A] overflow-hidden">
+                    <div className="h-1.5 w-full bg-[#0C0F14] border border-[#2B3444] overflow-hidden">
                       <div
                         className={`h-full transition-all duration-150 ${
                           audioProgress.cls === 'ok'
-                            ? 'bg-[#0F7B53]'
+                            ? 'bg-[#34D399]'
                             : audioProgress.cls === 'bad'
-                            ? 'bg-[#D61F26]'
+                            ? 'bg-[#F87171]'
                             : audioProgress.pct < 0
-                            ? 'bg-[#D61F26] animate-pulse w-2/3'
-                            : 'bg-[#0A0A0A]'
+                            ? 'bg-[#E5484D] animate-pulse w-2/3'
+                            : 'bg-[#E4E8F0]'
                         }`}
                         style={audioProgress.pct >= 0 ? { width: `${audioProgress.pct}%` } : undefined}
                       />
@@ -3037,16 +3046,16 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
               </div>
             )}
 
-            <label className="flex items-start gap-3 border-2 border-[#0A0A0A] bg-white p-3 cursor-pointer">
+            <label className="flex items-start gap-3 border-2 border-[#2B3444] bg-[#131720] p-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={sendPtt}
                 onChange={(e) => setSendPtt(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#D61F26]"
+                className="mt-0.5 w-4 h-4 accent-[#E5484D]"
               />
               <div>
-                <p className="text-xs font-bold text-[#0A0A0A]">Kirim sebagai voice note</p>
-                <p className="text-[11px] text-[#525252]">
+                <p className="text-xs font-bold text-[#E4E8F0]">Kirim sebagai voice note</p>
+                <p className="text-[11px] text-[#8993A6]">
                   Jika tidak dicentang, dikirim sebagai file audio biasa. MP3 otomatis dikonversi ke OGG Opus sebelum dikirim.
                 </p>
               </div>
@@ -3056,7 +3065,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
               type="button"
               disabled={chBusy || !audioFile}
               onClick={handleSendToChannel}
-              className="manga-btn-red manga-tap w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+              className="manga-btn-crimson manga-tap w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
             >
               <Send className="w-4 h-4" />
               <span>{chBusyLabel}</span>
@@ -3067,26 +3076,26 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
       {/* RIWAYAT KIRIM */}
       <div className="space-y-2.5">
-        <h4 className="font-display text-sm uppercase tracking-wider text-[#0A0A0A]">Riwayat kirim</h4>
+        <h4 className="font-display text-sm uppercase tracking-wider text-[#E4E8F0]">Riwayat kirim</h4>
         {logs.length === 0 ? (
-          <p className="text-xs text-[#737373]">Belum ada riwayat pengiriman pada sesi ini.</p>
+          <p className="text-xs text-[#8993A6]">Belum ada riwayat pengiriman pada sesi ini.</p>
         ) : (
           <div className="space-y-2">
             {logs.map((lg) => (
               <div
                 key={lg.id}
-                className={`border-2 border-[#0A0A0A] p-3 flex items-start gap-2.5 ${
-                  lg.ok ? 'bg-[#ECFDF5]' : 'bg-[#FFF1F2]'
+                className={`border-2 border-[#2B3444] p-3 flex items-start gap-2.5 ${
+                  lg.ok ? 'bg-[#0F7B53]/15' : 'bg-[#E5484D]/15'
                 }`}
               >
                 {lg.ok ? (
-                  <Check className="w-4 h-4 text-[#0F7B53] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
                 ) : (
-                  <AlertTriangle className="w-4 h-4 text-[#D61F26] shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold text-[#0A0A0A] break-words">{lg.title}</p>
-                  <p className="text-[11px] text-[#525252] break-words">
+                  <p className="text-xs font-bold text-[#E4E8F0] break-words">{lg.title}</p>
+                  <p className="text-[11px] text-[#8993A6] break-words">
                     {lg.time} · +{lg.num} · {lg.msg}
                   </p>
                 </div>
@@ -3099,20 +3108,20 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
       {/* MODAL EDITOR MEDIA (CROP / DURASI / PNG) */}
       {editingFile && draftEd && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Edit stiker"
         >
-          <div className="bg-white border-2 border-[#0A0A0A] shadow-[8px_8px_0_#0A0A0A] w-full max-w-2xl max-h-[92vh] flex flex-col">
-            <div className="p-3.5 border-b-2 border-[#0A0A0A] bg-[#F7F4EC] flex items-center justify-between gap-3">
+          <div className="bg-[#131720] border-2 border-[#2B3444] shadow-[8px_8px_0_#05070A] w-full max-w-2xl max-h-[92vh] flex flex-col">
+            <div className="p-3.5 border-b-2 border-[#2B3444] bg-[#161B25] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 border-2 border-[#0A0A0A] bg-white flex items-center justify-center shrink-0">
-                  <Crop className="w-4 h-4 text-[#D61F26]" />
+                <div className="w-8 h-8 border-2 border-[#2B3444] bg-[#131720] flex items-center justify-center shrink-0">
+                  <Crop className="w-4 h-4 text-[#E5484D]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-sm uppercase tracking-wider text-[#0A0A0A]">Edit Stiker</p>
-                  <p className="text-[11px] text-[#525252] break-all">{editingFile.file.name}</p>
+                  <p className="font-display text-sm uppercase tracking-wider text-[#E4E8F0]">Edit Stiker</p>
+                  <p className="text-[11px] text-[#8993A6] break-all">{editingFile.file.name}</p>
                 </div>
               </div>
               <button
@@ -3132,7 +3141,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
             <div className="p-4 overflow-y-auto space-y-4">
               {/* Stage Preview & Crop Overlay */}
-              <div className="relative bg-[#0A0A0A] border-2 border-[#0A0A0A] flex items-center justify-center min-h-[220px] max-h-[340px] overflow-hidden select-none">
+              <div className="relative bg-[#0A0A0A] border-2 border-[#2B3444] flex items-center justify-center min-h-[220px] max-h-[340px] overflow-hidden select-none">
                 <div ref={stageWrapRef} className="relative inline-block max-w-full max-h-[320px]">
                   {editingFile.kind === 'video' ? (
                     <video
@@ -3301,7 +3310,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
               {/* Crop Aspect Buttons */}
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1.5">
                   Crop {editingFile.kind === 'video' ? 'video' : 'foto'}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -3311,8 +3320,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                       type="button"
                       disabled={editorRendering}
                       onClick={() => setEditorAspect(k)}
-                      className={`manga-tap px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] cursor-pointer ${
-                        draftEd.aspect === k ? 'bg-[#0A0A0A] text-white' : 'bg-white text-[#0A0A0A]'
+                      className={`manga-tap px-3 py-1.5 text-xs font-bold border-2 border-[#2B3444] cursor-pointer ${
+                        draftEd.aspect === k ? 'bg-[#E5484D] text-white' : 'bg-[#161B25] text-[#E4E8F0]'
                       }`}
                     >
                       {l}
@@ -3323,8 +3332,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
               {/* Video Duration Trim */}
               {editingFile.kind === 'video' && (
-                <div className="space-y-2.5 border-t border-[#E5E5E5] pt-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">
+                <div className="space-y-2.5 border-t border-[#2B3444] pt-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8993A6]">
                     Potong durasi (maks {BOT_CFG.maxSec} detik)
                   </p>
                   <div className="flex items-center gap-3">
@@ -3352,7 +3361,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
                     <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <div className="flex justify-between text-[11px] font-mono mb-0.5">
+                        <div className="flex justify-between text-[11px] font-mono text-[#E4E8F0] mb-0.5">
                           <span>Mulai</span>
                           <b>{sec1(draftEd.start)}</b>
                         </div>
@@ -3377,12 +3386,12 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                             }
                             setDraftEd({ ...draftEd, start: s, end: e });
                           }}
-                          className="w-full accent-[#D61F26]"
+                          className="w-full accent-[#E5484D]"
                         />
                       </div>
 
                       <div>
-                        <div className="flex justify-between text-[11px] font-mono mb-0.5">
+                        <div className="flex justify-between text-[11px] font-mono text-[#E4E8F0] mb-0.5">
                           <span>Selesai</span>
                           <b>{sec1(draftEd.end ?? Math.min(editingFile.dur || BOT_CFG.maxSec, BOT_CFG.maxSec))}</b>
                         </div>
@@ -3407,31 +3416,31 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                             }
                             setDraftEd({ ...draftEd, start: s, end: e });
                           }}
-                          className="w-full accent-[#D61F26]"
+                          className="w-full accent-[#E5484D]"
                         />
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 text-[11px] font-mono text-[#525252]">
+                  <div className="flex flex-wrap justify-between gap-2 text-[11px] font-mono text-[#8993A6]">
                     <span>Posisi: {sec1(videoCurTime)}</span>
                     <span>
                       Durasi terpilih:{' '}
-                      <strong>
+                      <strong className="text-[#E4E8F0]">
                         {sec1((draftEd.end ?? Math.min(editingFile.dur || BOT_CFG.maxSec, BOT_CFG.maxSec)) - draftEd.start)}
                       </strong>
                     </span>
                   </div>
 
-                  <label className="flex items-start gap-2.5 border border-[#0A0A0A] bg-[#F7F4EC] p-2.5 cursor-pointer">
+                  <label className="flex items-start gap-2.5 border border-[#2B3444] bg-[#161B25] p-2.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={draftEd.music}
                       onChange={(e) => setDraftEd({ ...draftEd, music: e.target.checked })}
-                      className="mt-0.5 w-4 h-4 accent-[#D61F26]"
+                      className="mt-0.5 w-4 h-4 accent-[#E5484D]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-[#0A0A0A]">Stiker musik</p>
-                      <p className="text-[11px] text-[#525252]">
+                      <p className="text-xs font-bold text-[#E4E8F0]">Stiker musik</p>
+                      <p className="text-[11px] text-[#8993A6]">
                         Jika videonya memiliki suara, dikirim sebagai stiker bersuara. Matikan untuk stiker tanpa suara.
                       </p>
                     </div>
@@ -3441,9 +3450,9 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
 
               {/* Image Shape + PNG option */}
               {editingFile.kind === 'image' && (
-                <div className="space-y-3 border-t border-[#E5E5E5] pt-3">
+                <div className="space-y-3 border-t border-[#2B3444] pt-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#525252] mb-1.5">Bentuk</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8993A6] mb-1.5">Bentuk</p>
                     <div className="grid grid-cols-3 gap-2">
                       {([
                         ['', 'Normal'],
@@ -3455,8 +3464,8 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                           type="button"
                           disabled={editorRendering}
                           onClick={() => setEditorShape(shVal)}
-                          className={`manga-tap py-1.5 px-2 text-xs font-bold border-2 border-[#0A0A0A] cursor-pointer ${
-                            draftEd.shape === shVal ? 'bg-[#0A0A0A] text-white' : 'bg-white text-[#0A0A0A]'
+                          className={`manga-tap py-1.5 px-2 text-xs font-bold border-2 border-[#2B3444] cursor-pointer ${
+                            draftEd.shape === shVal ? 'bg-[#E5484D] text-white' : 'bg-[#161B25] text-[#E4E8F0]'
                           }`}
                         >
                           {shLabel}
@@ -3466,7 +3475,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                   </div>
 
                   <label
-                    className={`flex items-start gap-2.5 border border-[#0A0A0A] bg-[#F7F4EC] p-2.5 cursor-pointer ${
+                    className={`flex items-start gap-2.5 border border-[#2B3444] bg-[#161B25] p-2.5 cursor-pointer ${
                       editingFile.type === 'image/png' ? 'opacity-65' : ''
                     }`}
                   >
@@ -3475,11 +3484,11 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                       checked={draftEd.png || editingFile.type === 'image/png'}
                       disabled={editingFile.type === 'image/png' || editorRendering}
                       onChange={(e) => setDraftEd({ ...draftEd, png: e.target.checked })}
-                      className="mt-0.5 w-4 h-4 accent-[#D61F26]"
+                      className="mt-0.5 w-4 h-4 accent-[#E5484D]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-[#0A0A0A]">Ubah ke PNG</p>
-                      <p className="text-[11px] text-[#525252]">
+                      <p className="text-xs font-bold text-[#E4E8F0]">Ubah ke PNG</p>
+                      <p className="text-[11px] text-[#8993A6]">
                         {editingFile.type === 'image/png'
                           ? 'Berkas ini sudah PNG.'
                           : 'JPG/WEBP dikonversi menjadi PNG sebelum dikirim agar kualitas tetap tajam.'}
@@ -3490,7 +3499,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
               )}
             </div>
 
-            <div className="p-3.5 border-t-2 border-[#0A0A0A] bg-[#F7F4EC] flex gap-2">
+            <div className="p-3.5 border-t-2 border-[#2B3444] bg-[#161B25] flex gap-2">
               <button
                 type="button"
                 disabled={editorRendering}
@@ -3507,7 +3516,7 @@ export function BotStikerView({ defaultMode = 'teks' }: BotStikerViewProps) {
                 type="button"
                 disabled={editorRendering}
                 onClick={handleSaveEditor}
-                className="manga-btn-dark manga-tap flex-[2] py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
+                className="manga-btn-ink manga-tap flex-[2] py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
               >
                 <Check className="w-4 h-4" />
                 <span>{editorRendering ? 'Memproses...' : 'Simpan Edit'}</span>

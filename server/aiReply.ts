@@ -111,7 +111,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
       '**Tips Jika Terjadi Kendala Saat Menjalankan Tools:**\n' +
       '• Pastikan koneksi internet stabil dan gunakan browser terbaru (**Chrome / Edge / Safari**).\n' +
       '• Untuk tools Downloader, pastikan tautan diawali `https://` dan konten bersifat publik.\n' +
-      '• Beberapa endpoint tertentu memerlukan **NEXA_API_KEY** yang dikonfigurasi Admin pada server.\n' +
+      '• Beberapa fitur lanjutan memerlukan konfigurasi API Key Admin pada server.\n' +
       '• Bila kendala berlanjut, kirim tangkapan layar melalui **Live Chat** atau **Telegram @WahyuDevWeb**.' +
       TELEGRAM_TIP
     );

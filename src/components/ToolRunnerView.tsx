@@ -1030,16 +1030,36 @@ export function ToolRunnerView({
   return (
     <div className="space-y-6">
       {/* Tool Header Bar */}
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444]">
           <button
             type="button"
             onClick={onBack}
-            className="manga-btn-paper px-3 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 mt-0.5"
+            className="manga-btn-paper px-3 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Katalog</span>
           </button>
+
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 ${
+              isFavorite ? 'bg-[#ECEAE3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171]' : ''
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26] dark:text-[#F87171]' : ''}`} />
+            <span>{isFavorite ? 'Tersimpan' : 'Simpan'}</span>
+          </button>
+        </div>
+
+        <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+          <div
+            className="w-12 h-12 sm:w-14 sm:h-14 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]"
+            style={{ backgroundColor: category?.accent || '#0A0A0A' }}
+          >
+            <ToolIcon name={tool.icon} className="w-6 h-6 sm:w-7 sm:h-7" />
+          </div>
 
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8993A6]">
@@ -1077,26 +1097,15 @@ export function ToolRunnerView({
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center ${
-            isFavorite ? 'bg-[#ECEAE3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171]' : ''
-          }`}
-        >
-          <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26] dark:text-[#F87171]' : ''}`} />
-          <span>{isFavorite ? 'Tersimpan' : 'Simpan'}</span>
-        </button>
       </div>
 
       {/* Specialized Full-Width Interactive Views */}
-      {tool.kind === 'quran' && <QuranView />}
-      {tool.kind === 'sholat' && <SholatView />}
-      {tool.kind === 'stiker' && <BotStikerView defaultMode={tool.botMode} />}
-      {tool.kind === 'komik' && <KomikuView />}
-      {tool.kind === 'anime' && <AnimeViewer />}
-      {tool.kind === 'uploader' && <UploaderView />}
+      {tool.kind === 'quran' && <QuranView key={tool.id} />}
+      {tool.kind === 'sholat' && <SholatView key={tool.id} />}
+      {tool.kind === 'stiker' && <BotStikerView key={tool.id} defaultMode={tool.botMode} />}
+      {tool.kind === 'komik' && <KomikuView key={tool.id} />}
+      {tool.kind === 'anime' && <AnimeViewer key={tool.id} />}
+      {tool.kind === 'uploader' && <UploaderView key={tool.id} />}
 
       {/* Standard 2-Column Manga Workbench */}
       {!isSpecialView && (
@@ -1110,7 +1119,10 @@ export function ToolRunnerView({
             className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
           >
             <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3">
-              <div className="w-9 h-9 bg-[#0A0A0A] text-[#E4E8F0] flex items-center justify-center shrink-0">
+              <div
+                className="w-9 h-9 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]"
+                style={{ backgroundColor: category?.accent || '#0A0A0A' }}
+              >
                 <ToolIcon name={tool.icon} className="w-4 h-4" />
               </div>
               <div>
@@ -1125,7 +1137,7 @@ export function ToolRunnerView({
 
             {tool.requiresKey && !apiKeyConfigured && (
               <div className="border-2 border-[#F59E0B]/60 bg-[#F59E0B]/10 p-3.5 text-xs text-[#B45309] dark:text-[#FBBF24] font-semibold leading-relaxed">
-                Tool VIP ini membutuhkan API Key NexaDev. Aktifkan Auto-Login NexaDev di Panel Admin untuk memakai fitur ini.
+                Tool ini membutuhkan konfigurasi API Key pada Panel Admin sebelum dapat digunakan.
               </div>
             )}
 
