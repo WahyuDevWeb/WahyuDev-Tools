@@ -279,6 +279,34 @@ export function AdminDashboardView({
   onNotificationsChanged,
   onPresenceChanged,
 }: AdminDashboardViewProps) {
+  type AdminTabId = 'overview' | 'api' | 'updates' | 'users' | 'vip' | 'notifications';
+  const [adminTab, setAdminTab] = useState<AdminTabId>(() => {
+    try {
+      const saved = sessionStorage.getItem('wd_admin_tab');
+      if (
+        saved === 'overview' ||
+        saved === 'api' ||
+        saved === 'updates' ||
+        saved === 'users' ||
+        saved === 'vip' ||
+        saved === 'notifications'
+      ) {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'overview';
+  });
+  const handleSelectAdminTab = useCallback((tab: AdminTabId) => {
+    setAdminTab(tab);
+    try {
+      sessionStorage.setItem('wd_admin_tab', tab);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [recentNotifications, setRecentNotifications] = useState<AdminNotificationRow[]>([]);
@@ -1158,9 +1186,53 @@ export function AdminDashboardView({
 
   const adminOnline = Boolean(stats?.adminOnline24h ?? true);
   const aiAutoReply = !adminOnline;
+  const pendingVipCount = vipOrders.filter((o) => o.status === 'pending').length;
+
+  const adminNavItems: Array<{
+    id: AdminTabId;
+    label: string;
+    icon: typeof Activity;
+    meta?: string;
+    metaHighlight?: boolean;
+  }> = [
+    { id: 'overview', label: 'Ringkasan', icon: Activity },
+    {
+      id: 'api',
+      label: 'Login & API',
+      icon: KeyRound,
+      meta: nexaAccount?.configured ? (nexaAccount.lastSyncOk ? 'Aktif' : 'Cek') : 'Set',
+      metaHighlight: Boolean(nexaAccount?.configured && !nexaAccount.lastSyncOk),
+    },
+    {
+      id: 'updates',
+      label: 'Update Tools',
+      icon: Radar,
+      meta: nexaScan?.hasUpdates ? 'Baru' : undefined,
+      metaHighlight: Boolean(nexaScan?.hasUpdates),
+    },
+    {
+      id: 'users',
+      label: 'User & Sandi',
+      icon: Users,
+      meta: String(users.length),
+    },
+    {
+      id: 'vip',
+      label: 'Order VIP',
+      icon: Crown,
+      meta: pendingVipCount > 0 ? String(pendingVipCount) : String(vipOrders.length),
+      metaHighlight: pendingVipCount > 0,
+    },
+    {
+      id: 'notifications',
+      label: 'Notifikasi',
+      icon: Bell,
+      meta: String(recentNotifications.length),
+    },
+  ];
 
   return (
-    <div className="space-y-8 relative min-w-0">
+    <div className="relative min-w-0">
       {/* Header */}
       <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-5">
         <div className="space-y-1.5">
@@ -1171,9 +1243,69 @@ export function AdminDashboardView({
             Manajemen User, VIP &amp; Notif
           </h1>
           <p className="text-sm text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl">
-            Atur status Admin Online &amp; AI Auto-Reply dalam 1 tombol, pantau Live Chat WahyuDev Tools, verifikasi Upgrade VIP, serta kelola akun user dan notifikasi.
+            Pilih menu pengaturan di bawah untuk mengelola login NexaDev, API key, cek update, daftar user, order VIP, dan notifikasi tanpa scroll panjang.
           </p>
         </div>
+      </div>
+
+      {/* Horizontal Admin Settings Navigation Strip */}
+      <div className="pt-5 pb-6">
+        <nav
+          aria-label="Menu Pengaturan Panel Admin"
+          className="overflow-x-auto pb-2.5 -mx-1 px-1"
+        >
+          <div className="flex items-center gap-2.5 min-w-max">
+            {adminNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = adminTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectAdminTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26]'
+                      : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28]'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive
+                        ? 'text-[#F87171]'
+                        : 'text-[#52504A] dark:text-[#8B95A7]'
+                    }`}
+                  />
+                  <span>{item.label}</span>
+                  {item.meta !== undefined && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className={isActive ? 'text-[#FAF8F3]/40' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}
+                      >
+                        ·
+                      </span>
+                      <span
+                        className={`tabular-nums text-[11px] ${
+                          item.metaHighlight
+                            ? isActive
+                              ? 'text-[#F87171]'
+                              : 'text-[#D61F26] dark:text-[#F87171]'
+                            : isActive
+                              ? 'text-[#FAF8F3]/85 dark:text-[#C2C8D4]'
+                              : 'text-[#52504A] dark:text-[#8B95A7]'
+                        }`}
+                      >
+                        {item.meta}
+                      </span>
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
 
       <AutoDismissAlert
@@ -1186,7 +1318,9 @@ export function AdminDashboardView({
         {banner?.text}
       </AutoDismissAlert>
 
-      <div className="space-y-8">
+      <div className="space-y-6 mt-2 pb-16">
+        {adminTab === 'overview' && (
+          <div className="space-y-6">
         {/* Unified Admin Online + AI Auto-Reply Single Toggle Panel */}
         <section>
           <div className="manga-panel p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] dark:bg-[#12151B]">
@@ -1267,7 +1401,77 @@ export function AdminDashboardView({
           </section>
         )}
 
+            {/* Quick Section Shortcuts */}
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {[
+                {
+                  id: 'api' as AdminTabId,
+                  icon: KeyRound,
+                  title: 'Login & API NexaDev',
+                  desc: nexaAccount?.configured
+                    ? nexaAccount.lastSyncOk
+                      ? 'Terhubung real-time · Kelola API key & limit'
+                      : 'Sesi perlu dicek ulang'
+                    : 'Atur username, password & cookie',
+                },
+                {
+                  id: 'updates' as AdminTabId,
+                  icon: Radar,
+                  title: 'Cek Update Tools',
+                  desc: nexaScan?.hasUpdates
+                    ? 'Pembaruan endpoint terdeteksi'
+                    : 'Pindai manual api.nexadev.my.id',
+                },
+                {
+                  id: 'users' as AdminTabId,
+                  icon: Users,
+                  title: 'Daftar User & Sandi',
+                  desc: `${users.length} akun terdaftar · VIP & reset sandi`,
+                },
+                {
+                  id: 'vip' as AdminTabId,
+                  icon: Crown,
+                  title: 'Verifikasi Order VIP',
+                  desc:
+                    pendingVipCount > 0
+                      ? `${pendingVipCount} order menunggu verifikasi`
+                      : `${vipOrders.length} riwayat pesanan VIP`,
+                },
+                {
+                  id: 'notifications' as AdminTabId,
+                  icon: Bell,
+                  title: 'Kelola Notifikasi',
+                  desc: `${recentNotifications.length} notifikasi · Kirim broadcast`,
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => handleSelectAdminTab(card.id)}
+                    className="manga-card p-4 text-left bg-[#FFFFFF] dark:bg-[#12151B] flex items-start gap-3 cursor-pointer"
+                  >
+                    <span className="w-9 h-9 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4 text-[#D61F26] dark:text-[#F87171]" />
+                    </span>
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="block font-display text-sm text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        {card.title}
+                      </span>
+                      <span className="block font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-snug">
+                        {card.desc}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </section>
+          </div>
+        )}
+
         {/* Real-Time Update Scanner for https://api.nexadev.my.id */}
+        {adminTab === 'updates' && (
         <section>
           <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
@@ -1554,8 +1758,10 @@ export function AdminDashboardView({
             )}
           </div>
         </section>
+        )}
 
         {/* NexaDev Auto-Login (login.php) & Real-Time Limit/API Key Monitor (dashboard.php) */}
+        {adminTab === 'api' && (
         <section>
           <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
@@ -1938,8 +2144,10 @@ export function AdminDashboardView({
             })()}
           </div>
         </section>
+        )}
 
         {/* User Management Table */}
+        {adminTab === 'users' && (
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2125,8 +2333,10 @@ export function AdminDashboardView({
             </div>
           </div>
         </section>
+        )}
 
         {/* Pending & Recent VIP Upgrade Orders */}
+        {adminTab === 'vip' && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2245,8 +2455,10 @@ export function AdminDashboardView({
             )}
           </div>
         </section>
+        )}
 
         {/* Global Notification Manager */}
+        {adminTab === 'notifications' && (
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2329,6 +2541,7 @@ export function AdminDashboardView({
             )}
           </div>
         </section>
+        )}
       </div>
 
       {/* Send Notification Modal */}
