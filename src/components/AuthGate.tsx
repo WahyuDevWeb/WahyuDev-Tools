@@ -919,19 +919,19 @@ export function AuthGate({
             whileHover={{ rotate: -1.5, scale: 1.03 }}
             whileTap={{ scale: 0.94 }}
             onClick={() => navigateScreen('intro')}
-            className="font-display text-[13px] min-[390px]:text-[14.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2.5 sm:px-3.5 py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap truncate max-w-full shrink cursor-pointer"
+            className="font-display text-[13px] min-[390px]:text-[14.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2.5 sm:px-3.5 py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer"
           >
             WAHYUDEV TOOLS
           </motion.button>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 shrink">
             <a
               href={DEVELOPER.telegram}
               target="_blank"
               rel="noopener noreferrer"
-              className="manga-tap hidden min-[380px]:inline-flex items-center gap-1 font-mono text-[10px] sm:text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] transition-colors whitespace-nowrap min-w-0 shrink-0"
+              className="manga-tap inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] transition-colors whitespace-nowrap min-w-0"
             >
-              <span className="truncate max-w-[90px] sm:max-w-none">{DEVELOPER.telegramHandle}</span>
-              <BadgeCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1D9BF0] shrink-0" />
+              <span className="truncate">{DEVELOPER.telegramHandle}</span>
+              <BadgeCheck className="w-4 h-4 text-[#1D9BF0] shrink-0" />
             </a>
           </div>
         </header>
