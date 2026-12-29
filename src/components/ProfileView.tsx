@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -16,7 +16,6 @@ import {
   Lock,
   LogOut,
   Mail,
-  RefreshCw,
   ShieldCheck,
   Trash2,
   User as UserIcon,
@@ -117,6 +116,7 @@ export function ProfileView({
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [showOldPass, setShowOldPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmNewPass, setShowConfirmNewPass] = useState(false);
   const [pwStep, setPwStep] = useState<'form' | 'otp'>('form');
   const [pwOtpToken, setPwOtpToken] = useState('');
   const [pwOtpCode, setPwOtpCode] = useState('');
@@ -125,11 +125,12 @@ export function ProfileView({
   const [pwError, setPwError] = useState('');
   const [pwNotice, setPwNotice] = useState('');
 
-  // Status Akun Detail State
-  const [statusLoading, setStatusLoading] = useState(false);
+  // Status Akun Detail State (real-time otomatis tanpa tombol manual)
   const [myOrders, setMyOrders] = useState<UserOrderRecord[]>([]);
   const [showApiKey, setShowApiKey] = useState(false);
   const [copiedApiKey, setCopiedApiKey] = useState(false);
+  const onUserUpdatedRef = useRef(onUserUpdated);
+  onUserUpdatedRef.current = onUserUpdated;
 
   useEffect(() => {
     setName(user.name || '');
@@ -148,8 +149,7 @@ export function ProfileView({
     return () => window.clearInterval(t);
   }, [pwCooldown]);
 
-  const refreshAccountStatus = useCallback(async () => {
-    setStatusLoading(true);
+  const syncAccountStatusRealtime = useCallback(async () => {
     try {
       const token = window.localStorage.getItem('gh_token') || '';
       const headers: Record<string, string> = {
@@ -163,7 +163,7 @@ export function ProfileView({
       if (meResp.ok) {
         const meData = await meResp.json().catch(() => null);
         if (meData?.user) {
-          onUserUpdated(meData.user as AuthSessionUser);
+          onUserUpdatedRef.current(meData.user as AuthSessionUser);
         }
       }
       if (ordResp.ok) {
@@ -174,16 +174,30 @@ export function ProfileView({
       }
     } catch {
       // Keep current snapshot on transient error
-    } finally {
-      setStatusLoading(false);
     }
-  }, [onUserUpdated]);
+  }, []);
 
   useEffect(() => {
-    if (activeTab === 'status' || activeTab === 'security') {
-      void refreshAccountStatus();
-    }
-  }, [activeTab, refreshAccountStatus]);
+    if (activeTab !== 'status' && activeTab !== 'security') return;
+    void syncAccountStatusRealtime();
+
+    if (activeTab !== 'status') return;
+    const interval = window.setInterval(() => {
+      void syncAccountStatusRealtime();
+    }, 6000);
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void syncAccountStatusRealtime();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, [activeTab, syncAccountStatusRealtime]);
 
   const isVerifiedBadge = Boolean(isAdmin || user.isVip);
   const displayInitial = (name.trim() || user.name || user.email || 'U').charAt(0).toUpperCase();
@@ -518,11 +532,11 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* 3-Button Header Navigation Strip directly above the Edit Profil card */}
+      {/* 3-Button Header Navigation Strip directly above the Update Profil card (never truncated) */}
       <div
         role="tablist"
         aria-label="Menu Pengaturan Profil"
-        className="grid grid-cols-3 gap-2 sm:gap-3"
+        className="flex flex-wrap sm:grid sm:grid-cols-3 gap-2 sm:gap-3"
       >
         {(
           [
@@ -540,20 +554,20 @@ export function ProfileView({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-2.5 sm:px-4 py-3 border-2 font-mono text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-all ${
+              className={`flex-1 min-w-fit px-2.5 sm:px-4 py-2.5 sm:py-3 border-2 font-mono text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
                 active
                   ? 'bg-[#0C0F14] text-[#FAF8F3] border-[#E5484D] shadow-[3px_3px_0px_#E5484D]'
                   : 'bg-[#131720] text-[#BFC6D4] border-[#2B3444] hover:border-[#4B5568] hover:text-[#FAF8F3]'
               }`}
             >
               <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${active ? 'text-[#E5484D]' : 'text-[#8993A6]'}`} />
-              <span className="truncate">{tab.label}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* TAB 1: Edit Profil */}
+      {/* TAB 1: Edit Profil (heading: Update Profil) */}
       {activeTab === 'edit' && (
         <form
           onSubmit={handleSave}
@@ -564,7 +578,7 @@ export function ProfileView({
               <UserIcon className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Edit Profil</h3>
+              <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Update Profil</h3>
               <p className="font-mono text-[10px] text-[#8993A6]">
                 Centang biru tampil otomatis untuk Admin &amp; Member VIP aktif
               </p>
@@ -669,9 +683,9 @@ export function ProfileView({
                 <Lock className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Keamanan · Ubah Password</h3>
+                <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Ubah Password Akun Kamu</h3>
                 <p className="font-mono text-[10px] text-[#8993A6]">
-                  Masukkan password lama &amp; password baru, lalu konfirmasi dengan kode OTP ke {user.email}
+                  Masukkan password lama &amp; password baru yang belum pernah digunakan, lalu verifikasi OTP ke {user.email}
                 </p>
               </div>
             </div>
@@ -771,16 +785,26 @@ export function ProfileView({
                   <label htmlFor="sec-confirm-pw" className="font-mono text-xs font-bold text-[#E4E8F0] block uppercase">
                     Konfirmasi Password Baru
                   </label>
-                  <input
-                    id="sec-confirm-pw"
-                    type={showNewPass ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Ulangi password baru"
-                    className="manga-input w-full px-3.5 py-2.5 text-sm font-medium"
-                  />
+                  <div className="relative">
+                    <input
+                      id="sec-confirm-pw"
+                      type={showConfirmNewPass ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Ulangi password baru"
+                      className="manga-input w-full pl-3.5 pr-10 py-2.5 text-sm font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmNewPass((s) => !s)}
+                      aria-label={showConfirmNewPass ? 'Sembunyikan konfirmasi password baru' : 'Lihat konfirmasi password baru'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#BFC6D4] hover:text-[#E4E8F0] cursor-pointer"
+                    >
+                      {showConfirmNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -887,27 +911,16 @@ export function ProfileView({
       {activeTab === 'status' && (
         <div className="space-y-5">
           <div className="manga-panel bg-[#131720] p-5 sm:p-7 space-y-5">
-            <div className="border-b-2 border-[#2B3444] pb-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#34D399] flex items-center justify-center">
-                  <Activity className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Status Akun Lengkap</h3>
-                  <p className="font-mono text-[10px] text-[#8993A6]">
-                    Rincian real-time identitas, verifikasi, VIP, keamanan, dan aktivitas akun Anda
-                  </p>
-                </div>
+            <div className="border-b-2 border-[#2B3444] pb-3 flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#34D399] flex items-center justify-center shrink-0">
+                <Activity className="w-4 h-4" />
               </div>
-              <button
-                type="button"
-                disabled={statusLoading}
-                onClick={() => void refreshAccountStatus()}
-                className="manga-btn-paper px-3 py-1.5 text-[11px] font-mono inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${statusLoading ? 'animate-spin' : ''}`} />
-                <span>Segarkan</span>
-              </button>
+              <div>
+                <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Status Akun Lengkap</h3>
+                <p className="font-mono text-[10px] text-[#8993A6]">
+                  Rincian real-time identitas, verifikasi, VIP, keamanan, dan aktivitas akun Anda
+                </p>
+              </div>
             </div>
 
             {/* 3 Highlight Status Tiles */}

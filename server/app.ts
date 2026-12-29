@@ -166,6 +166,7 @@ interface PersistedDbSnapshot {
   chatMessages?: ChatMessage[];
   notifications?: AppNotification[];
   topupOrders?: TopUpOrder[];
+  passwordHistoryByEmail?: Record<string, string[]>;
 }
 
 // Runtime secrets (prefers SESSION_SECRET env var, otherwise shares generated secret via PostgreSQL across serverless instances)
@@ -852,6 +853,102 @@ function isUsernameTaken(
   return false;
 }
 
+const PASSWORD_HISTORY_SETTING_KEY = 'user_password_history';
+let memoryPasswordHistoryMap: Record<string, string[]> = {};
+
+async function readPasswordHistoryMap(): Promise<Record<string, string[]>> {
+  const merged: Record<string, string[]> = {};
+  for (const [k, list] of Object.entries(memoryPasswordHistoryMap)) {
+    const canon = canonicalizeEmail(k);
+    if (canon && Array.isArray(list)) {
+      merged[canon] = Array.from(new Set(list.filter((h) => typeof h === 'string' && h.includes(':'))));
+    }
+  }
+  if (isSqlConfigured()) {
+    try {
+      const raw = await getAppSetting(PASSWORD_HISTORY_SETTING_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          for (const [k, list] of Object.entries(parsed as Record<string, unknown>)) {
+            const canon = canonicalizeEmail(k);
+            if (!canon || !Array.isArray(list)) continue;
+            const prev = merged[canon] || [];
+            const incoming = list.filter((h): h is string => typeof h === 'string' && h.includes(':'));
+            merged[canon] = Array.from(new Set([...prev, ...incoming])).slice(-30);
+          }
+        }
+      }
+    } catch {
+      // Keep in-memory history cache on transient SQL error
+    }
+  }
+  memoryPasswordHistoryMap = merged;
+  return memoryPasswordHistoryMap;
+}
+
+async function writePasswordHistoryMap(nextMap: Record<string, string[]>): Promise<void> {
+  memoryPasswordHistoryMap = nextMap;
+  if (isSqlConfigured()) {
+    await setAppSetting(PASSWORD_HISTORY_SETTING_KEY, JSON.stringify(nextMap));
+  }
+}
+
+async function recordPasswordHashesInHistory(
+  email: string,
+  hashes: Array<string | null | undefined>
+): Promise<void> {
+  const canon = canonicalizeEmail(email);
+  if (!canon) return;
+  const valid = hashes.filter((h): h is string => typeof h === 'string' && h.includes(':'));
+  if (valid.length === 0) return;
+  const map = { ...(await readPasswordHistoryMap()) };
+  const current = Array.isArray(map[canon]) ? [...map[canon]] : [];
+  for (const h of valid) {
+    if (!current.includes(h)) {
+      current.push(h);
+    }
+  }
+  map[canon] = current.slice(-30);
+  await writePasswordHistoryMap(map).catch(() => {});
+  schedulePersist();
+}
+
+async function isPasswordPreviouslyUsed(
+  email: string,
+  candidatePlaintext: string,
+  extraHashes: Array<string | null | undefined> = []
+): Promise<boolean> {
+  const canon = canonicalizeEmail(email);
+  const map = await readPasswordHistoryMap();
+  const list = new Set<string>(canon && Array.isArray(map[canon]) ? map[canon] : []);
+  for (const h of extraHashes) {
+    if (typeof h === 'string' && h.includes(':')) {
+      list.add(h);
+    }
+  }
+  for (const storedHash of list) {
+    try {
+      if (verifyPassword(candidatePlaintext, storedHash)) {
+        return true;
+      }
+    } catch {
+      // Skip malformed hash entry
+    }
+  }
+  return false;
+}
+
+async function deletePasswordHistoryForEmail(email: string): Promise<void> {
+  const canon = canonicalizeEmail(email);
+  if (!canon) return;
+  const map = { ...(await readPasswordHistoryMap()) };
+  if (canon in map) {
+    delete map[canon];
+    await writePasswordHistoryMap(map).catch(() => {});
+  }
+}
+
 let memoryNexaBaseline: NexaStoredBaseline | null = null;
 let memoryLastLiveNexaSnapshot: { snapshot: NexaRemoteSnapshot; latencyMs: number; fetchedAt: number } | null = null;
 
@@ -1232,6 +1329,7 @@ async function purgeAllUserData(email: string): Promise<void> {
   }
   await revokeVipForEmail(cleanEmail).catch(() => {});
   await purgeUserTopUpOrders(cleanEmail);
+  await deletePasswordHistoryForEmail(cleanEmail).catch(() => {});
   await persistLimitsToDb({ deleteEmail: cleanEmail });
   flushStoreSync();
   await deleteDbUserByEmail(cleanEmail).catch(() => {});
@@ -1410,6 +1508,15 @@ function loadStoreFromDisk(): void {
     if (Array.isArray(parsed.topupOrders)) {
       topupOrders.splice(0, topupOrders.length, ...parsed.topupOrders.slice(-300));
     }
+    if (parsed.passwordHistoryByEmail && typeof parsed.passwordHistoryByEmail === 'object') {
+      for (const [k, list] of Object.entries(parsed.passwordHistoryByEmail)) {
+        const canon = canonicalizeEmail(k);
+        if (!canon || !Array.isArray(list)) continue;
+        memoryPasswordHistoryMap[canon] = Array.from(
+          new Set(list.filter((h): h is string => typeof h === 'string' && h.includes(':')))
+        ).slice(-30);
+      }
+    }
     if (Array.isArray(parsed.accounts)) {
       for (const acc of parsed.accounts) {
         if (acc && typeof acc.email === 'string' && isValidEmail(acc.email)) {
@@ -1467,6 +1574,7 @@ function flushStoreSync(): void {
       chatMessages: chatMessages.slice(-600),
       notifications: notifications.slice(-600),
       topupOrders: topupOrders.slice(-300),
+      passwordHistoryByEmail: memoryPasswordHistoryMap,
     };
     const tmpPath = `${STORE_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), { encoding: 'utf-8', mode: 0o600 });
@@ -3316,6 +3424,20 @@ export function createApp() {
         });
         return;
       }
+      if (expectedPurpose === 'reset' && existingAcc) {
+        const reusedInReset = await isPasswordPreviouslyUsed(normalizedEmail, password, [
+          existingAcc.passwordHash,
+          isAdminEmail(normalizedEmail) ? claimedAdminPasswordHash : undefined,
+        ]);
+        if (reusedInReset) {
+          res.status(400).json({
+            code: 'PASSWORD_REUSED',
+            error:
+              'Password baru tidak boleh sama dengan password lama atau password yang sudah pernah digunakan sebelumnya.',
+          });
+          return;
+        }
+      }
 
       const check = verifyOtpChallenge({
         req,
@@ -3371,6 +3493,7 @@ export function createApp() {
       }
       account.passwordHash = hashedPassword;
       account.emailVerified = true;
+      await recordPasswordHashesInHistory(normalizedEmail, [prevPasswordHash, hashedPassword]).catch(() => {});
 
       const latestProfileMap = { ...(await readProfileMap()) };
       if (expectedPurpose === 'register' && isValidUsernameFormat(normalizedUsername)) {
@@ -3456,6 +3579,7 @@ export function createApp() {
       adminAcc.channelJoined = true;
       adminAcc.passwordHash = hashed;
       adminAcc.lastSeenAt = Date.now();
+      await recordPasswordHashesInHistory(normalizedEmail, [hashed]).catch(() => {});
       flushStoreSync();
       await upsertDbUser({
         id: adminAcc.id,
@@ -3608,6 +3732,7 @@ export function createApp() {
       res.status(503).json({ error: 'Gagal menyimpan akun ke database. Silakan coba lagi.' });
       return;
     }
+    await recordPasswordHashesInHistory(normalizedEmail, [hashedPassword]).catch(() => {});
     flushStoreSync();
 
     const token = signSessionToken({
@@ -4159,6 +4284,10 @@ export function createApp() {
         return;
       }
 
+      const vaultMatch = readVaultEntries(req).find(
+        (e) => e.email.toLowerCase() === email && Boolean(e.ph)
+      );
+
       if (isAdminEmail(email)) {
         const envAdminPass = (process.env.ADMIN_PASSWORD || '').trim();
         if (envAdminPass.length >= 6) {
@@ -4182,13 +4311,8 @@ export function createApp() {
           return;
         }
       } else {
-        if (!account.passwordHash && account.provider === 'email-otp') {
-          const vaultMatch = readVaultEntries(req).find(
-            (e) => e.email.toLowerCase() === email && Boolean(e.ph)
-          );
-          if (vaultMatch?.ph) {
-            account.passwordHash = vaultMatch.ph;
-          }
+        if (!account.passwordHash && account.provider === 'email-otp' && vaultMatch?.ph) {
+          account.passwordHash = vaultMatch.ph;
         }
         if (!account.passwordHash) {
           res.status(400).json({
@@ -4203,6 +4327,21 @@ export function createApp() {
           res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
           return;
         }
+      }
+
+      const reusedPassword = await isPasswordPreviouslyUsed(email, newPassword, [
+        account.passwordHash,
+        isAdminEmail(email) ? claimedAdminPasswordHash : undefined,
+        vaultMatch?.ph,
+      ]);
+      if (reusedPassword) {
+        res.status(400).json({
+          ok: false,
+          code: 'PASSWORD_REUSED',
+          error:
+            'Password baru sudah pernah digunakan sebelumnya. Harus menggunakan password baru yang belum pernah dipakai.',
+        });
+        return;
       }
 
       const challenge = await issueOtpChallenge(req, email, 'change-password', account.name);
@@ -4267,6 +4406,7 @@ export function createApp() {
       }
 
       const adminAccount = isAdminEmail(email);
+      const activeAdminBeforeChange = adminAccount ? claimedAdminPasswordHash || account.passwordHash : undefined;
       if (adminAccount) {
         const envAdminPass = (process.env.ADMIN_PASSWORD || '').trim();
         if (envAdminPass.length >= 6) {
@@ -4276,8 +4416,7 @@ export function createApp() {
           });
           return;
         }
-        const activeAdminHash = claimedAdminPasswordHash || account.passwordHash;
-        if (!activeAdminHash || !verifyPassword(oldPassword, activeAdminHash)) {
+        if (!activeAdminBeforeChange || !verifyPassword(oldPassword, activeAdminBeforeChange)) {
           res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
           return;
         }
@@ -4286,6 +4425,24 @@ export function createApp() {
           res.status(401).json({ ok: false, error: 'Password lama tidak sesuai.' });
           return;
         }
+      }
+
+      const vaultConfirmMatch = readVaultEntries(req).find(
+        (e) => e.email.toLowerCase() === email && Boolean(e.ph)
+      );
+      const reusedConfirm = await isPasswordPreviouslyUsed(email, newPassword, [
+        account.passwordHash,
+        activeAdminBeforeChange,
+        vaultConfirmMatch?.ph,
+      ]);
+      if (reusedConfirm) {
+        res.status(400).json({
+          ok: false,
+          code: 'PASSWORD_REUSED',
+          error:
+            'Password baru sudah pernah digunakan sebelumnya. Harus menggunakan password baru yang belum pernah dipakai.',
+        });
+        return;
       }
 
       const otpCheck = verifyOtpChallenge({
@@ -4335,6 +4492,9 @@ export function createApp() {
       }
 
       account.passwordHash = hashed;
+      await recordPasswordHashesInHistory(email, [prevHash, activeAdminBeforeChange, vaultConfirmMatch?.ph, hashed]).catch(
+        () => {}
+      );
       for (const k of Array.from(loginFailRate.keys())) {
         if (k.endsWith(`:${email}`)) loginFailRate.delete(k);
       }
