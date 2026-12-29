@@ -1361,6 +1361,131 @@ export function AdminDashboardView({
           </div>
         </section>
 
+        {/* 3 Compact Real-Time Metrics: LIMIT TERSISA, REQUESTS, RESET TIMER */}
+        {(nexaAccount?.profile || nexaAccount?.configured) && (() => {
+          const p = nexaAccount?.profile;
+          const limitRem = p?.limitRemaining ?? null;
+          const limitTot = p?.limitTotal ?? null;
+          const computedPct =
+            p?.limitPercent !== null && p?.limitPercent !== undefined
+              ? p.limitPercent
+              : limitRem !== null && limitTot !== null && limitTot > 0
+                ? Math.round((limitRem / limitTot) * 100)
+                : null;
+          const limitBarWidth =
+            computedPct !== null ? Math.min(100, Math.max(0, computedPct)) : 0;
+
+          const todayNum =
+            p?.todayRequestsCount ??
+            (p?.todayRequests ? Number.parseInt(p.todayRequests.replace(/[^\d]/g, ''), 10) : NaN);
+          const totalNum =
+            p?.totalRequestsCount ??
+            (p?.totalRequests ? Number.parseInt(p.totalRequests.replace(/[^\d]/g, ''), 10) : NaN);
+          const successNum = p?.successRequestsCount ?? null;
+          const hasToday = Number.isFinite(todayNum);
+          const hasTotal = Number.isFinite(totalNum);
+
+          const { countdown, elapsedPct } = getWibResetClock(
+            wibNowMs,
+            p?.resetTargetMs ?? null,
+            p?.resetElapsedPercent ?? null
+          );
+
+          return (
+            <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {/* LIMIT TERSISA */}
+              <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    <Gauge className="w-3.5 h-3.5 text-[#52504A] dark:text-[#8B95A7]" />
+                    Limit Tersisa
+                  </span>
+                  {computedPct !== null && (
+                    <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
+                      {computedPct.toLocaleString('id-ID')}%
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-1 font-mono tabular-nums">
+                  <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
+                  </span>
+                  {limitTot !== null && (
+                    <span className="text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+                      / {limitTot.toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
+                <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
+                  <div
+                    className="h-full bg-[#0A0A0A] dark:bg-[#E6E9EF] transition-all duration-300"
+                    style={{ width: `${limitBarWidth}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* REQUESTS */}
+              <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    <Activity className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
+                    Requests
+                  </span>
+                  <span className="font-mono text-[10px] font-semibold text-[#0F7B53] dark:text-[#34D399]">
+                    Live · 5d
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-2 font-mono tabular-nums">
+                  <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
+                  </span>
+                  <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7]">
+                    hari ini
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 font-mono text-[10px] tabular-nums text-[#52504A] dark:text-[#8B95A7]">
+                  <span>
+                    Hari ini <strong className="text-[#0F7B53] dark:text-[#34D399]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
+                  </span>
+                  <span>
+                    Total <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
+                  </span>
+                  <span>
+                    Sukses <strong className="text-[#0F7B53] dark:text-[#34D399]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
+                  </span>
+                </div>
+              </div>
+
+              {/* RESET TIMER */}
+              <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
+                    Reset Timer
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
+                    {elapsedPct}%
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                  <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    {countdown}
+                  </span>
+                  <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
+                    00:00 WIB
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
+                  <div
+                    className="h-full bg-[#B45309] transition-all duration-300"
+                    style={{ width: `${elapsedPct}%` }}
+                  />
+                </div>
+              </div>
+            </section>
+          );
+        })()}
+
         {/* Clean KPI Strip */}
         {stats && (
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1951,131 +2076,6 @@ export function AdminDashboardView({
                 />
               </div>
             </form>
-
-            {/* 3 Compact Real-Time Metrics: LIMIT TERSISA, REQUESTS, RESET TIMER */}
-            {(nexaAccount?.profile || nexaAccount?.configured) && (() => {
-              const p = nexaAccount?.profile;
-              const limitRem = p?.limitRemaining ?? null;
-              const limitTot = p?.limitTotal ?? null;
-              const computedPct =
-                p?.limitPercent !== null && p?.limitPercent !== undefined
-                  ? p.limitPercent
-                  : limitRem !== null && limitTot !== null && limitTot > 0
-                    ? Math.round((limitRem / limitTot) * 100)
-                    : null;
-              const limitBarWidth =
-                computedPct !== null ? Math.min(100, Math.max(0, computedPct)) : 0;
-
-              const todayNum =
-                p?.todayRequestsCount ??
-                (p?.todayRequests ? Number.parseInt(p.todayRequests.replace(/[^\d]/g, ''), 10) : NaN);
-              const totalNum =
-                p?.totalRequestsCount ??
-                (p?.totalRequests ? Number.parseInt(p.totalRequests.replace(/[^\d]/g, ''), 10) : NaN);
-              const successNum = p?.successRequestsCount ?? null;
-              const hasToday = Number.isFinite(todayNum);
-              const hasTotal = Number.isFinite(totalNum);
-
-              const { countdown, elapsedPct } = getWibResetClock(
-                wibNowMs,
-                p?.resetTargetMs ?? null,
-                p?.resetElapsedPercent ?? null
-              );
-
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                  {/* LIMIT TERSISA */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        <Gauge className="w-3.5 h-3.5 text-[#52504A] dark:text-[#8B95A7]" />
-                        Limit Tersisa
-                      </span>
-                      {computedPct !== null && (
-                        <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
-                          {computedPct.toLocaleString('id-ID')}%
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-baseline gap-1 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
-                      </span>
-                      {limitTot !== null && (
-                        <span className="text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
-                          / {limitTot.toLocaleString('id-ID')}
-                        </span>
-                      )}
-                    </div>
-                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
-                      <div
-                        className="h-full bg-[#0A0A0A] dark:bg-[#E6E9EF] transition-all duration-300"
-                        style={{ width: `${limitBarWidth}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* REQUESTS */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        <Activity className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
-                        Requests
-                      </span>
-                      <span className="font-mono text-[10px] font-semibold text-[#0F7B53] dark:text-[#34D399]">
-                        Live · 5d
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
-                      </span>
-                      <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7]">
-                        hari ini
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 font-mono text-[10px] tabular-nums text-[#52504A] dark:text-[#8B95A7]">
-                      <span>
-                        Hari ini <strong className="text-[#0F7B53] dark:text-[#34D399]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
-                      </span>
-                      <span>
-                        Total <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
-                      </span>
-                      <span>
-                        Sukses <strong className="text-[#0F7B53] dark:text-[#34D399]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* RESET TIMER */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
-                        Reset Timer
-                      </span>
-                      <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
-                        {elapsedPct}%
-                      </span>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        {countdown}
-                      </span>
-                      <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
-                        00:00 WIB
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
-                      <div
-                        className="h-full bg-[#B45309] transition-all duration-300"
-                        style={{ width: `${elapsedPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
           </div>
         </section>
         )}

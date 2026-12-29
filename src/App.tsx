@@ -1322,10 +1322,10 @@ export default function App() {
                     : 'Menyinkronkan user online...'
                 }
               >
-                <span className="relative inline-flex w-2.5 h-2.5 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-80 animate-ping" />
-                  <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot" />
-                </span>
+                <span
+                  className="inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot shrink-0"
+                  aria-hidden="true"
+                />
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span
                   key={presence ? presence.onlineCount : 1}
