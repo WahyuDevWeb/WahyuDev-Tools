@@ -2163,18 +2163,17 @@ export function AdminDashboardView({
                             >
                               <option value="none">Gratis (Standar)</option>
                               <option value="am-weekly">VIP Paket A (7 Hari)</option>
-                              <option value="capcut-weekly">VIP Paket B (7 Hari)</option>
-                              <option value="both">VIP Full Combo (7 Hari)</option>
+                              <option value="both">Vip Permanen</option>
                             </select>
-                            {u.isVip && (u.vipAlightMotionExpiresAt || u.vipCapcutExpiresAt) && (
+                            {u.isVip && (
                               <div className="font-mono text-[9px] text-[#52504A] dark:text-[#8B95A7]">
-                                {u.vipAlightMotionExpiresAt
-                                  ? `A s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
-                                  : ''}
-                                {u.vipAlightMotionExpiresAt && u.vipCapcutExpiresAt ? ' · ' : ''}
-                                {u.vipCapcutExpiresAt
-                                  ? `B s/d ${new Date(u.vipCapcutExpiresAt).toLocaleDateString('id-ID')}`
-                                  : ''}
+                                {u.vipAlightMotionExpiresAt === null || u.vipCapcutExpiresAt === null
+                                  ? 'Aktif Selamanya'
+                                  : u.vipAlightMotionExpiresAt
+                                    ? `A s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
+                                    : u.vipCapcutExpiresAt
+                                      ? `s/d ${new Date(u.vipCapcutExpiresAt).toLocaleDateString('id-ID')}`
+                                      : 'Aktif'}
                               </div>
                             )}
                           </div>

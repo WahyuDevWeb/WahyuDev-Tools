@@ -88,8 +88,8 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
   if (/\b(vip|upgrade|paket|harga|bayar|seabank|qris|transfer|langganan|combo|premium)\b/.test(q)) {
     return (
       '**Panduan Upgrade VIP WahyuDev Tools:**\n' +
-      '1. Buka menu **VIP** di navigasi.\n' +
-      '2. Pilih paket: **VIP Paket A (Tools & Media)**, **VIP Paket B (Pro & API)**, atau **VIP Full Combo** (masa aktif 7 hari, otomatis terhapus saat masa habis).\n' +
+      '1. Buka menu **Akses Vip** di navigasi.\n' +
+      '2. Pilih paket: **VIP Paket A (Tools & Media)** (7 Hari) atau **Vip Permanen** (Rp 20.850, aktif selamanya).\n' +
       '3. Lakukan transfer manual **SeaBank** lalu unggah foto bukti transaksi di formulir konfirmasi atau kirim via **Live Chat** / **Telegram**.\n' +
       '4. Admin akan memverifikasi dan mengaktifkan status VIP akun Anda.' +
       TELEGRAM_TIP

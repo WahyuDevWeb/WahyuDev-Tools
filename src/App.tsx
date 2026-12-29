@@ -16,7 +16,6 @@ import {
   Search,
   ShieldCheck,
   Trash2,
-  User as UserIcon,
   Users,
   X,
   ArrowUp,
@@ -144,7 +143,11 @@ function writeNavState(state: PersistedNavState): void {
           : `#${state.view}`;
     if (window.location.hash !== nextHash) {
       const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
-      window.history.replaceState(null, '', nextUrl);
+      const existingState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : null;
+      window.history.replaceState(existingState, '', nextUrl);
     }
   } catch {
     // ignore storage/history errors
@@ -155,8 +158,9 @@ const BASE_NAV_ITEMS: Array<{ id: AppView; label: string }> = [
   { id: 'home', label: 'Beranda' },
   { id: 'tools', label: 'Tools' },
   { id: 'saved', label: 'Tersimpan' },
-  { id: 'vip', label: 'VIP' },
+  { id: 'vip', label: 'Akses Vip' },
   { id: 'about', label: 'Tentang' },
+  { id: 'profile', label: 'Profil Saya' },
 ];
 
 function hasChannelGatePassedForSession(email?: string | null): boolean {
@@ -506,9 +510,6 @@ export default function App() {
           }
           if (meResp.ok && active) {
             const meData = await meResp.json();
-            if (meData?.presence) {
-              applyPresenceSnapshot(meData.presence);
-            }
             if (meData?.user) {
               const srv = meData.user as AuthSessionUser;
               setSessionUser((prev) => {
@@ -597,7 +598,7 @@ export default function App() {
     return () => window.removeEventListener('mousedown', onOutside);
   }, [dotsMenuOpen]);
 
-  // Accurate Real-Time Online Presence heartbeat + offline unload beacon
+  // Single authoritative Real-Time Online Presence heartbeat (Admin + Users combined)
   useEffect(() => {
     if (!sessionEmailKey) {
       setPresence(null);
@@ -611,7 +612,6 @@ export default function App() {
     }
 
     let active = true;
-    let offlineSent = false;
 
     const resolveAuthHeaders = async (): Promise<Record<string, string>> => {
       const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
@@ -632,7 +632,6 @@ export default function App() {
     const sendHeartbeat = async () => {
       if (presenceInFlightRef.current) return;
       presenceInFlightRef.current = true;
-      offlineSent = false;
       try {
         const headers = await resolveAuthHeaders();
         const resp = await fetch('/api/presence/heartbeat', {
@@ -653,30 +652,12 @@ export default function App() {
       }
     };
 
-    const sendOfflineBeacon = () => {
-      if (offlineSent) return;
-      offlineSent = true;
-      const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
-      const tok = readStoredToken() || otpToken || firebaseToken;
-      if (tok) headers.Authorization = `Bearer ${tok}`;
-      try {
-        fetch('/api/presence/offline', {
-          method: 'POST',
-          keepalive: true,
-          credentials: 'same-origin',
-          headers,
-        }).catch(() => {});
-      } catch {
-        // Ignore unload network errors
-      }
-    };
-
     void sendHeartbeat();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void sendHeartbeat();
       }
-    }, 15_000);
+    }, 20_000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void sendHeartbeat();
@@ -688,14 +669,12 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', onFocusOrOnline);
     window.addEventListener('online', onFocusOrOnline);
-    window.addEventListener('pagehide', sendOfflineBeacon);
     return () => {
       active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', onFocusOrOnline);
       window.removeEventListener('online', onFocusOrOnline);
-      window.removeEventListener('pagehide', sendOfflineBeacon);
     };
   }, [sessionEmailKey, otpToken, firebaseToken, applyPresenceSnapshot]);
 
@@ -906,12 +885,196 @@ export default function App() {
     return stored ? `Bearer ${stored}` : '';
   }, [otpToken, firebaseToken]);
 
-  const openTool = useCallback((tool: ToolDefinition) => {
-    setActiveTool(tool);
-    setView('tools');
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const historyBootstrappedRef = useRef(false);
+  const currentNavRef = useRef<PersistedNavState>({
+    view: initialNav.view,
+    toolId: initialNav.toolId,
+    category: initialNav.category,
+  });
+  const overlaysRef = useRef({
+    chatOpen: false,
+    mobileMenuOpen: false,
+    dotsMenuOpen: false,
+    deleteModalOpen: false,
+  });
+
+  useEffect(() => {
+    currentNavRef.current = {
+      view,
+      toolId: view === 'tools' && activeTool ? activeTool.id : null,
+      category: toolCategoryFilter,
+    };
+  }, [view, activeTool, toolCategoryFilter]);
+
+  useEffect(() => {
+    overlaysRef.current = { chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen };
+  }, [chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen]);
+
+  const makeHashForNav = (state: PersistedNavState) =>
+    state.view === 'tools' && state.toolId
+      ? `#tool/${encodeURIComponent(state.toolId)}`
+      : state.view === 'home'
+        ? ''
+        : `#${state.view}`;
+
+  const pushNavHistory = useCallback((next: PersistedNavState) => {
+    try {
+      const cur = currentNavRef.current;
+      if (
+        cur.view === next.view &&
+        cur.toolId === next.toolId &&
+        cur.category === next.category
+      ) {
+        return;
+      }
+      const nextUrl = `${window.location.pathname}${window.location.search}${makeHashForNav(next)}`;
+      window.history.pushState({ wdNav: true, ...next }, '', nextUrl);
+    } catch {
+      // Ignore history errors
+    }
   }, []);
+
+  // Seed initial history entry & handle Android / browser Back Button step-by-step
+  useEffect(() => {
+    if (!sessionEmailKey || !authReady) return;
+    if (!historyBootstrappedRef.current) {
+      historyBootstrappedRef.current = true;
+      try {
+        const initState: PersistedNavState = {
+          view: currentNavRef.current.view,
+          toolId: currentNavRef.current.toolId,
+          category: currentNavRef.current.category,
+        };
+        const initUrl = `${window.location.pathname}${window.location.search}${makeHashForNav(initState)}`;
+        window.history.replaceState({ wdNav: true, ...initState }, '', initUrl);
+      } catch {
+        // Ignore history errors
+      }
+    }
+
+    const onPopState = (event: PopStateEvent) => {
+      // Close active overlays/menus first before stepping back through pages
+      const ov = overlaysRef.current;
+      if (ov.deleteModalOpen) {
+        setDeleteModalOpen(false);
+        try {
+          const cur = currentNavRef.current;
+          window.history.pushState(
+            { wdNav: true, ...cur },
+            '',
+            `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`
+          );
+        } catch {
+          // Ignore
+        }
+        return;
+      }
+      if (ov.chatOpen) {
+        setChatOpen(false);
+        try {
+          const cur = currentNavRef.current;
+          window.history.pushState(
+            { wdNav: true, ...cur },
+            '',
+            `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`
+          );
+        } catch {
+          // Ignore
+        }
+        return;
+      }
+      if (ov.dotsMenuOpen) {
+        setDotsMenuOpen(false);
+        try {
+          const cur = currentNavRef.current;
+          window.history.pushState(
+            { wdNav: true, ...cur },
+            '',
+            `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`
+          );
+        } catch {
+          // Ignore
+        }
+        return;
+      }
+      if (ov.mobileMenuOpen) {
+        setMobileMenuOpen(false);
+        try {
+          const cur = currentNavRef.current;
+          window.history.pushState(
+            { wdNav: true, ...cur },
+            '',
+            `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`
+          );
+        } catch {
+          // Ignore
+        }
+        return;
+      }
+
+      const st = event.state as (PersistedNavState & { wdNav?: boolean }) | null;
+      if (st && st.wdNav) {
+        const nextView: AppView = st.view || 'home';
+        const nextCat: 'all' | ToolCategoryId = st.category || 'all';
+        const nextTool =
+          nextView === 'tools' && st.toolId
+            ? TOOLS.find((t) => t.id === st.toolId) || null
+            : null;
+        setToolCategoryFilter(nextCat);
+        setActiveTool(nextTool);
+        setView(nextView);
+        setMobileMenuOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      // Fallback: if hash changed manually without state
+      const parsed = readInitialNavState();
+      setToolCategoryFilter(parsed.category);
+      setActiveTool(parsed.toolId ? TOOLS.find((t) => t.id === parsed.toolId) || null : null);
+      setView(parsed.view);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [sessionEmailKey, authReady]);
+
+  const openTool = useCallback(
+    (tool: ToolDefinition) => {
+      const next: PersistedNavState = {
+        view: 'tools',
+        toolId: tool.id,
+        category: currentNavRef.current.category,
+      };
+      pushNavHistory(next);
+      setActiveTool(tool);
+      setView('tools');
+      setMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushNavHistory]
+  );
+
+  const selectToolCategory = useCallback(
+    (cat: 'all' | ToolCategoryId) => {
+      const next: PersistedNavState = { view: 'tools', toolId: null, category: cat };
+      pushNavHistory(next);
+      setToolCategoryFilter(cat);
+      setActiveTool(null);
+      setView('tools');
+    },
+    [pushNavHistory]
+  );
+
+  const closeActiveTool = useCallback(() => {
+    const next: PersistedNavState = {
+      view: 'tools',
+      toolId: null,
+      category: currentNavRef.current.category,
+    };
+    pushNavHistory(next);
+    setActiveTool(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pushNavHistory]);
 
   // Notifications & unread chat polling
   const fetchNotifications = useCallback(async () => {
@@ -1274,12 +1437,21 @@ export default function App() {
     [isAdmin]
   );
 
-  const navigateTo = useCallback((target: AppView) => {
-    setActiveTool(null);
-    setView(target);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const navigateTo = useCallback(
+    (target: AppView) => {
+      const next: PersistedNavState = {
+        view: target,
+        toolId: null,
+        category: target === 'tools' ? currentNavRef.current.category : 'all',
+      };
+      pushNavHistory(next);
+      setActiveTool(null);
+      setView(target);
+      setMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushNavHistory]
+  );
 
   const userInitial = (sessionUser?.name?.trim()?.[0] || sessionUser?.email?.[0] || 'K').toUpperCase();
 
@@ -1318,45 +1490,49 @@ export default function App() {
           <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] border-b border-white/15 dark:border-[#2E3646]/25">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
               <div
-                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-white/[0.07] border border-[#34D399]/35"
+                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#10151C] border border-[#23322B]"
                 title={
                   presence
-                    ? `${presence.onlineCount} online dari ${presence.totalRegistered} akun terdaftar`
+                    ? `${presence.onlineCount} online (User & Admin digabung)`
                     : 'Menyinkronkan user online...'
                 }
               >
-                <motion.span
-                  aria-hidden="true"
-                  className="inline-flex w-2.5 h-2.5 rounded-full bg-[#34D399] wd-live-dot shrink-0"
-                  animate={{
-                    opacity: [1, 0.22, 1],
-                    scale: [1, 0.56, 1],
-                    boxShadow: [
-                      '0 0 0 3px rgba(52, 211, 153, 0.2), 0 0 11px rgba(52, 211, 153, 0.95)',
-                      '0 0 0 0 rgba(52, 211, 153, 0), 0 0 2px rgba(52, 211, 153, 0.15)',
-                      '0 0 0 3px rgba(52, 211, 153, 0.2), 0 0 11px rgba(52, 211, 153, 0.95)',
-                    ],
-                  }}
-                  transition={{
-                    duration: 2.6,
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                  }}
-                />
+                <span className="relative flex h-2.5 w-2.5 items-center justify-center shrink-0" aria-hidden="true">
+                  <motion.span
+                    className="absolute inset-0 rounded-full bg-[#22C55E]"
+                    animate={{
+                      scale: [1, 2.35],
+                      opacity: [0.65, 0],
+                    }}
+                    transition={{
+                      duration: 2.4,
+                      repeat: Infinity,
+                      ease: 'easeOut',
+                    }}
+                  />
+                  <motion.span
+                    className="relative h-2 w-2 rounded-full bg-[#22C55E]"
+                    animate={{
+                      opacity: [1, 0.72, 1],
+                    }}
+                    transition={{
+                      duration: 2.4,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                  />
+                </span>
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span
                   key={presence ? presence.onlineCount : 1}
-                  initial={{ scale: 1.25, color: '#6EE7B7' }}
-                  animate={{ scale: 1, color: '#FAF8F3' }}
-                  transition={{ duration: 0.28 }}
-                  className="tabular-nums font-bold"
+                  initial={{ opacity: 0.5, y: -2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22 }}
+                  className="tabular-nums font-bold text-[#FAF8F3]"
                 >
                   {presence ? presence.onlineCount : 1}
                 </motion.span>
-                <span className="text-[#FAF8F3]/90 font-semibold">Pengguna Vip</span>
-                <span className="hidden min-[440px]:inline text-[#34D399] text-[10px] font-bold">
-                  · Live
-                </span>
+                <span className="text-[#E4E8F0] font-semibold">Online Vip</span>
               </div>
 
               <div className="hidden md:flex items-center justify-center">
@@ -1364,12 +1540,7 @@ export default function App() {
               </div>
 
               <div className="inline-flex items-center gap-1.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('profile')}
-                  title="Buka Profil Akun"
-                  className="inline-flex items-center gap-1.5 min-w-0 cursor-pointer hover:opacity-90 transition-opacity"
-                >
+                <div className="inline-flex items-center gap-1.5 min-w-0">
                   {sessionUser.avatarUrl ? (
                     <img
                       src={sessionUser.avatarUrl}
@@ -1387,7 +1558,7 @@ export default function App() {
                   {(isAdmin || sessionUser.isVip) && (
                     <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" aria-label="Terverifikasi" />
                   )}
-                </button>
+                </div>
                 {isAdmin ? (
                   <span className="hidden sm:inline px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold">
                     ADMIN
@@ -1408,7 +1579,7 @@ export default function App() {
                     className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold cursor-pointer"
                   >
                     <Crown className="w-2.5 h-2.5" />
-                    <span>UPGRADE VIP</span>
+                    <span>AKSES VIP</span>
                   </button>
                 )}
               </div>
@@ -1510,18 +1681,6 @@ export default function App() {
                         </div>
 
                         <div className="p-1.5 space-y-0.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDotsMenuOpen(false);
-                              navigateTo('profile');
-                            }}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5 cursor-pointer"
-                          >
-                            <UserIcon className="w-4 h-4 text-[#E5484D] shrink-0" />
-                            <span>Profil &amp; Foto Akun</span>
-                          </button>
-
                           <button
                             type="button"
                             onClick={() => {
@@ -1662,9 +1821,8 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => {
-                            setToolCategoryFilter('all');
                             setSearchQuery('');
-                            navigateTo('tools');
+                            selectToolCategory('all');
                           }}
                           className="manga-btn-crimson px-5 py-3 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
                         >
@@ -1797,9 +1955,8 @@ export default function App() {
                             key={cat.id}
                             type="button"
                             onClick={() => {
-                              setToolCategoryFilter(cat.id);
                               setSearchQuery('');
-                              navigateTo('tools');
+                              selectToolCategory(cat.id);
                             }}
                             className="manga-card p-4 text-left space-y-2 cursor-pointer group"
                           >
@@ -1869,7 +2026,7 @@ export default function App() {
                     isFavorite={savedIds.includes(activeTool.id)}
                     apiKeyConfigured={Boolean(nexaHealth?.apiKeyConfigured)}
                     onToggleFavorite={() => handleToggleSaveTool(activeTool.id)}
-                    onBack={() => setActiveTool(null)}
+                    onBack={closeActiveTool}
                   />
                 </motion.div>
               )}
@@ -1908,7 +2065,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setToolCategoryFilter('all')}
+                      onClick={() => selectToolCategory('all')}
                       className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors ${
                         toolCategoryFilter === 'all'
                           ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
@@ -1924,7 +2081,7 @@ export default function App() {
                         <button
                           key={cat.id}
                           type="button"
-                          onClick={() => setToolCategoryFilter(cat.id)}
+                          onClick={() => selectToolCategory(cat.id)}
                           className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                             active
                               ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#D61F26]'

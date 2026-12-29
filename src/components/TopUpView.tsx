@@ -269,20 +269,19 @@ export function TopUpView({
   };
 
   const hasAnyVip = isAdmin || isVip || vipAlightMotion || vipCapcut;
+  const isPermanentVip =
+    (vipAlightMotion && vipAlightMotionExpiresAt === null) ||
+    (vipCapcut && vipCapcutExpiresAt === null) ||
+    vipLabel?.toLowerCase().includes('permanen');
   const vipSummaryLine = isAdmin
     ? 'Akses Penuh Pemilik'
     : !hasAnyVip
       ? 'Akses Standar · Gratis'
-      : [
-          vipAlightMotion
-            ? `Paket A s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
-            : null,
-          vipCapcut
-            ? `Paket B s/d ${formatDateShort(vipCapcutExpiresAt) || '7 Hari'}`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' · ') || 'VIP Aktif';
+      : isPermanentVip
+        ? 'Vip Permanen · Aktif Selamanya'
+        : vipAlightMotion
+          ? `VIP Paket A s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
+          : 'VIP Aktif';
 
   const renderConfirmationForm = (method: 'seabank' | 'qris') => {
     if (!selectedPkg) return null;
@@ -507,7 +506,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium max-w-2xl">
-              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> langsung dari browser. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
+              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> langsung dari browser. Pilih <strong>VIP Paket A</strong> (7 Hari) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
             </p>
           </div>
 
@@ -550,16 +549,16 @@ export function TopUpView({
         </div>
       </motion.section>
 
-      {/* Step 1: 3 Manga Pricing Cards (Paket A, Paket B, & Full Combo) */}
+      {/* Step 1: 2 Manga Pricing Cards (VIP Paket A & Vip Permanen) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
           <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">1. Pilih Paket VIP</h2>
           <span className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#F87171]">
-            TERPISAH ATAU COMBO · AUTO-HAPUS SAAT HABIS
+            MINGGUAN ATAU PERMANEN
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
           {TOPUP_PACKAGES.map((pkg, idx) => {
             const active = selectedPkg?.id === pkg.id;
             const platformActive =
@@ -613,9 +612,11 @@ export function TopUpView({
                         <span className="font-mono text-[9px] font-bold px-2 py-0.5 bg-[#0F7B53] text-white border border-[#0A0A0A] dark:border-[#2E3646]">
                           {isAdmin
                             ? 'OWNER'
-                            : platformExp
-                              ? `AKTIF S/D ${formatDateShort(platformExp)}`
-                              : 'AKTIF'}
+                            : pkg.durationDays === 0
+                              ? 'PERMANEN'
+                              : platformExp
+                                ? `AKTIF S/D ${formatDateShort(platformExp)}`
+                                : 'AKTIF'}
                         </span>
                       )}
                       {active && <CheckCircle2 className="w-5 h-5 text-[#19C37D] shrink-0" />}

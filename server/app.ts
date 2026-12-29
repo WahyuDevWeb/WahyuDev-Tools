@@ -219,7 +219,7 @@ const firebaseTokenCache = new Map<
   { user: { uid: string; email: string; name: string; emailVerified: boolean }; expiresAt: number }
 >();
 
-const ONLINE_WINDOW_MS = 90_000;
+const ONLINE_WINDOW_MS = 180_000;
 const PRESENCE_DB_TOUCH_THROTTLE_MS = 12_000;
 const onlinePresenceByEmail = new Map<string, number>();
 const lastDbPresenceTouchByEmail = new Map<string, number>();
@@ -244,13 +244,10 @@ async function markUserOnlineAsync(email: string): Promise<void> {
   const key = email.trim().toLowerCase();
   if (!key) return;
   const now = Date.now();
-  const prevMem = onlinePresenceByEmail.get(key) || 0;
-  const wasOffline = prevMem === 0 || now - prevMem > ONLINE_WINDOW_MS;
   onlinePresenceByEmail.set(key, now);
   const acc = accountsByEmail.get(key);
   if (acc) acc.lastSeenAt = now;
-  const lastTouch = lastDbPresenceTouchByEmail.get(key) || 0;
-  if (isSqlConfigured() && (wasOffline || now - lastTouch >= PRESENCE_DB_TOUCH_THROTTLE_MS)) {
+  if (isSqlConfigured()) {
     lastDbPresenceTouchByEmail.set(key, now);
     await touchDbUserLastSeen(key, now);
     invalidatePresenceCache();
@@ -303,9 +300,14 @@ function invalidatePresenceCache(): void {
 }
 
 function buildPresenceFromRows(
-  rows: Array<{ email: string; isAdmin?: boolean; emailVerified?: boolean; lastSeenAt?: number }>
+  rows: Array<{ email: string; isAdmin?: boolean; emailVerified?: boolean; lastSeenAt?: number }>,
+  options?: { useMemory?: boolean; forceOnlineEmail?: string }
 ): PresenceSnapshot {
   const now = Date.now();
+  const useMemory = options?.useMemory !== false;
+  const forceCanonical = options?.forceOnlineEmail
+    ? canonicalizeEmail(options.forceOnlineEmail)
+    : '';
   // Deduplicate by canonical Gmail/email address so dot-aliases never double count
   const byCanonical = new Map<string, { isAdmin: boolean; lastSeenAt: number }>();
   for (const row of rows) {
@@ -314,13 +316,23 @@ function buildPresenceFromRows(
     const isAdmin = isAdminEmail(rawEmail) || Boolean(row.isAdmin);
     if (!isAdmin && row.emailVerified === false) continue;
     const key = canonicalizeEmail(rawEmail);
-    const memSeen = onlinePresenceByEmail.get(rawEmail) || 0;
-    const accSeen = accountsByEmail.get(rawEmail)?.lastSeenAt || 0;
-    const effectiveSeen = Math.max(Number(row.lastSeenAt || 0), memSeen, accSeen);
+    const dbSeen = Number(row.lastSeenAt || 0);
+    const memSeen = useMemory ? onlinePresenceByEmail.get(rawEmail) || 0 : 0;
+    const accSeen = useMemory ? accountsByEmail.get(rawEmail)?.lastSeenAt || 0 : 0;
+    const forcedSeen = forceCanonical && key === forceCanonical ? now : 0;
+    const effectiveSeen = Math.max(dbSeen, memSeen, accSeen, forcedSeen);
     const prev = byCanonical.get(key);
     byCanonical.set(key, {
       isAdmin: Boolean(prev?.isAdmin || isAdmin),
       lastSeenAt: Math.max(prev?.lastSeenAt || 0, effectiveSeen),
+    });
+  }
+
+  // Ensure the active authenticated caller is included even if DB row hasn't appeared yet
+  if (forceCanonical && options?.forceOnlineEmail && !byCanonical.has(forceCanonical)) {
+    byCanonical.set(forceCanonical, {
+      isAdmin: isAdminEmail(options.forceOnlineEmail),
+      lastSeenAt: now,
     });
   }
 
@@ -344,26 +356,34 @@ function buildPresenceFromRows(
   };
 }
 
-function getPresenceSnapshot(): PresenceSnapshot {
+function getPresenceSnapshot(forceOnlineEmail?: string): PresenceSnapshot {
   const memRows = Array.from(accountsByEmail.values()).map((acc) => ({
     email: acc.email,
     isAdmin: Boolean(acc.isAdmin || isAdminEmail(acc.email)),
     emailVerified: Boolean(acc.emailVerified),
     lastSeenAt: Math.max(Number(acc.lastSeenAt || 0), onlinePresenceByEmail.get(acc.email.toLowerCase()) || 0),
   }));
-  return buildPresenceFromRows(memRows);
+  return buildPresenceFromRows(memRows, { useMemory: true, forceOnlineEmail });
 }
 
-async function computeExactPresenceSnapshot(force = false): Promise<PresenceSnapshot | null> {
+async function computeExactPresenceSnapshot(
+  force = false,
+  forceOnlineEmail?: string
+): Promise<PresenceSnapshot | null> {
   if (!isSqlConfigured()) {
-    const snap = getPresenceSnapshot();
+    const snap = getPresenceSnapshot(forceOnlineEmail);
     lastVerifiedPresence = snap;
     return snap;
   }
-  if (!force && lastVerifiedPresence && Date.now() - lastPresenceFetchMs < PRESENCE_DB_CACHE_TTL_MS) {
+  if (
+    !force &&
+    !forceOnlineEmail &&
+    lastVerifiedPresence &&
+    Date.now() - lastPresenceFetchMs < PRESENCE_DB_CACHE_TTL_MS
+  ) {
     return lastVerifiedPresence;
   }
-  if (!force && presenceFetchPromise) return presenceFetchPromise;
+  if (!force && !forceOnlineEmail && presenceFetchPromise) return presenceFetchPromise;
 
   const p = (async (): Promise<PresenceSnapshot | null> => {
     try {
@@ -387,15 +407,16 @@ async function computeExactPresenceSnapshot(force = false): Promise<PresenceSnap
             email: memAdmin.email,
             isAdmin: true,
             emailVerified: true,
-            lastSeenAt: Math.max(
-              Number(memAdmin.lastSeenAt || 0),
-              onlinePresenceByEmail.get(adminEmail.toLowerCase()) || 0
-            ),
+            lastSeenAt: Number(memAdmin.lastSeenAt || 0),
           });
           syncAccountToDb(memAdmin);
         }
       }
-      const snap = buildPresenceFromRows(combinedRows);
+      // Strictly trust authoritative DB timestamps so multi-instance responses never flap
+      const snap = buildPresenceFromRows(combinedRows, {
+        useMemory: false,
+        forceOnlineEmail,
+      });
       lastVerifiedPresence = snap;
       lastPresenceFetchMs = Date.now();
       return snap;
@@ -407,7 +428,9 @@ async function computeExactPresenceSnapshot(force = false): Promise<PresenceSnap
     }
   })();
 
-  presenceFetchPromise = p;
+  if (!force && !forceOnlineEmail) {
+    presenceFetchPromise = p;
+  }
   return p;
 }
 
@@ -1028,10 +1051,10 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     amActive && ccActive ? 'both' : amActive ? 'am-weekly' : 'capcut-weekly';
   const vipLabel =
     amActive && ccActive
-      ? 'VIP Full Combo'
+      ? 'Vip Permanen'
       : amActive
         ? 'VIP Paket A'
-        : 'VIP Paket B';
+        : 'Vip Permanen';
   const numericExps = [
     amActive && typeof amExp === 'number' ? amExp : null,
     ccActive && typeof ccExp === 'number' ? ccExp : null,
@@ -1071,10 +1094,8 @@ async function grantVipPackage(
     const base = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
     nextCc = base + SEVEN_DAYS_MS;
   } else if (pkgOrMode === 'combo-weekly' || pkgOrMode === 'both') {
-    const baseAm = typeof nextAm === 'number' && nextAm > now ? nextAm : now;
-    const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
-    nextAm = baseAm + SEVEN_DAYS_MS;
-    nextCc = baseCc + SEVEN_DAYS_MS;
+    nextAm = null;
+    nextCc = null;
   } else if (pkgOrMode === 'plus') {
     const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
     nextCc = baseCc + SEVEN_DAYS_MS;
@@ -1113,11 +1134,13 @@ async function setExactVipMode(
     return null;
   }
   const grantBoth = mode === 'combo-weekly' || mode === 'both';
-  const nextRec: VipRecord = {
-    ...(mode === 'am-weekly' || grantBoth ? { alightMotionExpiresAt: now + SEVEN_DAYS_MS } : {}),
-    ...(mode === 'capcut-weekly' || grantBoth ? { capcutExpiresAt: now + SEVEN_DAYS_MS } : {}),
-    updatedAt: now,
-  };
+  const nextRec: VipRecord = grantBoth
+    ? { alightMotionExpiresAt: null, capcutExpiresAt: null, updatedAt: now }
+    : {
+        ...(mode === 'am-weekly' ? { alightMotionExpiresAt: now + SEVEN_DAYS_MS } : {}),
+        ...(mode === 'capcut-weekly' ? { capcutExpiresAt: now + SEVEN_DAYS_MS } : {}),
+        updatedAt: now,
+      };
   map[cleanEmail] = nextRec;
   await writeVipMap(map);
   return nextRec;
@@ -3962,13 +3985,14 @@ export function createApp() {
     });
   });
 
-  // Accurate real-time online presence backed by last_seen_at in DB + memory
+  // Accurate real-time online presence backed strictly by last_seen_at in DB
   app.post('/api/presence/heartbeat', requireAuth, async (req: AuthedRequest, res: Response) => {
-    if (req.authedUser?.email) {
-      await markUserOnlineAsync(req.authedUser.email);
+    const callerEmail = req.authedUser?.email;
+    if (callerEmail) {
+      await markUserOnlineAsync(callerEmail);
     }
     setNoStoreHeaders(res);
-    const presence = await computeExactPresenceSnapshot();
+    const presence = await computeExactPresenceSnapshot(true, callerEmail);
     if (!presence) {
       res.json({ ok: true, presenceUnavailable: true });
       return;
@@ -3976,39 +4000,16 @@ export function createApp() {
     res.json({ ok: true, ...presence });
   });
 
-  // Tab-close / unload beacon: immediately marks authenticated user offline
-  app.post('/api/presence/offline', async (req: Request, res: Response) => {
+  // Ignore passive unload beacons so tab switches, reloads, and phone locks never flap the online count.
+  // Explicit logout (/api/auth/logout) handles immediate offline removal.
+  app.post('/api/presence/offline', async (_req: Request, res: Response) => {
     setNoStoreHeaders(res);
-    const authHeader = String(req.headers.authorization || '');
-    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
-    const emailsToOffline = new Set<string>();
-    if (cookieToken) {
-      const session = verifySessionToken(cookieToken);
-      if (session?.email) emailsToOffline.add(session.email);
-    }
-    if (bearerToken) {
-      const session = verifySessionToken(bearerToken);
-      if (session?.email) {
-        emailsToOffline.add(session.email);
-      } else if (isJwtFormat(bearerToken)) {
-        try {
-          const fb = await verifyFirebaseIdTokenLocally(bearerToken);
-          if (fb?.email) emailsToOffline.add(fb.email);
-        } catch {
-          // Ignore invalid beacon token
-        }
-      }
-    }
-    for (const em of emailsToOffline) {
-      await markUserOfflineAsync(em);
-    }
     res.json({ ok: true });
   });
 
-  app.get('/api/presence/stats', requireAuth, async (_req: AuthedRequest, res: Response) => {
+  app.get('/api/presence/stats', requireAuth, async (req: AuthedRequest, res: Response) => {
     setNoStoreHeaders(res);
-    const presence = await computeExactPresenceSnapshot();
+    const presence = await computeExactPresenceSnapshot(false, req.authedUser?.email);
     if (!presence) {
       res.json({ ok: true, presenceUnavailable: true });
       return;
@@ -4279,7 +4280,7 @@ export function createApp() {
     const proofImage = sanitizeImageDataUrl(req.body?.proofImage);
     const pkg = TOPUP_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
-      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Paket A, VIP Paket B, atau VIP Full Combo).' });
+      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Paket A atau Vip Permanen).' });
       return;
     }
     if (!senderName) {
@@ -4394,21 +4395,16 @@ export function createApp() {
       lastSharedConfigSyncMs = Date.now();
       const pkgLabel =
         order.packageName ||
-        (pkgId === 'am-weekly'
-          ? 'VIP Paket A (Tools & Media)'
-          : pkgId === 'capcut-weekly'
-            ? 'VIP Paket B (Pro & API)'
-            : 'VIP Full Combo WahyuDev Tools');
+        (pkgId === 'am-weekly' ? 'VIP Paket A (Tools & Media)' : 'Vip Permanen');
+      const isPermanentPkg = pkgId === 'combo-weekly' || pkgId === 'max';
       const platformScopeText =
-        pkgId === 'am-weekly'
-          ? 'tools Generator & Media'
-          : pkgId === 'capcut-weekly'
-            ? 'tools Downloader, Stalker & AI Chat'
-            : 'seluruh 73 tools WahyuDev Tools';
+        pkgId === 'am-weekly' ? 'tools Generator & Media' : 'seluruh 96 tools WahyuDev Tools';
       addNotification(
         targetEmail,
         `${pkgLabel} Aktif!`,
-        `Selamat! ${pkgLabel} (7 Hari Aktif) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif.`,
+        isPermanentPkg
+          ? `Selamat! ${pkgLabel} (Aktif Selamanya) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif permanen.`
+          : `Selamat! ${pkgLabel} (7 Hari Aktif) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif.`,
         'topup'
       );
       flushStoreSync();
@@ -4478,10 +4474,13 @@ export function createApp() {
         'system'
       );
     } else {
+      const isPerm = mode === 'combo-weekly' || mode === 'both';
       addNotification(
         email,
         `${vip.vipLabel} Diaktifkan Admin`,
-        `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Akses prioritas seluruh fitur siap digunakan.`,
+        isPerm
+          ? `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (Aktif Selamanya). Akses prioritas seluruh fitur siap digunakan.`
+          : `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Akses prioritas seluruh fitur siap digunakan.`,
         'topup'
       );
     }

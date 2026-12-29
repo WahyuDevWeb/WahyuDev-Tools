@@ -1,4 +1,4 @@
-import { asc, eq, like, or } from 'drizzle-orm';
+import { asc, eq, like, or, sql } from 'drizzle-orm';
 import { d1Query, isD1Configured } from './d1.ts';
 import { db, formatPgErrorSummary, isPgConfigured, isTransientPgError } from './index.ts';
 import { appSettings, chatMessages, notifications, users } from './schema.ts';
@@ -348,7 +348,7 @@ export async function touchDbUserLastSeen(email: string, lastSeenAt: number): Pr
   const safeTs = Math.max(0, Math.floor(lastSeenAt || 0));
   if (isD1Configured()) {
     try {
-      await d1Query(`UPDATE users SET last_seen_at = ? WHERE email = ?`, [safeTs, cleanEmail]);
+      await d1Query(`UPDATE users SET last_seen_at = ? WHERE LOWER(email) = ?`, [safeTs, cleanEmail]);
     } catch {
       // Non-fatal presence touch failure
     }
@@ -358,7 +358,7 @@ export async function touchDbUserLastSeen(email: string, lastSeenAt: number): Pr
   if (!isPgConfigured()) return;
   try {
     await withPgRetry(() =>
-      db.update(users).set({ lastSeenAt: safeTs }).where(eq(users.email, cleanEmail))
+      db.update(users).set({ lastSeenAt: safeTs }).where(sql`LOWER(${users.email}) = ${cleanEmail}`)
     );
   } catch {
     // Non-fatal presence touch failure
