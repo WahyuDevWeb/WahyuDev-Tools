@@ -1490,16 +1490,16 @@ export default function App() {
           <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] border-b border-white/15 dark:border-[#2E3646]/25">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
               <div
-                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#0D1318] border border-[#1E3A30] shadow-[inset_0_1px_0_rgba(52,211,153,0.12)]"
+                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#12171F] border border-[#242F3D] rounded-sm"
                 title={
                   presence
                     ? `${presence.onlineCount} online (User & Admin digabung)`
                     : 'Menyinkronkan user online...'
                 }
               >
-                <span className="wd-led-wrap" aria-hidden="true">
-                  <span className="wd-led-wave" />
-                  <span className="wd-led-core" />
+                <span className="wd-beacon" aria-hidden="true">
+                  <span className="wd-beacon-aura" />
+                  <span className="wd-beacon-dot" />
                 </span>
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span

@@ -32,6 +32,7 @@ export interface TopUpOrderItem {
   id: string;
   email: string;
   name: string;
+  username?: string;
   packageId: VipPackageId;
   packageName: string;
   limitAmount: number;
@@ -941,7 +942,7 @@ export function TopUpView({
 
                           <div className="pt-2 border-t-2 border-dashed border-[#0A0A0A]/30 dark:border-[#2E3646]/30">
                             <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
-                              NAMA REKENING
+                              REKENING PENERIMA (ADMIN)
                             </div>
                             <div className="font-display text-lg text-[#0A0A0A] dark:text-[#E6E9EF]">
                               {PAYMENT_METHODS.seabank.accountHolder}
@@ -1068,10 +1069,16 @@ export function TopUpView({
                         </div>
                       </td>
                       <td className="py-3 px-4 text-[#35332E] dark:text-[#C2C8D4] whitespace-nowrap">
-                        {o.senderName}
-                        {isAdmin && (
-                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">{o.email}</div>
-                        )}
+                        <div className="font-bold text-[#E4E8F0]">
+                          {o.name || o.senderName}
+                          {o.username ? (
+                            <span className="ml-1 font-mono text-[10px] text-[#1D9BF0]">@{o.username}</span>
+                          ) : null}
+                        </div>
+                        <div className="font-mono text-[10px] text-[#8B95A7]">
+                          Rekening: {o.senderName}
+                          {isAdmin ? ` · ${o.email}` : ''}
+                        </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         {o.proofImage ? (

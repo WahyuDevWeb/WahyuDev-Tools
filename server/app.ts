@@ -89,6 +89,7 @@ interface TopUpOrder {
   id: string;
   email: string;
   name: string;
+  username?: string;
   packageId: 'am-weekly' | 'capcut-weekly' | 'combo-weekly' | 'plus' | 'pro' | 'max';
   packageName: string;
   limitAmount: number;
@@ -2073,6 +2074,10 @@ function clearSessionCookie(res: Response): void {
     'Set-Cookie',
     `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
   );
+  res.append(
+    'Set-Cookie',
+    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None`
+  );
 }
 
 function readVaultEntries(req: Request): VaultEntry[] {
@@ -2567,31 +2572,7 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       }
     }
 
-    // 2. Check HttpOnly signed session cookie
-    const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
-    if (cookieToken) {
-      const cookieSession = verifySessionToken(cookieToken);
-      if (cookieSession && cookieSession.emailVerified && isSafeCookieMutation(req)) {
-        const emailLower = cookieSession.email.toLowerCase();
-        const acc = await resolveExistingAccount(req, emailLower);
-        if (acc) {
-          markUserOnline(acc.email);
-          req.authedUser = publicAccount(acc);
-          next();
-          return;
-        }
-        // Admin or non-SQL fallback (never resurrect permanently deleted regular users when SQL is active)
-        if ((isAdminEmail(emailLower) || (!isSqlConfigured() && cookieSession.provider === 'google')) && !deletedEmails.has(emailLower)) {
-          const hydrated = getOrCreateAccount(cookieSession.email, cookieSession.name, cookieSession.provider);
-          markUserOnline(hydrated.email);
-          req.authedUser = publicAccount(hydrated);
-          next();
-          return;
-        }
-      }
-    }
-
-    // 3. Check Authorization: Bearer <token>
+    // 2. Check explicit Authorization: Bearer <token> FIRST so an active user token is NEVER overridden by an old Admin cookie
     const authHeader = req.headers.authorization || '';
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
@@ -2623,6 +2604,30 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
             return;
           }
           // Block unverified direct-API Firebase logins until OTP registration completes via /api/auth/google
+        }
+      }
+    }
+
+    // 3. Fallback to HttpOnly signed session cookie when no valid Bearer token resolved
+    const cookieToken = readCookie(req, SESSION_COOKIE_NAME);
+    if (cookieToken) {
+      const cookieSession = verifySessionToken(cookieToken);
+      if (cookieSession && cookieSession.emailVerified && isSafeCookieMutation(req)) {
+        const emailLower = cookieSession.email.toLowerCase();
+        const acc = await resolveExistingAccount(req, emailLower);
+        if (acc) {
+          markUserOnline(acc.email);
+          req.authedUser = publicAccount(acc);
+          next();
+          return;
+        }
+        // Admin or non-SQL fallback (never resurrect permanently deleted regular users when SQL is active)
+        if ((isAdminEmail(emailLower) || (!isSqlConfigured() && cookieSession.provider === 'google')) && !deletedEmails.has(emailLower)) {
+          const hydrated = getOrCreateAccount(cookieSession.email, cookieSession.name, cookieSession.provider);
+          markUserOnline(hydrated.email);
+          req.authedUser = publicAccount(hydrated);
+          next();
+          return;
         }
       }
     }
@@ -4345,11 +4350,21 @@ export function createApp() {
       res.status(400).json({ error: 'Wajib unggah foto/screenshot bukti transaksi pembelian berhasil (JPG/PNG/WebP).' });
       return;
     }
+    const buyerProfileMap = await readProfileMap();
+    const buyerAcc = await resolveExistingAccount(req, callerEmail).catch(() => undefined);
+    const buyerName = (buyerAcc?.name || req.authedUser.name || callerEmail.split('@')[0]).trim();
+    const buyerUsername = getProfileDecoration(
+      callerEmail,
+      Boolean(buyerAcc?.isAdmin || req.authedUser.isAdmin),
+      buyerProfileMap
+    ).username;
+
     const nowIso = new Date().toISOString();
     const order: TopUpOrder = {
       id: `ord_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
       email: callerEmail,
-      name: req.authedUser.name,
+      name: buyerName,
+      ...(buyerUsername ? { username: buyerUsername } : {}),
       packageId: pkg.id,
       packageName: pkg.name,
       limitAmount: pkg.limitAmount,
@@ -4379,16 +4394,19 @@ export function createApp() {
         topupOrders.splice(0, topupOrders.length - 300);
       }
     }
+    const buyerIdentityLabel = buyerUsername
+      ? `${buyerName} (@${buyerUsername} · ${callerEmail})`
+      : `${buyerName} (${callerEmail})`;
     const adminNotif = addNotification(
       'admin',
-      `Konfirmasi ${pkg.name} (${pkg.priceLabel})`,
-      `${req.authedUser.name} (${callerEmail}) transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} untuk Upgrade ${pkg.name} (Bukti foto terlampir).`,
+      `Order ${pkg.name} — ${buyerName}`,
+      `${buyerIdentityLabel} mengirim bukti transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} (${pkg.priceLabel}).`,
       'purchase_request'
     );
     const userNotif = addNotification(
       callerEmail,
       `Pesanan ${pkg.name} Diterima`,
-      `Konfirmasi transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} beserta foto bukti sedang dicek Admin.`,
+      `Halo ${buyerName}, konfirmasi transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} sedang diverifikasi Admin.`,
       'topup'
     );
     if (isSqlConfigured()) {
@@ -4465,13 +4483,15 @@ export function createApp() {
         (pkgId === 'am-weekly' ? 'VIP Paket A (Tools & Media)' : 'Vip Permanen');
       const isPermanentPkg = pkgId === 'combo-weekly' || pkgId === 'max';
       const platformScopeText =
-        pkgId === 'am-weekly' ? 'tools Generator & Media' : 'seluruh 96 tools WahyuDev Tools';
+        pkgId === 'am-weekly' ? 'tools Generator & Media' : 'seluruh 96 tools';
+      const buyerAcc = await resolveExistingAccount(req, targetEmail).catch(() => undefined);
+      const targetUserName = (buyerAcc?.name || order.name || targetEmail.split('@')[0]).trim();
       addNotification(
         targetEmail,
-        `${pkgLabel} Aktif!`,
+        `${pkgLabel} Aktif untuk ${targetUserName}!`,
         isPermanentPkg
-          ? `Selamat! ${pkgLabel} (Aktif Selamanya) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif permanen.`
-          : `Selamat! ${pkgLabel} (7 Hari Aktif) disetujui Admin. Akses prioritas untuk ${platformScopeText} kini aktif.`,
+          ? `Halo ${targetUserName}, ${pkgLabel} (Aktif Selamanya) pada akun Anda telah disetujui Admin. Akses prioritas ${platformScopeText} kini aktif permanen.`
+          : `Halo ${targetUserName}, ${pkgLabel} (7 Hari Aktif) pada akun Anda telah disetujui Admin. Akses prioritas ${platformScopeText} kini aktif.`,
         'topup'
       );
       flushStoreSync();
@@ -4542,12 +4562,14 @@ export function createApp() {
       );
     } else {
       const isPerm = mode === 'combo-weekly' || mode === 'both';
+      const targetAcc = await resolveExistingAccount(req, email).catch(() => undefined);
+      const targetUserName = (targetAcc?.name || email.split('@')[0]).trim();
       addNotification(
         email,
         `${vip.vipLabel} Diaktifkan Admin`,
         isPerm
-          ? `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (Aktif Selamanya). Akses prioritas seluruh fitur siap digunakan.`
-          : `Akun WahyuDev Tools Anda kini aktif ${vip.vipLabel} (7 Hari). Akses prioritas seluruh fitur siap digunakan.`,
+          ? `Halo ${targetUserName}, akun Anda kini aktif ${vip.vipLabel} (Aktif Selamanya). Akses prioritas seluruh fitur siap digunakan.`
+          : `Halo ${targetUserName}, akun Anda kini aktif ${vip.vipLabel} (7 Hari). Akses prioritas seluruh fitur siap digunakan.`,
         'topup'
       );
     }

@@ -2311,13 +2311,21 @@ export function AdminDashboardView({
                       return (
                         <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
                           <td className="py-2.5 px-4 whitespace-nowrap">
-                            <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{o.packageName}</div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                              {o.email} · Rp {o.priceIdr.toLocaleString('id-ID')}
+                            <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                              {o.name || o.email.split('@')[0]}
+                              {o.username ? (
+                                <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#1D9BF0]">
+                                  @{o.username}
+                                </span>
+                              ) : null}
                             </div>
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
+                              {o.packageName} · Rp {o.priceIdr.toLocaleString('id-ID')}
+                            </div>
+                            <div className="font-mono text-[10px] text-[#8B95A7]">{o.email}</div>
                           </td>
                           <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[11px]">
-                            {o.senderName} ({o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'})
+                            a.n. {o.senderName} ({o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'})
                           </td>
                           <td className="py-2.5 px-4 whitespace-nowrap">
                             {o.proofImage ? (
