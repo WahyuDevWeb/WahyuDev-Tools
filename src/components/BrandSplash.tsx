@@ -6,10 +6,10 @@ interface BrandSplashProps {
   onFinished: () => void;
 }
 
-const TOTAL_DURATION_MS = 10000;
+const TOTAL_DURATION_MS = 15000;
 const EXIT_DURATION_MS = 820;
 const ENTER_HOLD_MS = TOTAL_DURATION_MS - EXIT_DURATION_MS;
-const PROGRESS_COMPLETE_AT_MS = ENTER_HOLD_MS - 240;
+const PROGRESS_COMPLETE_AT_MS = ENTER_HOLD_MS - 260;
 
 const STAGE_LABELS = [
   'Menyiapkan ruang kerja',

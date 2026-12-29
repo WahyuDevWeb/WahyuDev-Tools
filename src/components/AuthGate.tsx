@@ -8,10 +8,8 @@ import {
   EyeOff,
   KeyRound,
   Mail,
-  Moon,
   RefreshCw,
   ShieldCheck,
-  Sun,
 } from 'lucide-react';
 import { ASSETS, DEVELOPER } from '../data/developer';
 import { TOOLS } from '../data/toolsCatalog';
@@ -23,7 +21,6 @@ import {
 import { AutoDismissAlert } from './AutoDismissAlert';
 import { PWAInstallButton } from './PWAInstallButton';
 import { formatFetchError, safeFetch } from '../lib/safeFetch';
-import { useTheme } from '../hooks/useTheme';
 
 const OTP_COOLDOWN_STORAGE = 'gh_otp_cooldowns_v1';
 
@@ -130,7 +127,6 @@ export function AuthGate({
   onGooglePopupBusyChange,
   onCancelPendingGoogle,
 }: AuthGateProps) {
-  const { isDark, toggleTheme } = useTheme();
   const [screen, setScreen] = useState<Screen>('intro');
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
   const [otpToken, setOtpToken] = useState('');
@@ -928,15 +924,6 @@ export function AuthGate({
             WAHYUDEV TOOLS
           </motion.button>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
-              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
-              className="w-8 h-8 sm:w-9 sm:h-9 bg-[#FAF8F3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#232935] transition-colors"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-[#FDE047]" /> : <Moon className="w-4 h-4" />}
-            </button>
             <a
               href={DEVELOPER.telegram}
               target="_blank"

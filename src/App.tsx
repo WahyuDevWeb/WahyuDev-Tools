@@ -10,12 +10,10 @@ import {
   LogOut,
   Menu,
   MessageSquare,
-  Moon,
   MoreVertical,
   Play,
   Search,
   ShieldCheck,
-  Sun,
   Trash2,
   Users,
   X,
@@ -245,7 +243,7 @@ function writeSavedTemplates(email: string | null | undefined, ids: string[]) {
 }
 
 export default function App() {
-  const { isDark, toggleTheme } = useTheme();
+  useTheme();
   const { scrollYProgress } = useScroll();
   const scrollBarScale = useSpring(scrollYProgress, {
     stiffness: 420,
@@ -1422,21 +1420,6 @@ export default function App() {
                   onOpenAdmin={isAdmin ? () => navigateTo('admin') : undefined}
                 />
 
-                {/* Theme Toggle Button — placed where notification bell was (Moon in Light, Sun in Dark) */}
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={isDark ? 'Ubah ke Mode Cerah' : 'Ubah ke Mode Gelap'}
-                  title={isDark ? 'Ubah ke Mode Cerah' : 'Ubah ke Mode Gelap'}
-                  className="w-9 h-9 sm:w-10 sm:h-10 bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] transition-colors"
-                >
-                  {isDark ? (
-                    <Sun className="w-4 h-4 text-[#FDE047]" />
-                  ) : (
-                    <Moon className="w-4 h-4 text-[#0A0A0A]" />
-                  )}
-                </button>
-
                 {/* 3-Dot Account Menu */}
                 <div className="relative" ref={dotsMenuRef}>
                   <button
@@ -1465,25 +1448,6 @@ export default function App() {
                         </div>
 
                         <div className="p-1.5 space-y-0.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              toggleTheme();
-                            }}
-                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center justify-between gap-2.5 cursor-pointer"
-                          >
-                            <span className="inline-flex items-center gap-2.5">
-                              {isDark ? (
-                                <Sun className="w-4 h-4 text-[#FDE047] shrink-0" />
-                              ) : (
-                                <Moon className="w-4 h-4 text-[#0A0A0A] dark:text-[#E6E9EF] shrink-0" />
-                              )}
-                              <span>Mode Tampilan Manga</span>
-                            </span>
-                            <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                              {isDark ? 'Gelap' : 'Terang'}
-                            </span>
-                          </button>
 
                           <button
                             type="button"
