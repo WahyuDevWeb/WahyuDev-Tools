@@ -186,7 +186,7 @@ export function KomikuView() {
   return (
     <div className="space-y-5">
       {/* Search & Header Bar */}
-      <div className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#050505] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#12151B] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           {mode !== 'list' ? (
             <button
@@ -198,15 +198,15 @@ export function KomikuView() {
               <span>Kembali</span>
             </button>
           ) : (
-            <div className="w-11 h-11 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-center shrink-0">
               <BookMarked className="w-5 h-5" />
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F5F5F5] truncate">
+            <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF] truncate">
               {mode === 'reader' ? chapterTitle : mode === 'detail' ? detail?.title || 'Detail Komik' : 'Komiku Reader'}
             </h3>
-            <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium">
+            <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium">
               Baca manga, manhwa, dan manhua langsung tanpa pindah aplikasi.
             </p>
           </div>
@@ -214,7 +214,7 @@ export function KomikuView() {
 
         <form onSubmit={handleSearch} className="flex items-center gap-2 w-full md:w-auto">
           <div className="relative flex-1 md:w-64">
-            <Search className="w-4 h-4 text-[#52504A] dark:text-[#A3A3A3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#52504A] dark:text-[#8B95A7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
@@ -234,15 +234,15 @@ export function KomikuView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] text-[#D61F26] dark:text-[#FF6B6B] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold">
           {error}
         </div>
       )}
 
       {loading && (
         <div className="manga-panel p-14 text-center screentone-light">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#FF6B6B]" />
-          <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#A3A3A3]">Memuat data komik...</p>
+          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#F87171]" />
+          <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">Memuat data komik...</p>
         </div>
       )}
 
@@ -260,7 +260,7 @@ export function KomikuView() {
                 onClick={() => item.slug && void openDetail(item.slug)}
                 className="manga-card text-left flex flex-col overflow-hidden cursor-pointer group"
               >
-                <div className="relative aspect-[3/4] w-full bg-[#0A0A0A] overflow-hidden border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0]">
+                <div className="relative aspect-[3/4] w-full bg-[#0A0A0A] overflow-hidden border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
                   {img ? (
                     <img
                       src={img}
@@ -281,11 +281,11 @@ export function KomikuView() {
                   )}
                 </div>
                 <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-                  <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#F5F5F5] line-clamp-2 leading-snug">
+                  <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] line-clamp-2 leading-snug">
                     {title}
                   </h4>
                   {ch && (
-                    <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#FF6B6B] truncate">
+                    <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] truncate">
                       {ch}
                     </p>
                   )}
@@ -299,9 +299,9 @@ export function KomikuView() {
       {/* Detail Mode */}
       {!loading && mode === 'detail' && detail && (
         <div className="space-y-5">
-          <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#050505] grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#12151B] grid grid-cols-1 md:grid-cols-12 gap-6">
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[3/4] bg-[#0A0A0A] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#D61F26] overflow-hidden">
+              <div className="aspect-[3/4] bg-[#0A0A0A] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] overflow-hidden">
                 {safeUrl(detail.thumb || detail.thumbnail || detail.image) && (
                   <img
                     src={safeUrl(detail.thumb || detail.thumbnail || detail.image) || ''}
@@ -313,12 +313,12 @@ export function KomikuView() {
               </div>
             </div>
             <div className="md:col-span-8 lg:col-span-9 space-y-3">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
-                {detail.type && <span className="text-[#D61F26] dark:text-[#FF6B6B]">{detail.type}</span>}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+                {detail.type && <span className="text-[#D61F26] dark:text-[#F87171]">{detail.type}</span>}
                 {detail.status && (
                   <>
                     {detail.type && <span aria-hidden="true">·</span>}
-                    <span className="text-[#0A0A0A] dark:text-[#F5F5F5]">{detail.status}</span>
+                    <span className="text-[#0A0A0A] dark:text-[#E6E9EF]">{detail.status}</span>
                   </>
                 )}
                 {detail.author && (
@@ -328,11 +328,11 @@ export function KomikuView() {
                   </>
                 )}
               </div>
-              <h4 className="font-display text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+              <h4 className="font-display text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                 {detail.title}
               </h4>
               {(detail.synopsis || detail.sinopsis) && (
-                <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#D9D9D9] leading-relaxed font-medium">
+                <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium">
                   {detail.synopsis || detail.sinopsis}
                 </p>
               )}
@@ -341,7 +341,7 @@ export function KomikuView() {
                   {detail.genres.map((g) => (
                     <span
                       key={g}
-                      className="px-2 py-0.5 text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000]"
+                      className="px-2 py-0.5 text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10]"
                     >
                       {g}
                     </span>
@@ -351,25 +351,25 @@ export function KomikuView() {
             </div>
           </div>
 
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#050505] overflow-hidden">
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden">
             <div className="bg-[#0A0A0A] text-[#FAF8F3] px-5 py-3 flex items-center justify-between">
               <span className="font-mono text-xs font-bold">DAFTAR CHAPTER</span>
               <span className="font-mono text-xs text-[#FF6B6B] font-bold">
                 {chapters.length} CH
               </span>
             </div>
-            <div className="max-h-[440px] overflow-y-auto divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15">
+            <div className="max-h-[440px] overflow-y-auto divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15">
               {chapters.map((ch, idx) => (
                 <button
                   key={ch.slug || idx}
                   type="button"
                   onClick={() => void openChapter(ch, idx)}
-                  className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D] transition-colors cursor-pointer"
+                  className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] transition-colors cursor-pointer"
                 >
-                  <span className="text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <span className="text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                     {ch.title || ch.chapter || `Chapter ${idx + 1}`}
                   </span>
-                  <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3] shrink-0">
+                  <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] shrink-0">
                     {ch.date || 'Baca →'}
                   </span>
                 </button>
@@ -409,7 +409,7 @@ export function KomikuView() {
             </button>
           </div>
 
-          <div className="max-w-3xl mx-auto border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[6px_6px_0px_#0A0A0A] dark:shadow-[6px_6px_0px_#1C1C1C] bg-[#0A0A0A]">
+          <div className="max-w-3xl mx-auto border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#0A0A0A] dark:shadow-[6px_6px_0px_#05070A] bg-[#0A0A0A]">
             {pages.map((src, i) => (
               <img
                 key={`${src}-${i}`}

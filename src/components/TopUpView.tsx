@@ -290,13 +290,13 @@ export function TopUpView({
     return (
       <form
         onSubmit={handleSubmitOrder}
-        className="manga-panel bg-[#FFFFFF] dark:bg-[#050505] p-5 sm:p-6 space-y-4"
+        className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-4"
       >
-        <div className="border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-3 space-y-1">
-          <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+        <div className="border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-3 space-y-1">
+          <h3 className="font-display text-lg sm:text-xl text-[#0A0A0A] dark:text-[#E6E9EF]">
             {isQris ? 'Kirim Konfirmasi Transfer QRIS' : 'Kirim Konfirmasi Transfer Manual'}
           </h3>
-          <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium leading-relaxed">
+          <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium leading-relaxed">
             {isQris ? (
               <>
                 Jika sudah berhasil transfer QRIS sebesar <strong>{selectedPkg.priceLabel}</strong>, wajib unggah screenshot bukti berhasil agar Admin mengaktifkan <strong>{selectedPkg.name}</strong> ({selectedPkg.durationLabel}).
@@ -312,7 +312,7 @@ export function TopUpView({
         <div className="space-y-1.5">
           <label
             htmlFor={`topup-sender-${method}`}
-            className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] block uppercase"
+            className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase"
           >
             Nama Pemilik Rekening / E-Wallet Pengirim *
           </label>
@@ -330,8 +330,8 @@ export function TopUpView({
         {/* Mandatory Proof Photo Upload */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] uppercase inline-flex items-center gap-1.5">
-              <Camera className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#FF6B6B]" />
+            <label className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase inline-flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#F87171]" />
               <span>Bukti Foto Transaksi Berhasil *</span>
             </label>
             <span className="px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[9px] font-bold">
@@ -348,11 +348,11 @@ export function TopUpView({
           />
 
           {proofImage ? (
-            <div className="border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-3 flex flex-col sm:flex-row sm:items-center gap-3 shadow-[3px_3px_0px_#0F7B53]">
+            <div className="border-[3px] border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-3 flex flex-col sm:flex-row sm:items-center gap-3 shadow-[3px_3px_0px_#0F7B53]">
               <button
                 type="button"
                 onClick={() => setLightboxImg(proofImage)}
-                className="relative group w-24 h-24 shrink-0 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden cursor-pointer bg-[#FFFFFF] dark:bg-[#050505]"
+                className="relative group w-24 h-24 shrink-0 border-2 border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden cursor-pointer bg-[#FFFFFF] dark:bg-[#12151B]"
                 title="Klik untuk memperbesar"
               >
                 <img src={proofImage} alt="Bukti transfer" className="w-full h-full object-cover" />
@@ -361,11 +361,11 @@ export function TopUpView({
                 </span>
               </button>
               <div className="flex-1 min-w-0 space-y-1">
-                <div className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#22C58B]">
+                <div className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#34D399]">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Foto bukti siap dikirim</span>
                 </div>
-                <div className="font-mono text-[11px] text-[#52504A] dark:text-[#A3A3A3] truncate">
+                <div className="font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
                   {proofName || 'bukti-transaksi.jpg'}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -382,7 +382,7 @@ export function TopUpView({
                       setProofImage('');
                       setProofName('');
                     }}
-                    className="px-3 py-1 bg-white dark:bg-[#050505] text-[#D61F26] dark:text-[#FF6B6B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#D61F26] hover:text-white transition-colors"
+                    className="px-3 py-1 bg-white dark:bg-[#12151B] text-[#D61F26] dark:text-[#F87171] border-2 border-[#0A0A0A] dark:border-[#2E3646] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#D61F26] hover:text-white transition-colors"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>Hapus</span>
@@ -395,24 +395,24 @@ export function TopUpView({
               type="button"
               disabled={compressingProof}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full border-[2.5px] border-dashed border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] hover:bg-[#ECEAE3] dark:hover:bg-[#121212] p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors"
+              className="w-full border-[2.5px] border-dashed border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors"
             >
               {compressingProof ? (
                 <>
-                  <Loader2 className="w-6 h-6 animate-spin text-[#D61F26] dark:text-[#FF6B6B]" />
-                  <span className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#D61F26] dark:text-[#F87171]" />
+                  <span className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                     Mengompres foto bukti...
                   </span>
                 </>
               ) : (
                 <>
-                  <div className="w-11 h-11 bg-[#FFFFFF] dark:bg-[#050505] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#D61F26] flex items-center justify-center">
-                    <ImagePlus className="w-5 h-5 text-[#0A0A0A] dark:text-[#F5F5F5]" />
+                  <div className="w-11 h-11 bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] flex items-center justify-center">
+                    <ImagePlus className="w-5 h-5 text-[#0A0A0A] dark:text-[#E6E9EF]" />
                   </div>
-                  <div className="font-display text-sm text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <div className="font-display text-sm text-[#0A0A0A] dark:text-[#E6E9EF]">
                     Klik untuk Unggah Screenshot Bukti Berhasil
                   </div>
-                  <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                  <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                     JPG / PNG / WebP · Otomatis dikompres agar cepat terkirim
                   </div>
                 </>
@@ -424,7 +424,7 @@ export function TopUpView({
         <div className="space-y-1.5">
           <label
             htmlFor={`topup-note-${method}`}
-            className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] block uppercase"
+            className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase"
           >
             Catatan / Jam Transfer (Opsional)
           </label>
@@ -458,8 +458,8 @@ export function TopUpView({
         </button>
 
         {/* Direct Proof Channels: Live Chat & Telegram */}
-        <div className="pt-2 border-t-2 border-dashed border-[#0A0A0A]/25 dark:border-[#F0F0F0]/25 space-y-2">
-          <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3] uppercase text-center">
+        <div className="pt-2 border-t-2 border-dashed border-[#0A0A0A]/25 dark:border-[#2E3646]/25 space-y-2">
+          <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7] uppercase text-center">
             Atau kirim gambar bukti langsung ke Admin via:
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -494,19 +494,19 @@ export function TopUpView({
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28 }}
-        className="border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] sm:shadow-[8px_8px_0px_#0A0A0A] bg-[#FFFFFF] dark:bg-[#050505] overflow-hidden mr-[4px] sm:mr-0"
+        className="border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] sm:shadow-[8px_8px_0px_#0A0A0A] bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden mr-[4px] sm:mr-0"
       >
-        <div className="p-5 sm:p-8 screentone-light bg-[#FAF8F3] dark:bg-[#000000] grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
+        <div className="p-5 sm:p-8 screentone-light bg-[#FAF8F3] dark:bg-[#0B0D10] grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-center">
           <div className="lg:col-span-7 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
-              <span className="text-[#D61F26] dark:text-[#FF6B6B]">Upgrade VIP</span>
+            <div className="flex flex-wrap items-center gap-x-2 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+              <span className="text-[#D61F26] dark:text-[#F87171]">Upgrade VIP</span>
               <span aria-hidden="true">·</span>
               <span>Akses Fitur Premium</span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#F5F5F5] leading-[1.08]">
+            <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#E6E9EF] leading-[1.08]">
               Upgrade VIP WahyuDev Tools
             </h1>
-            <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#D9D9D9] leading-relaxed font-medium max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium max-w-2xl">
               Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> langsung dari browser. Pilih <strong>VIP Paket A</strong> untuk tools Generator &amp; Media, <strong>VIP Paket B</strong> untuk Downloader, Stalker &amp; AI Chat, atau <strong>VIP Full Combo</strong> untuk membuka semuanya sekaligus!
             </p>
           </div>
@@ -514,7 +514,7 @@ export function TopUpView({
           <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3">
             <motion.div
               whileHover={{ y: -2 }}
-              className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#D61F26] p-4 space-y-1.5"
+              className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] p-4 space-y-1.5"
             >
               <div className="font-mono text-[10px] font-bold text-[#FF6B6B] flex items-center gap-1">
                 <Crown className="w-3.5 h-3.5" />
@@ -534,15 +534,15 @@ export function TopUpView({
 
             <motion.div
               whileHover={{ y: -2 }}
-              className="bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] p-4 space-y-1.5"
+              className="bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] p-4 space-y-1.5"
             >
-              <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+              <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                 AKSES TOOLS
               </div>
-              <div className="font-mono text-lg sm:text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+              <div className="font-mono text-lg sm:text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                 {hasAnyVip ? 'VIP PENUH' : 'GRATIS'}
               </div>
-              <div className="font-mono text-[10px] text-[#0F7B53] dark:text-[#22C58B] font-bold leading-snug tabular-nums">
+              <div className="font-mono text-[10px] text-[#0F7B53] dark:text-[#34D399] font-bold leading-snug tabular-nums">
                 {TOOLS.length} tools web · Auto-hapus VIP saat masa habis
               </div>
             </motion.div>
@@ -552,9 +552,9 @@ export function TopUpView({
 
       {/* Step 1: 3 Manga Pricing Cards (Paket A, Paket B, & Full Combo) */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] pb-3">
-          <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">1. Pilih Paket VIP</h2>
-          <span className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#FF6B6B]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
+          <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">1. Pilih Paket VIP</h2>
+          <span className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#F87171]">
             TERPISAH ATAU COMBO · AUTO-HAPUS SAAT HABIS
           </span>
         </div>
@@ -589,28 +589,28 @@ export function TopUpView({
                 whileHover={{ y: -4, transition: { duration: 0.11 } }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => handleSelectPackage(pkg)}
-                className={`text-left border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] p-6 flex flex-col justify-between gap-5 transition-colors cursor-pointer relative ${
+                className={`text-left border-[3px] border-[#0A0A0A] dark:border-[#2E3646] p-6 flex flex-col justify-between gap-5 transition-colors cursor-pointer relative ${
                   active
                     ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26] sm:shadow-[8px_8px_0px_#D61F26] mr-[4px] sm:mr-0'
                     : pkg.highlight
-                    ? 'bg-[#ECEAE3] dark:bg-[#0B0B0B] screentone-light text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[4px_4px_0px_#D61F26] sm:shadow-[6px_6px_0px_#D61F26] hover:bg-[#E4E1D7] dark:hover:bg-[#181818] mr-[4px] sm:mr-0'
-                    : 'bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] sm:shadow-[6px_6px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D] mr-[4px] sm:mr-0'
+                    ? 'bg-[#ECEAE3] dark:bg-[#181C24] screentone-light text-[#0A0A0A] dark:text-[#E6E9EF] shadow-[4px_4px_0px_#D61F26] sm:shadow-[6px_6px_0px_#D61F26] hover:bg-[#E4E1D7] dark:hover:bg-[#28303E] mr-[4px] sm:mr-0'
+                    : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] sm:shadow-[6px_6px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] mr-[4px] sm:mr-0'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`font-mono text-[10px] font-bold px-2.5 py-0.5 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] ${
+                      className={`font-mono text-[10px] font-bold px-2.5 py-0.5 border-2 border-[#0A0A0A] dark:border-[#2E3646] ${
                         active || pkg.highlight
                           ? 'bg-[#D61F26] text-white'
-                          : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5]'
+                          : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF]'
                       }`}
                     >
                       {pkg.tag}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {platformActive && (
-                        <span className="font-mono text-[9px] font-bold px-2 py-0.5 bg-[#0F7B53] text-white border border-[#0A0A0A] dark:border-[#F0F0F0]">
+                        <span className="font-mono text-[9px] font-bold px-2 py-0.5 bg-[#0F7B53] text-white border border-[#0A0A0A] dark:border-[#2E3646]">
                           {isAdmin
                             ? 'OWNER'
                             : platformExp
@@ -626,7 +626,7 @@ export function TopUpView({
                     <div className="font-display text-2xl leading-tight">{pkg.name}</div>
                     <div
                       className={`font-mono text-xs font-bold mt-1 ${
-                        active ? 'text-[#FF6B6B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'
+                        active ? 'text-[#FF6B6B]' : 'text-[#D61F26] dark:text-[#F87171]'
                       }`}
                     >
                       {pkg.durationLabel}
@@ -644,18 +644,18 @@ export function TopUpView({
                       <li key={perk} className="flex items-start gap-2 leading-snug">
                         <Check
                           className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
-                            active ? 'text-[#4ADE80]' : 'text-[#0F7B53] dark:text-[#22C58B]'
+                            active ? 'text-[#4ADE80]' : 'text-[#0F7B53] dark:text-[#34D399]'
                           }`}
                         />
-                        <span className={active ? 'text-[#DCDAD2]' : 'text-[#35332E] dark:text-[#D9D9D9]'}>{perk}</span>
+                        <span className={active ? 'text-[#DCDAD2]' : 'text-[#35332E] dark:text-[#C2C8D4]'}>{perk}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
                 <div
-                  className={`w-full text-center py-2.5 font-display text-xs border-2 border-[#0A0A0A] dark:border-[#F0F0F0] ${
-                    active ? 'bg-[#D61F26] text-white' : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5]'
+                  className={`w-full text-center py-2.5 font-display text-xs border-2 border-[#0A0A0A] dark:border-[#2E3646] ${
+                    active ? 'bg-[#D61F26] text-white' : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF]'
                   }`}
                 >
                   {active ? 'PAKET DIPILIH · LANJUT KE PEMBAYARAN ↓' : 'PILIH PAKET INI'}
@@ -668,14 +668,14 @@ export function TopUpView({
 
       {/* Step 2: Payment Method Selector (Details stay HIDDEN until user clicks SeaBank or QRIS!) */}
       <section ref={paymentSectionRef} className="space-y-4 scroll-mt-28">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] pb-3">
-          <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">2. Metode Pembayaran</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
+          <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">2. Metode Pembayaran</h2>
           {selectedPkg ? (
-            <span className="font-mono text-xs font-bold text-[#0F7B53] dark:text-[#22C58B]">
+            <span className="font-mono text-xs font-bold text-[#0F7B53] dark:text-[#34D399]">
               {selectedPkg.name} · {selectedPkg.priceLabel} ({selectedPkg.durationLabel})
             </span>
           ) : (
-            <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#A3A3A3]">
+            <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">
               Pilih paket di langkah 1 dulu
             </span>
           )}
@@ -688,12 +688,12 @@ export function TopUpView({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="manga-panel bg-[#FAF8F3] dark:bg-[#000000] screentone-light p-6 text-center space-y-2"
+              className="manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] screentone-light p-6 text-center space-y-2"
             >
-              <div className="font-display text-base text-[#0A0A0A] dark:text-[#F5F5F5]">
+              <div className="font-display text-base text-[#0A0A0A] dark:text-[#E6E9EF]">
                 Silakan klik salah satu paket di atas terlebih dahulu
               </div>
-              <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium">
+              <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium">
                 Setelah memilih paket, halaman otomatis mengarah ke sini untuk memilih metode <strong>Manual SeaBank</strong> atau <strong>Otomatis QRIS</strong>.
               </p>
             </motion.div>
@@ -711,14 +711,14 @@ export function TopUpView({
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.985 }}
                   onClick={() => handleSelectMethod('seabank')}
-                  className={`p-4 border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
+                  className={`p-4 border-[3px] border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
                     selectedMethod === 'seabank'
                       ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26] sm:shadow-[6px_6px_0px_#D61F26] mr-[4px] sm:mr-0'
-                      : 'bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] sm:shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D] mr-[4px] sm:mr-0'
+                      : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] sm:shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] mr-[4px] sm:mr-0'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 bg-[#FF6A00] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 bg-[#FF6A00] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center shrink-0">
                       <CreditCard className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
@@ -727,14 +727,14 @@ export function TopUpView({
                         className={`font-mono text-[11px] truncate ${
                           selectedMethod === 'seabank'
                             ? 'text-[#19C37D]'
-                            : 'text-[#0F7B53] dark:text-[#22C58B] font-bold'
+                            : 'text-[#0F7B53] dark:text-[#34D399] font-bold'
                         }`}
                       >
                         AKTIF · Klik untuk lihat rekening
                       </div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0] shrink-0">
+                  <span className="px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646] shrink-0">
                     {selectedMethod === 'seabank' ? 'DIPILIH' : 'READY'}
                   </span>
                 </motion.button>
@@ -744,14 +744,14 @@ export function TopUpView({
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.985 }}
                   onClick={() => handleSelectMethod('qris')}
-                  className={`p-4 border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
+                  className={`p-4 border-[3px] border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
                     selectedMethod === 'qris'
                       ? 'bg-[#0A0A0A] text-[#FAF8F3] shadow-[4px_4px_0px_#D61F26] sm:shadow-[6px_6px_0px_#D61F26] mr-[4px] sm:mr-0'
-                      : 'bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#0A0A0A] dark:text-[#F5F5F5] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] sm:shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D] mr-[4px] sm:mr-0'
+                      : 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] sm:shadow-[4px_4px_0px_#0A0A0A] hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] mr-[4px] sm:mr-0'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center shrink-0">
                       <QrCode className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
@@ -760,21 +760,21 @@ export function TopUpView({
                         className={`font-mono text-[11px] truncate ${
                           selectedMethod === 'qris'
                             ? 'text-[#FF6B6B]'
-                            : 'text-[#D61F26] dark:text-[#FF6B6B] font-bold'
+                            : 'text-[#D61F26] dark:text-[#F87171] font-bold'
                         }`}
                       >
                         Maintenance · Klik untuk detail
                       </div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0] shrink-0">
+                  <span className="px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646] shrink-0">
                     {selectedMethod === 'qris' ? 'DIPILIH' : 'MT'}
                   </span>
                 </motion.button>
               </div>
 
               {!selectedMethod && (
-                <div className="border-2 border-dashed border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FFFFFF] dark:bg-[#050505] px-4 py-3 text-center font-mono text-xs font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                <div className="border-2 border-dashed border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3 text-center font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">
                   ↑ Klik salah satu tombol metode pembayaran di atas untuk menampilkan detail rekening / QRIS &amp; formulir bukti transfer.
                 </div>
               )}
@@ -818,9 +818,9 @@ export function TopUpView({
                           </span>
                         </div>
 
-                        <div className="bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#D61F26] p-4 space-y-3">
+                        <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] p-4 space-y-3">
                           <div>
-                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                               BANK TUJUAN
                             </div>
                             <div className="font-display text-xl">
@@ -829,11 +829,11 @@ export function TopUpView({
                           </div>
 
                           <div>
-                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                               NOMOR REKENING
                             </div>
                             <div className="flex items-center justify-between gap-2 mt-1">
-                              <code className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#0A0A0A] dark:text-[#F5F5F5]">
+                              <code className="font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#0A0A0A] dark:text-[#E6E9EF]">
                                 {PAYMENT_METHODS.seabank.accountNumber}
                               </code>
                               <button
@@ -851,11 +851,11 @@ export function TopUpView({
                             </div>
                           </div>
 
-                          <div className="pt-2 border-t-2 border-dashed border-[#0A0A0A]/30 dark:border-[#F0F0F0]/30">
-                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                          <div className="pt-2 border-t-2 border-dashed border-[#0A0A0A]/30 dark:border-[#2E3646]/30">
+                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                               NAMA REKENING
                             </div>
-                            <div className="font-display text-lg text-[#0A0A0A] dark:text-[#F5F5F5]">
+                            <div className="font-display text-lg text-[#0A0A0A] dark:text-[#E6E9EF]">
                               {PAYMENT_METHODS.seabank.accountHolder}
                             </div>
                           </div>
@@ -896,18 +896,18 @@ export function TopUpView({
                       className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
                     >
                       {/* Honest QRIS Maintenance Notice */}
-                      <div className="lg:col-span-5 manga-panel bg-[#FFFFFF] dark:bg-[#050505] p-6 text-center space-y-4 screentone-light">
-                        <div className="w-14 h-14 mx-auto bg-[#D61F26] text-white border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#1C1C1C] flex items-center justify-center">
+                      <div className="lg:col-span-5 manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 text-center space-y-4 screentone-light">
+                        <div className="w-14 h-14 mx-auto bg-[#D61F26] text-white border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] flex items-center justify-center">
                           <Wrench className="w-7 h-7" />
                         </div>
                         <div className="space-y-1.5">
-                          <p className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#FF6B6B]">
+                          <p className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171]">
                             Sedang Pemeliharaan
                           </p>
-                          <h3 className="font-display text-xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+                          <h3 className="font-display text-xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                             QRIS Otomatis 24 Jam Sedang Perbaikan
                           </h3>
-                          <p className="text-xs text-[#35332E] dark:text-[#D9D9D9] leading-relaxed font-medium">
+                          <p className="text-xs text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium">
                             Scan QRIS otomatis sedang dalam tahap pemeliharaan. Untuk transfer baru, silakan gunakan <strong>Manual SeaBank</strong>. Jika Anda sudah terlanjur transfer via QRIS manual dari Admin, unggah foto bukti di formulir sebelah kanan.
                           </p>
                         </div>
@@ -942,23 +942,23 @@ export function TopUpView({
 
       {/* Order History */}
       <section className="space-y-4">
-        <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+        <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
           {isAdmin ? 'Semua Riwayat Pesanan VIP' : 'Riwayat Upgrade VIP Anda'}
         </h2>
         <div className="manga-panel overflow-hidden">
           {loadingOrders ? (
             <div className="p-8 text-center font-mono text-xs font-bold flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[#D61F26] dark:text-[#FF6B6B]" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#D61F26] dark:text-[#F87171]" />
               <span>Memuat riwayat pesanan...</span>
             </div>
           ) : orders.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#52504A] dark:text-[#A3A3A3] font-medium bg-[#FFFFFF] dark:bg-[#050505]">
+            <div className="p-8 text-center text-sm text-[#52504A] dark:text-[#8B95A7] font-medium bg-[#FFFFFF] dark:bg-[#12151B]">
               Belum ada riwayat konfirmasi Upgrade VIP. Pilih paket di atas untuk menikmati akses prioritas WahyuDev Tools.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0]">
+                <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
                   <tr>
                     <th className="py-3 px-4 text-left">PAKET VIP</th>
                     <th className="py-3 px-4 text-left">PENGIRIM</th>
@@ -968,21 +968,21 @@ export function TopUpView({
                     <th className="py-3 px-4 text-right">WAKTU</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 bg-[#FFFFFF] dark:bg-[#050505]">
+                <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-[#FFFFFF] dark:bg-[#12151B]">
                   {orders.map((o) => {
                     const pkgMeta = TOPUP_PACKAGES.find((p) => p.id === o.packageId);
                     return (
-                    <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D] transition-colors">
-                      <td className="py-3 px-4 font-bold text-[#0A0A0A] dark:text-[#F5F5F5] whitespace-nowrap">
+                    <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] transition-colors">
+                      <td className="py-3 px-4 font-bold text-[#0A0A0A] dark:text-[#E6E9EF] whitespace-nowrap">
                         {pkgMeta?.name || o.packageName}
-                        <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                        <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                           Rp {o.priceIdr.toLocaleString('id-ID')} · {o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-[#35332E] dark:text-[#D9D9D9] whitespace-nowrap">
+                      <td className="py-3 px-4 text-[#35332E] dark:text-[#C2C8D4] whitespace-nowrap">
                         {o.senderName}
                         {isAdmin && (
-                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">{o.email}</div>
+                          <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">{o.email}</div>
                         )}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -990,7 +990,7 @@ export function TopUpView({
                           <button
                             type="button"
                             onClick={() => setLightboxImg(o.proofImage || null)}
-                            className="w-11 h-11 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden cursor-pointer hover:shadow-[2px_2px_0px_#D61F26] transition-shadow block bg-[#FAF8F3] dark:bg-[#000000]"
+                            className="w-11 h-11 border-2 border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden cursor-pointer hover:shadow-[2px_2px_0px_#D61F26] transition-shadow block bg-[#FAF8F3] dark:bg-[#0B0D10]"
                             title="Lihat foto bukti"
                           >
                             <img
@@ -1003,28 +1003,28 @@ export function TopUpView({
                           <span className="font-mono text-[10px] text-[#9E9B93]">—</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-[#0F7B53] dark:text-[#22C58B] whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-bold text-[#0F7B53] dark:text-[#34D399] whitespace-nowrap">
                         {pkgMeta?.durationLabel || 'VIP Aktif'}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         {o.status === 'approved' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
                             <CheckCircle2 className="w-3 h-3" />
                             <span>DISETUJUI</span>
                           </span>
                         ) : o.status === 'rejected' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
                             <XCircle className="w-3 h-3" />
                             <span>DITOLAK</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#0A0A0A] dark:text-[#F5F5F5] font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#F0F0F0]">
-                            <Clock className="w-3 h-3 text-[#D61F26] dark:text-[#FF6B6B]" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
+                            <Clock className="w-3 h-3 text-[#D61F26] dark:text-[#F87171]" />
                             <span>MENUNGGU</span>
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-[11px] text-[#52504A] dark:text-[#A3A3A3] whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] whitespace-nowrap">
                         {formatTime(o.createdAt)}
                       </td>
                     </tr>
@@ -1057,20 +1057,20 @@ export function TopUpView({
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-2xl max-h-[88vh] bg-[#FAF8F3] dark:bg-[#000000] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[8px_8px_0px_#D61F26] p-2 will-change-transform"
+              className="relative max-w-2xl max-h-[88vh] bg-[#FAF8F3] dark:bg-[#0B0D10] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#D61F26] p-2 will-change-transform"
             >
               <button
                 type="button"
                 onClick={() => setLightboxImg(null)}
                 aria-label="Tutup preview"
-                className="absolute -top-3 -right-3 w-9 h-9 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-center cursor-pointer shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#1C1C1C]"
+                className="absolute -top-3 -right-3 w-9 h-9 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center cursor-pointer shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]"
               >
                 <X className="w-4 h-4" />
               </button>
               <img
                 src={lightboxImg}
                 alt="Bukti Transaksi"
-                className="max-h-[82vh] w-auto object-contain border border-[#0A0A0A] dark:border-[#F0F0F0]"
+                className="max-h-[82vh] w-auto object-contain border border-[#0A0A0A] dark:border-[#2E3646]"
               />
             </motion.div>
           </motion.div>

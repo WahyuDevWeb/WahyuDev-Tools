@@ -1133,8 +1133,8 @@ export function AdminDashboardView({
 
   if (loading && !stats) {
     return (
-      <div className="manga-panel p-12 text-center font-mono text-sm font-bold text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center justify-center gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-[#D61F26] dark:text-[#FF6B6B]" />
+      <div className="manga-panel p-12 text-center font-mono text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center justify-center gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-[#D61F26] dark:text-[#F87171]" />
         <span>Memuat Panel Admin...</span>
       </div>
     );
@@ -1148,7 +1148,7 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => loadOverview(false)}
-          className="bg-white dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] px-4 py-2 text-xs font-bold cursor-pointer"
+          className="bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-4 py-2 text-xs font-bold cursor-pointer"
         >
           Coba Lagi
         </button>
@@ -1162,15 +1162,15 @@ export function AdminDashboardView({
   return (
     <div className="space-y-8 relative min-w-0">
       {/* Header */}
-      <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] pb-5">
+      <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-5">
         <div className="space-y-1.5">
-          <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
+          <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
             Panel Pemilik · WahyuDev Tools
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+          <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#E6E9EF]">
             Manajemen User, VIP &amp; Notif
           </h1>
-          <p className="text-sm text-[#52504A] dark:text-[#A3A3A3] font-medium max-w-2xl">
+          <p className="text-sm text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl">
             Atur status Admin Online &amp; AI Auto-Reply dalam 1 tombol, pantau Live Chat WahyuDev Tools, verifikasi Upgrade VIP, serta kelola akun user dan notifikasi.
           </p>
         </div>
@@ -1189,26 +1189,26 @@ export function AdminDashboardView({
       <div className="space-y-8">
         {/* Unified Admin Online + AI Auto-Reply Single Toggle Panel */}
         <section>
-          <div className="manga-panel p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] dark:bg-[#050505]">
+          <div className="manga-panel p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] dark:bg-[#12151B]">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#A3A3A3]">
-                <Radio className={`w-3.5 h-3.5 ${adminOnline ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'}`} />
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]">
+                <Radio className={`w-3.5 h-3.5 ${adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#D61F26] dark:text-[#F87171]'}`} />
                 <span>STATUS ADMIN ONLINE &amp; AI AUTO-REPLY (1 KONTROL)</span>
               </div>
-              <div className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+              <div className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                 {adminOnline
                   ? 'ADMIN ONLINE 24 JAM · AI AUTO-REPLY OFF'
                   : 'ADMIN SEDANG OFF · AI AUTO-REPLY ON'}
               </div>
-              <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium max-w-2xl leading-relaxed">
+              <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
                 {adminOnline
                   ? 'Admin aktif di Live Chat semua user dan AI Auto-Reply otomatis nonaktif. Klik tombol ke OFF jika Admin sedang istirahat agar AI otomatis membalas chat user.'
                   : 'Admin sedang offline — AI Auto-Reply otomatis aktif membalas pertanyaan seputar WahyuDev Tools (dan mengarahkan ke Telegram @WahyuDevWeb). Klik ke ON saat Admin kembali online.'}
               </p>
-              <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
-                Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'}>{adminOnline ? 'Aktif' : 'Offline'}</strong>
-                <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#A3A3A3]/60">·</span>
-                AI Auto-Reply: <strong className={aiAutoReply ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#52504A] dark:text-[#A3A3A3]'}>{aiAutoReply ? 'Aktif' : 'Nonaktif'}</strong>
+              <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+                Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#D61F26] dark:text-[#F87171]'}>{adminOnline ? 'Aktif' : 'Offline'}</strong>
+                <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#8B95A7]/60">·</span>
+                AI Auto-Reply: <strong className={aiAutoReply ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#52504A] dark:text-[#8B95A7]'}>{aiAutoReply ? 'Aktif' : 'Nonaktif'}</strong>
               </div>
             </div>
 
@@ -1218,7 +1218,7 @@ export function AdminDashboardView({
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.94 }}
               onClick={() => handleToggleAdminOnline(!adminOnline)}
-              className={`w-full sm:w-auto px-6 py-3.5 text-xs sm:text-sm font-mono font-bold border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors ${
+              className={`w-full sm:w-auto px-6 py-3.5 text-xs sm:text-sm font-mono font-bold border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors ${
                 adminOnline ? 'bg-[#0F7B53] text-white' : 'bg-[#D61F26] text-white'
               }`}
             >
@@ -1235,33 +1235,33 @@ export function AdminDashboardView({
                 label: 'Total Online',
                 value: String(stats.onlineUsers),
                 sub: `${stats.regularUsers ?? Math.max(0, stats.onlineUsers - (stats.adminCount ?? 0))} User · ${stats.adminCount ?? 0} Admin`,
-                color: 'text-[#0F7B53] dark:text-[#22C58B]',
+                color: 'text-[#0F7B53] dark:text-[#34D399]',
               },
               {
                 label: 'Tools Aktif',
                 value: String(TOOLS.length),
                 sub: `${TOOL_CATEGORIES.length} Chapter Siap Pakai`,
-                color: 'text-[#D61F26] dark:text-[#FF6B6B]',
+                color: 'text-[#D61F26] dark:text-[#F87171]',
               },
               {
                 label: 'Chat Belum Dibaca',
                 value: String(stats.unreadAdminChats),
                 sub: 'Pesan masuk dari user',
-                color: stats.unreadAdminChats > 0 ? 'text-[#D61F26] dark:text-[#FF6B6B]' : 'text-[#0A0A0A] dark:text-[#F5F5F5]',
+                color: stats.unreadAdminChats > 0 ? 'text-[#D61F26] dark:text-[#F87171]' : 'text-[#0A0A0A] dark:text-[#E6E9EF]',
               },
               {
                 label: 'Database User',
                 value: String(stats.totalUsers),
                 sub: stats.databaseConnected ? 'DB Terhubung' : 'Mode Lokal',
-                color: 'text-[#0A0A0A] dark:text-[#F5F5F5]',
+                color: 'text-[#0A0A0A] dark:text-[#E6E9EF]',
               },
             ].map((item) => (
               <div key={item.label} className="manga-panel p-5 flex flex-col justify-between gap-1.5">
-                <span className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3] uppercase">{item.label}</span>
+                <span className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7] uppercase">{item.label}</span>
                 <span className={`font-mono text-2xl sm:text-3xl font-bold tabular-nums ${item.color}`}>
                   {item.value}
                 </span>
-                <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">{item.sub}</span>
+                <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">{item.sub}</span>
               </div>
             ))}
           </section>
@@ -1269,20 +1269,20 @@ export function AdminDashboardView({
 
         {/* Real-Time Update Scanner for https://api.nexadev.my.id */}
         <section>
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#050505] p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-4">
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
               <div className="space-y-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A] dark:text-[#A3A3A3]">
-                  <span className="font-semibold text-[#D61F26] dark:text-[#FF6B6B]">Pemantau Pembaruan</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A] dark:text-[#8B95A7]">
+                  <span className="font-semibold text-[#D61F26] dark:text-[#F87171]">Pemantau Pembaruan</span>
                   <span aria-hidden="true">·</span>
                   <span className="break-all">https://api.nexadev.my.id</span>
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                   Cek Update &amp; Penambahan Tools NexaDev
                 </h2>
-                <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium max-w-2xl leading-relaxed">
-                  Cek secara manual saat dibutuhkan (klik tombol <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">Chek Update</span>) untuk mendeteksi tools baru, fix/perbaikan endpoint, perubahan parameter, status API key, kategori, hingga pembaruan skrip di{' '}
-                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">api.nexadev.my.id</span>.
+                <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
+                  Cek secara manual saat dibutuhkan (klik tombol <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">Chek Update</span>) untuk mendeteksi tools baru, fix/perbaikan endpoint, perubahan parameter, status API key, kategori, hingga pembaruan skrip di{' '}
+                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">api.nexadev.my.id</span>.
                 </p>
               </div>
 
@@ -1305,7 +1305,7 @@ export function AdminDashboardView({
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={handleCopyNexaUpdates}
-                    className={`px-4 py-2.5 text-xs font-display border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#1C1C1C] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`px-4 py-2.5 text-xs font-display border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
                       nexaCopied
                         ? 'bg-[#0F7B53] text-white'
                         : 'bg-[#D61F26] text-white hover:bg-[#b5181e]'
@@ -1335,7 +1335,7 @@ export function AdminDashboardView({
                     {nexaSyncingBaseline ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#22C58B]" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
                     )}
                     <span>Tandai Sudah Sinkron</span>
                   </button>
@@ -1344,7 +1344,7 @@ export function AdminDashboardView({
             </div>
 
             {nexaScanError && (
-              <div className="bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-3 text-xs font-bold flex items-center gap-2">
+              <div className="bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{nexaScanError}</span>
               </div>
@@ -1353,10 +1353,10 @@ export function AdminDashboardView({
             {nexaScan && (
               <div className="space-y-4">
                 {/* Live status strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] dark:bg-[#000000] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] px-3.5 py-2.5 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-3.5 py-2.5 font-mono text-[11px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#F0F0F0] font-bold ${
+                      className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-bold ${
                         nexaScan.hasUpdates
                           ? 'bg-[#D61F26] text-white'
                           : 'bg-[#0F7B53] text-white'
@@ -1366,21 +1366,21 @@ export function AdminDashboardView({
                         ? 'UPDATE TERDETEKSI'
                         : 'SUDAH TERBARU · TANPA PERUBAHAN'}
                     </span>
-                    <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                    <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                       {nexaScan.summary.totalRemoteEndpoints} Endpoint Remote ({nexaScan.summary.totalRemoteBuiltin} Built-in · {nexaScan.summary.totalRemoteCustom} Custom)
                     </span>
-                    <span className="text-[#52504A] dark:text-[#A3A3A3]">
+                    <span className="text-[#52504A] dark:text-[#8B95A7]">
                       · {nexaScan.latencyMs} ms
                     </span>
                   </div>
-                  <div className="text-[#52504A] dark:text-[#A3A3A3] text-[10px]">
+                  <div className="text-[#52504A] dark:text-[#8B95A7] text-[10px]">
                     Scan real-time: {new Date(nexaScan.checkedAt).toLocaleTimeString('id-ID')} · Hash{' '}
                     {nexaScan.remoteCatalogHash.slice(0, 8)} / {nexaScan.remotePageHash.slice(0, 8)}
                   </div>
                 </div>
 
                 {!nexaScan.hasUpdates ? (
-                  <div className="p-3.5 bg-[#FAF8F3] dark:bg-[#000000] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] text-xs font-semibold text-[#0F7B53] dark:text-[#22C58B] flex items-center gap-2">
+                  <div className="p-3.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] text-xs font-semibold text-[#0F7B53] dark:text-[#34D399] flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
                       Belum ada penambahan tools, fix, atau perubahan baru di https://api.nexadev.my.id. Tombol Salin Update akan muncul otomatis bila sistem mendeteksi pembaruan.
@@ -1389,33 +1389,33 @@ export function AdminDashboardView({
                 ) : (
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono tabular-nums">
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#0F7B53] dark:text-[#22C58B]">Baru</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#0F7B53] dark:text-[#34D399]">Baru</div>
+                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                           +{nexaScan.summary.added}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#B45309] dark:text-[#F59E0B]">Fix / Ubah</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">Fix / Ubah</div>
+                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                           ~{nexaScan.summary.modified}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#D61F26] dark:text-[#FF6B6B]">Dihapus</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
+                        <div className="text-[11px] font-semibold text-[#D61F26] dark:text-[#F87171]">Dihapus</div>
+                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                           -{nexaScan.summary.removed}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-2.5">
-                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">KATEGORI / KEY</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
+                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">KATEGORI / KEY</div>
+                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                           {nexaScan.summary.categoryChanges + nexaScan.summary.localKeyMismatches}
                         </div>
                       </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] p-2.5">
-                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">SCRIPT HALAMAN</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
+                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">SCRIPT HALAMAN</div>
+                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                           {nexaScan.webScriptChanged ? 'UBAH' : 'SAMA'}
                         </div>
                       </div>
@@ -1425,7 +1425,7 @@ export function AdminDashboardView({
                     <button
                       type="button"
                       onClick={() => setNexaDetailsExpanded((v) => !v)}
-                      className="w-full px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#000000] hover:bg-[#ECEAE3] dark:hover:bg-[#121212] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-between text-xs font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5] cursor-pointer"
+                      className="w-full px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#0B0D10] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-between text-xs font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF] cursor-pointer"
                     >
                       <span>
                         Detail Perubahan Real-Time ({nexaScan.changes.length + nexaScan.categoryChanges.length + nexaScan.localKeyMismatches.length + (nexaScan.webScriptChanged ? 1 : 0)} item)
@@ -1438,16 +1438,16 @@ export function AdminDashboardView({
                     </button>
 
                     {nexaDetailsExpanded && (
-                      <div className="max-h-96 overflow-y-auto border-2 border-[#0A0A0A] dark:border-[#F0F0F0] divide-y-2 divide-[#0A0A0A] bg-[#FFFFFF] dark:bg-[#050505]">
+                      <div className="max-h-96 overflow-y-auto border-2 border-[#0A0A0A] dark:border-[#2E3646] divide-y-2 divide-[#0A0A0A] bg-[#FFFFFF] dark:bg-[#12151B]">
                         {nexaScan.changes.map((c) => (
                           <div key={c.uid} className="p-3.5 space-y-1.5 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold ${
+                                className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold ${
                                   c.type === 'added'
                                     ? 'bg-[#0F7B53] text-white'
                                     : c.type === 'modified'
-                                      ? 'bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#0A0A0A] dark:text-[#F5F5F5]'
+                                      ? 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF]'
                                       : 'bg-[#D61F26] text-white'
                                 }`}
                               >
@@ -1457,19 +1457,19 @@ export function AdminDashboardView({
                                     ? 'FIX / UBAH'
                                     : 'DIHAPUS'}
                               </span>
-                              <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">{c.name}</span>
-                              <code className="px-1.5 py-0.5 bg-[#FAF8F3] dark:bg-[#000000] border border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px]">
+                              <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{c.name}</span>
+                              <code className="px-1.5 py-0.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px]">
                                 {c.method} {c.path}
                               </code>
-                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                                 [{c.folder || '-'}{c.needKey ? ' · API KEY' : ' · PUBLIK'}]
                               </span>
                             </div>
                             {c.desc && (
-                              <p className="text-[11px] text-[#35332E] dark:text-[#D9D9D9]">{c.desc}</p>
+                              <p className="text-[11px] text-[#35332E] dark:text-[#C2C8D4]">{c.desc}</p>
                             )}
                             {c.params.length > 0 && (
-                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                                 Param:{' '}
                                 {c.params
                                   .map((p) => `${p.n}:${p.t}${p.r ? '*' : ''}`)
@@ -1477,16 +1477,16 @@ export function AdminDashboardView({
                               </div>
                             )}
                             {c.changedFields.length > 0 && (
-                              <div className="mt-1.5 space-y-1 bg-[#FAF8F3] dark:bg-[#000000] border border-[#0A0A0A]/30 dark:border-[#F0F0F0]/30 p-2 font-mono text-[10px]">
+                              <div className="mt-1.5 space-y-1 bg-[#FAF8F3] dark:bg-[#0B0D10] border border-[#0A0A0A]/30 dark:border-[#2E3646]/30 p-2 font-mono text-[10px]">
                                 {c.changedFields.map((diff) => (
                                   <div key={diff.field} className="break-words">
-                                    <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                                    <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                                       {diff.field}:{' '}
                                     </span>
-                                    <span className="text-[#D61F26] dark:text-[#FF6B6B] line-through mr-1.5">
+                                    <span className="text-[#D61F26] dark:text-[#F87171] line-through mr-1.5">
                                       {diff.before}
                                     </span>
-                                    <span className="text-[#0F7B53] dark:text-[#22C58B] font-bold">
+                                    <span className="text-[#0F7B53] dark:text-[#34D399] font-bold">
                                       → {diff.after}
                                     </span>
                                   </div>
@@ -1502,11 +1502,11 @@ export function AdminDashboardView({
                               <span className="px-2 py-0.5 bg-[#0A0A0A] text-white font-mono text-[10px] font-bold">
                                 KATEGORI · {cat.type.toUpperCase()}
                               </span>
-                              <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                              <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                                 {cat.label} ({cat.key})
                               </span>
                             </div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                               {cat.detail}
                             </div>
                           </div>
@@ -1518,10 +1518,10 @@ export function AdminDashboardView({
                               <span className="px-2 py-0.5 bg-[#D61F26] text-white font-mono text-[10px] font-bold">
                                 MISMATCH KEY
                               </span>
-                              <code className="font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">{m.path}</code>
-                              <span className="text-[#52504A] dark:text-[#A3A3A3]">({m.name})</span>
+                              <code className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{m.path}</code>
+                              <span className="text-[#52504A] dark:text-[#8B95A7]">({m.name})</span>
                             </div>
-                            <div className="font-mono text-[10px] text-[#35332E] dark:text-[#D9D9D9]">
+                            <div className="font-mono text-[10px] text-[#35332E] dark:text-[#C2C8D4]">
                               Lokal: {m.localNeedKey ? 'needKey' : 'publik'} → Remote:{' '}
                               {m.remoteNeedKey ? 'needKey' : 'publik'}
                             </div>
@@ -1536,11 +1536,11 @@ export function AdminDashboardView({
                                 <span className="px-2 py-0.5 bg-[#1D9BF0] text-white font-mono text-[10px] font-bold">
                                   PERUBAHAN WEB / SCRIPT
                                 </span>
-                                <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                                <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                                   Halaman api.nexadev.my.id mengalami pembaruan
                                 </span>
                               </div>
-                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                                 Hash halaman berubah: {nexaScan.baselinePageHash.slice(0, 14)} →{' '}
                                 {nexaScan.remotePageHash.slice(0, 14)}
                               </div>
@@ -1557,24 +1557,24 @@ export function AdminDashboardView({
 
         {/* NexaDev Auto-Login (login.php) & Real-Time Limit/API Key Monitor (dashboard.php) */}
         <section>
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#050505] p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-4">
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
               <div className="space-y-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A] dark:text-[#A3A3A3]">
-                  <span className="font-semibold text-[#D61F26] dark:text-[#FF6B6B]">Auto-Login &amp; Monitor</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A] dark:text-[#8B95A7]">
+                  <span className="font-semibold text-[#D61F26] dark:text-[#F87171]">Auto-Login &amp; Monitor</span>
                   <span aria-hidden="true">·</span>
                   <span className="break-all">login.php → dashboard.php</span>
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
+                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                   Auto-Login API Key &amp; Limit Real-Time NexaDev
                 </h2>
-                <p className="text-xs text-[#52504A] dark:text-[#A3A3A3] font-medium max-w-2xl leading-relaxed">
+                <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
                   Alur otomatis: sistem login terlebih dahulu ke{' '}
-                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                     https://api.nexadev.my.id/home/login.php
                   </span>{' '}
                   memakai Username, Password &amp; Cookie/Cache Login, lalu membaca API Key, sisa limit, dan detail akun secara real-time dari{' '}
-                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                     https://api.nexadev.my.id/home/dashboard.php
                   </span>
                   . Seluruh tools ber-API Key otomatis memakai kunci aktif ini.
@@ -1603,7 +1603,7 @@ export function AdminDashboardView({
                     onClick={() => void handleSyncNexaAccount(true)}
                     className="manga-btn-paper px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
-                    <Lock className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#FF6B6B]" />
+                    <Lock className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#F87171]" />
                     <span>Login Ulang (login.php)</span>
                   </motion.button>
 
@@ -1612,7 +1612,7 @@ export function AdminDashboardView({
                       type="button"
                       disabled={nexaAccountSyncing || nexaAccountSaving}
                       onClick={() => setNexaConfirmReset(true)}
-                      className="px-3 py-2 bg-white dark:bg-[#050505] text-[#D61F26] dark:text-[#FF6B6B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[11px] font-bold hover:bg-[#D61F26] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                      className="px-3 py-2 bg-white dark:bg-[#12151B] text-[#D61F26] dark:text-[#F87171] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold hover:bg-[#D61F26] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Reset
                     </button>
@@ -1621,14 +1621,14 @@ export function AdminDashboardView({
                       <button
                         type="button"
                         onClick={() => void handleDeleteNexaAccount()}
-                        className="px-2.5 py-2 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[11px] font-bold cursor-pointer"
+                        className="px-2.5 py-2 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold cursor-pointer"
                       >
                         Ya, Hapus
                       </button>
                       <button
                         type="button"
                         onClick={() => setNexaConfirmReset(false)}
-                        className="px-2.5 py-2 bg-white dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[11px] font-bold cursor-pointer"
+                        className="px-2.5 py-2 bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold cursor-pointer"
                       >
                         Batal
                       </button>
@@ -1639,54 +1639,97 @@ export function AdminDashboardView({
             </div>
 
             {nexaAccountError && (
-              <div className="bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-3 text-xs font-bold flex items-center gap-2">
+              <div className="bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs font-bold flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{nexaAccountError}</span>
               </div>
             )}
 
-            {/* Status Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] dark:bg-[#000000] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] px-3.5 py-2.5 font-mono text-[11px]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#F0F0F0] font-bold ${
-                    nexaAccount?.configured
+            {/* Unified Status & Auto-Detected API Key Strip */}
+            <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] divide-y-2 divide-[#0A0A0A]/15 dark:divide-[#2E3646] font-mono text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-bold ${
+                      nexaAccount?.configured
+                        ? nexaAccount.lastSyncOk
+                          ? 'bg-[#0F7B53] text-white'
+                          : 'bg-[#D61F26] text-white'
+                        : 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#B45309] dark:text-[#FBBF24]'
+                    }`}
+                  >
+                    {nexaAccount?.configured
                       ? nexaAccount.lastSyncOk
-                        ? 'bg-[#0F7B53] text-white'
-                        : 'bg-[#D61F26] text-white'
-                      : 'bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#B45309] dark:text-[#F59E0B]'
-                  }`}
-                >
-                  {nexaAccount?.configured
-                    ? nexaAccount.lastSyncOk
-                      ? 'TERHUBUNG REAL-TIME'
-                      : 'PERLU CEK SESI'
-                    : 'WAJIB ISI KREDENSIAL'}
-                </span>
-                <span className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                  {nexaAccount?.apiKeyConfigured
-                    ? `API Key Aktif (${nexaAccount.apiKeySource === 'dashboard-auto' ? 'Auto dashboard.php' : 'Env Server'})`
-                    : 'API Key Belum Aktif'}
-                </span>
-                {nexaAccount?.lastLoginMethod && (
-                  <span className="px-2 py-0.5 bg-[#FFFFFF] dark:bg-[#050505] border border-[#0A0A0A] dark:border-[#F0F0F0] text-[10px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                    METODE: {nexaAccount.lastLoginMethod === 'auto-login' ? 'LOGIN.PHP AUTO-LOGIN' : 'COOKIE / CACHE AKTIF'}
+                        ? 'TERHUBUNG REAL-TIME'
+                        : 'PERLU CEK SESI'
+                      : 'WAJIB ISI KREDENSIAL'}
                   </span>
-                )}
+                  {nexaAccount?.lastLoginMethod && (
+                    <span className="px-2 py-0.5 bg-[#FFFFFF] dark:bg-[#12151B] border border-[#0A0A0A] dark:border-[#2E3646] text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                      {nexaAccount.lastLoginMethod === 'auto-login' ? 'LOGIN.PHP AUTO-LOGIN' : 'COOKIE / CACHE AKTIF'}
+                    </span>
+                  )}
+                  {!nexaAccount?.apiKeyConfigured && (
+                    <span className="font-bold text-[#52504A] dark:text-[#8B95A7]">
+                      API Key Belum Aktif
+                    </span>
+                  )}
+                </div>
+                <div className="text-[#52504A] dark:text-[#8B95A7] text-[10px]">
+                  {nexaAccount?.lastSyncAt
+                    ? `Sync real-time: ${new Date(nexaAccount.lastSyncAt).toLocaleTimeString('id-ID')}${nexaAccount.profile ? ` · ${nexaAccount.profile.latencyMs} ms` : ''}`
+                    : 'Menunggu konfigurasi Admin'}
+                </div>
               </div>
-              <div className="text-[#52504A] dark:text-[#A3A3A3] text-[10px]">
-                {nexaAccount?.lastSyncAt
-                  ? `Sync real-time: ${new Date(nexaAccount.lastSyncAt).toLocaleTimeString('id-ID')}${nexaAccount.profile ? ` · ${nexaAccount.profile.latencyMs} ms` : ''}`
-                  : 'Menunggu konfigurasi Admin'}
-              </div>
+
+              {nexaAccount?.apiKeyConfigured && (
+                <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 bg-[#FFFFFF] dark:bg-[#12151B]">
+                  <div className="min-w-[160px] flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
+                      <span className="text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        API Key Aktif ({nexaAccount.apiKeySource === 'dashboard-auto' ? 'Auto dashboard.php' : 'Env Server'})
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#0F7B53] dark:text-[#34D399]">Otomatis</span>
+                    </div>
+                    <div className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] break-all">
+                      {nexaRevealedApiKey || nexaAccount.apiKeyMasked}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={nexaRevealingKey}
+                      onClick={() =>
+                        nexaRevealedApiKey
+                          ? setNexaRevealedApiKey('')
+                          : void handleRevealOrCopyNexaKey(false)
+                      }
+                      className="px-2.5 py-1.5 bg-[#FAF8F3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]"
+                    >
+                      {nexaRevealedApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                      <span>{nexaRevealedApiKey ? 'Tutup' : 'Lihat'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={nexaRevealingKey}
+                      onClick={() => void handleRevealOrCopyNexaKey(true)}
+                      className="px-2.5 py-1.5 bg-[#0A0A0A] dark:bg-[#1E2430] text-white border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                    >
+                      {nexaCopiedApiKey ? <Check className="w-3 h-3 text-[#4ADE80]" /> : <Copy className="w-3 h-3" />}
+                      <span>{nexaCopiedApiKey ? 'Tersalin' : 'Salin Key'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Required Admin Credential Form */}
-            <form onSubmit={handleSaveNexaAccount} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-[#FAF8F3] dark:bg-[#000000] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-4">
+            <form onSubmit={handleSaveNexaAccount} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4">
               <div className="md:col-span-4 space-y-1.5">
-                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                   <span>USERNAME LOGIN.PHP</span>
-                  <span className="text-[#D61F26] dark:text-[#FF6B6B]">WAJIB</span>
+                  <span className="text-[#D61F26] dark:text-[#F87171]">WAJIB</span>
                 </label>
                 <input
                   type="text"
@@ -1694,14 +1737,14 @@ export function AdminDashboardView({
                   onChange={(e) => setNexaCredUsername(e.target.value)}
                   placeholder="Username akun api.nexadev.my.id"
                   autoComplete="off"
-                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#050505]"
+                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
                 />
               </div>
 
               <div className="md:col-span-4 space-y-1.5">
-                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                   <span>PASSWORD LOGIN.PHP</span>
-                  <span className={nexaAccount?.hasPassword ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'}>
+                  <span className={nexaAccount?.hasPassword ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#D61F26] dark:text-[#F87171]'}>
                     {nexaAccount?.hasPassword ? 'TERSIMPAN AMAN' : 'WAJIB'}
                   </span>
                 </label>
@@ -1716,13 +1759,13 @@ export function AdminDashboardView({
                         : 'Password akun api.nexadev.my.id'
                     }
                     autoComplete="new-password"
-                    className="manga-input w-full pr-9 pl-3 py-2 text-xs font-mono bg-white dark:bg-[#050505]"
+                    className="manga-input w-full pr-9 pl-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
                   />
                   <button
                     type="button"
                     onClick={() => setNexaShowPassword((v) => !v)}
                     aria-label={nexaShowPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52504A] dark:text-[#A3A3A3] hover:text-[#0A0A0A] dark:hover:text-[#F5F5F5] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52504A] dark:text-[#8B95A7] hover:text-[#0A0A0A] dark:hover:text-[#E6E9EF] cursor-pointer"
                   >
                     {nexaShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -1747,9 +1790,9 @@ export function AdminDashboardView({
               </div>
 
               <div className="md:col-span-12 space-y-1.5">
-                <label className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                <label className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                   <span>COOKIE / CACHE LOGIN (DARI BROWSER / LOGIN.PHP)</span>
-                  <span className={nexaAccount?.hasCookieLogin ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'}>
+                  <span className={nexaAccount?.hasCookieLogin ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#D61F26] dark:text-[#F87171]'}>
                     {nexaAccount?.hasCookieLogin
                       ? `TERSIMPAN: ${nexaAccount.activeCookiePreview}`
                       : 'WAJIB (misal: PHPSESSID=...; cf_clearance=...)'}
@@ -1764,49 +1807,10 @@ export function AdminDashboardView({
                       ? 'Cookie/Cache tersimpan aman terenkripsi (kosongkan jika tidak perlu ganti, atau tempel cookie baru)'
                       : 'Tempel cookie login di sini, contoh: PHPSESSID=abc123...; cf_clearance=...'
                   }
-                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#050505] resize-y"
+                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B] resize-y"
                 />
               </div>
             </form>
-
-            {/* Compact Auto-Detected API Key Bar */}
-            {nexaAccount?.apiKeyConfigured && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="min-w-[140px] flex-1 space-y-0.5">
-                  <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3] uppercase flex items-center gap-2 whitespace-nowrap">
-                    <span>API KEY AKTIF</span>
-                    <span className="text-[#0F7B53] dark:text-[#22C58B]">OTOMATIS</span>
-                  </div>
-                  <div className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5] break-all">
-                    {nexaRevealedApiKey || nexaAccount.apiKeyMasked}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={nexaRevealingKey}
-                    onClick={() =>
-                      nexaRevealedApiKey
-                        ? setNexaRevealedApiKey('')
-                        : void handleRevealOrCopyNexaKey(false)
-                    }
-                    className="px-2.5 py-1.5 bg-white dark:bg-[#050505] border border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#121212]"
-                  >
-                    {nexaRevealedApiKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                    <span>{nexaRevealedApiKey ? 'Tutup' : 'Lihat'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={nexaRevealingKey}
-                    onClick={() => void handleRevealOrCopyNexaKey(true)}
-                    className="px-2.5 py-1.5 bg-[#0A0A0A] text-white border border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {nexaCopiedApiKey ? <Check className="w-3 h-3 text-[#4ADE80]" /> : <Copy className="w-3 h-3" />}
-                    <span>{nexaCopiedApiKey ? 'Tersalin' : 'Salin Key'}</span>
-                  </button>
-                </div>
-              </div>
-            )}
 
             {/* 3 Compact Real-Time Metrics: LIMIT TERSISA, REQUESTS, RESET TIMER */}
             {(nexaAccount?.profile || nexaAccount?.configured) && (() => {
@@ -1841,88 +1845,88 @@ export function AdminDashboardView({
               return (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   {/* LIMIT TERSISA */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] px-3.5 py-3 space-y-2">
+                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                        <Gauge className="w-3.5 h-3.5 text-[#52504A] dark:text-[#A3A3A3]" />
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        <Gauge className="w-3.5 h-3.5 text-[#52504A] dark:text-[#8B95A7]" />
                         Limit Tersisa
                       </span>
                       {computedPct !== null && (
-                        <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#A3A3A3] tabular-nums">
+                        <span className="font-mono text-[11px] font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
                           {computedPct.toLocaleString('id-ID')}%
                         </span>
                       )}
                     </div>
                     <div className="flex items-baseline gap-1 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                         {limitRem !== null ? limitRem.toLocaleString('id-ID') : '—'}
                       </span>
                       {limitTot !== null && (
-                        <span className="text-xs font-semibold text-[#52504A] dark:text-[#A3A3A3]">
+                        <span className="text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
                           / {limitTot.toLocaleString('id-ID')}
                         </span>
                       )}
                     </div>
-                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#0B0B0B] border border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
                       <div
-                        className="h-full bg-[#0A0A0A] dark:bg-[#F0F0F0] transition-all duration-300"
+                        className="h-full bg-[#0A0A0A] dark:bg-[#E6E9EF] transition-all duration-300"
                         style={{ width: `${limitBarWidth}%` }}
                       />
                     </div>
                   </div>
 
                   {/* REQUESTS */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] px-3.5 py-3 space-y-2">
+                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                        <Activity className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#22C58B]" />
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        <Activity className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
                         Requests
                       </span>
-                      <span className="font-mono text-[10px] font-semibold text-[#0F7B53] dark:text-[#22C58B]">
+                      <span className="font-mono text-[10px] font-semibold text-[#0F7B53] dark:text-[#34D399]">
                         Live · 5d
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                         {hasToday ? todayNum.toLocaleString('id-ID') : '—'}
                       </span>
-                      <span className="text-[11px] text-[#52504A] dark:text-[#A3A3A3]">
+                      <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7]">
                         hari ini
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#0A0A0A]/15 dark:border-[#F0F0F0]/15 font-mono text-[10px] tabular-nums text-[#52504A] dark:text-[#A3A3A3]">
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 font-mono text-[10px] tabular-nums text-[#52504A] dark:text-[#8B95A7]">
                       <span>
-                        Hari ini <strong className="text-[#0F7B53] dark:text-[#22C58B]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
+                        Hari ini <strong className="text-[#0F7B53] dark:text-[#34D399]">{hasToday ? todayNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
                       <span>
-                        Total <strong className="text-[#0A0A0A] dark:text-[#F5F5F5]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
+                        Total <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{hasTotal ? totalNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
                       <span>
-                        Sukses <strong className="text-[#0F7B53] dark:text-[#22C58B]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
+                        Sukses <strong className="text-[#0F7B53] dark:text-[#34D399]">{successNum !== null ? successNum.toLocaleString('id-ID') : '—'}</strong>
                       </span>
                     </div>
                   </div>
 
                   {/* RESET TIMER */}
-                  <div className="border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-[#FAF8F3] dark:bg-[#000000] px-3.5 py-3 space-y-2">
+                  <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] px-3.5 py-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                        <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#F59E0B]" />
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
                         Reset Timer
                       </span>
-                      <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#F59E0B] tabular-nums">
+                      <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
                         {elapsedPct}%
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                      <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                         {countdown}
                       </span>
-                      <span className="text-[11px] text-[#52504A] dark:text-[#A3A3A3] truncate">
+                      <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] truncate">
                         00:00 WIB
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#0B0B0B] border border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
                       <div
                         className="h-full bg-[#B45309] transition-all duration-300"
                         style={{ width: `${elapsedPct}%` }}
@@ -1938,12 +1942,12 @@ export function AdminDashboardView({
         {/* User Management Table */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
-              <Users className="w-5 h-5 text-[#D61F26] dark:text-[#FF6B6B]" />
+            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+              <Users className="w-5 h-5 text-[#D61F26] dark:text-[#F87171]" />
               <span>Daftar User &amp; Sandi ({filteredUsers.length})</span>
             </div>
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[#0A0A0A] dark:text-[#F5F5F5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#0A0A0A] dark:text-[#E6E9EF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={userSearch}
@@ -1957,7 +1961,7 @@ export function AdminDashboardView({
           <div className="manga-panel overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0]">
+                <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
                   <tr>
                     <th className="py-3 px-4 text-left font-bold">USER &amp; EMAIL</th>
                     <th className="py-3 px-4 text-left font-bold">STATUS VIP</th>
@@ -1967,25 +1971,25 @@ export function AdminDashboardView({
                     <th className="py-3 px-4 text-right font-bold">AKSI</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 bg-[#FFFFFF] dark:bg-[#050505]">
+                <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-[#FFFFFF] dark:bg-[#12151B]">
                   {filteredUsers.map((u) => (
-                    <tr key={u.email} className="hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D]">
+                    <tr key={u.email} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div>
-                          <div className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center gap-1.5">
+                          <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center gap-1.5">
                             <span>{u.name}</span>
                             {u.isAdmin && (
-                              <span className="font-mono text-[10px] font-semibold text-[#D61F26] dark:text-[#FF6B6B]">
+                              <span className="font-mono text-[10px] font-semibold text-[#D61F26] dark:text-[#F87171]">
                                 · Owner
                               </span>
                             )}
                           </div>
-                          <div className="font-mono text-[11px] text-[#52504A] dark:text-[#A3A3A3]">{u.email}</div>
+                          <div className="font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7]">{u.email}</div>
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] font-bold">
                         {u.isAdmin ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0A0A0A] text-[#FFD43B] border border-[#0A0A0A] dark:border-[#F0F0F0]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0A0A0A] text-[#FFD43B] border border-[#0A0A0A] dark:border-[#2E3646]">
                             <Crown className="w-3 h-3" />
                             <span>VIP Owner</span>
                           </span>
@@ -2009,10 +2013,10 @@ export function AdminDashboardView({
                                   e.target.value as 'none' | 'am-weekly' | 'capcut-weekly' | 'both'
                                 )
                               }
-                              className={`px-2 py-1 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50 ${
+                              className={`px-2 py-1 border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50 ${
                                 u.isVip
                                   ? 'bg-[#0F7B53] text-white'
-                                  : 'bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5]'
+                                  : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF]'
                               }`}
                             >
                               <option value="none">Gratis (Standar)</option>
@@ -2021,7 +2025,7 @@ export function AdminDashboardView({
                               <option value="both">VIP Full Combo (7 Hari)</option>
                             </select>
                             {u.isVip && (u.vipAlightMotionExpiresAt || u.vipCapcutExpiresAt) && (
-                              <div className="font-mono text-[9px] text-[#52504A] dark:text-[#A3A3A3]">
+                              <div className="font-mono text-[9px] text-[#52504A] dark:text-[#8B95A7]">
                                 {u.vipAlightMotionExpiresAt
                                   ? `A s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
                                   : ''}
@@ -2036,32 +2040,32 @@ export function AdminDashboardView({
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] font-bold">
                         {u.passwordStatus === 'protected' ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#0F7B53] dark:text-[#22C58B]">
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#0F7B53] dark:text-[#34D399]">
                             <KeyRound className="w-3 h-3" />
                             Tersandi
                           </span>
                         ) : u.passwordStatus === 'google' ? (
-                          <span className="font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#F5F5F5]">
+                          <span className="font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
                             Google
                           </span>
                         ) : (
-                          <span className="font-mono text-[11px] font-semibold text-[#D61F26] dark:text-[#FF6B6B]">
+                          <span className="font-mono text-[11px] font-semibold text-[#D61F26] dark:text-[#F87171]">
                             Belum ada
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-[#35332E] dark:text-[#D9D9D9]">
+                      <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-[#35332E] dark:text-[#C2C8D4]">
                         {u.provider === 'google' ? 'Google' : 'Email / OTP'}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] font-bold">
-                        <span className={u.channelJoined ? 'text-[#0F7B53] dark:text-[#22C58B]' : 'text-[#D61F26] dark:text-[#FF6B6B]'}>
+                        <span className={u.channelJoined ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#D61F26] dark:text-[#F87171]'}>
                           {u.channelJoined ? 'Bergabung' : 'Belum'}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           {u.isAdmin ? (
-                            <span className="px-2.5 py-1 bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#52504A] dark:text-[#A3A3A3] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold">
+                            <span className="px-2.5 py-1 bg-[#ECEAE3] dark:bg-[#181C24] text-[#52504A] dark:text-[#8B95A7] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold">
                               AKUN PEMILIK
                             </span>
                           ) : (
@@ -2075,7 +2079,7 @@ export function AdminDashboardView({
                                   setSavedPasswordValue('');
                                   setCopiedNewPass(false);
                                 }}
-                                className="px-2.5 py-1.5 bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#121212]"
+                                className="px-2.5 py-1.5 bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#232935]"
                                 title="Atur / Ganti Password User"
                               >
                                 <KeyRound className="w-3 h-3" />
@@ -2089,7 +2093,7 @@ export function AdminDashboardView({
                                   setNotifBody(`Halo ${u.name}, `);
                                   setNotifOpen(true);
                                 }}
-                                className="px-2.5 py-1.5 bg-[#FFFFFF] dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#121212]"
+                                className="px-2.5 py-1.5 bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#232935]"
                               >
                                 <Bell className="w-3 h-3" />
                                 <span>Notif</span>
@@ -2097,7 +2101,7 @@ export function AdminDashboardView({
                               <button
                                 type="button"
                                 onClick={() => onOpenChatWithUser(u.email)}
-                                className="px-2.5 py-1.5 bg-[#0A0A0A] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 bg-[#0A0A0A] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <MessageSquare className="w-3 h-3" />
                                 <span>Chat</span>
@@ -2105,7 +2109,7 @@ export function AdminDashboardView({
                               <button
                                 type="button"
                                 onClick={() => setDeleteTargetEmail(u.email)}
-                                className="p-1.5 bg-[#FFFFFF] dark:bg-[#050505] text-[#D61F26] dark:text-[#FF6B6B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] hover:bg-[#D61F26] hover:text-white cursor-pointer"
+                                className="p-1.5 bg-[#FFFFFF] dark:bg-[#12151B] text-[#D61F26] dark:text-[#F87171] border-2 border-[#0A0A0A] dark:border-[#2E3646] hover:bg-[#D61F26] hover:text-white cursor-pointer"
                                 title="Hapus Akun User Permanen"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -2125,8 +2129,8 @@ export function AdminDashboardView({
         {/* Pending & Recent VIP Upgrade Orders */}
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
-              <Crown className="w-5 h-5 text-[#D61F26] dark:text-[#FF6B6B]" />
+            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+              <Crown className="w-5 h-5 text-[#D61F26] dark:text-[#F87171]" />
               <span>
                 Verifikasi Upgrade VIP (
                 {vipOrders.filter((o) => o.status === 'pending').length} Menunggu)
@@ -2143,13 +2147,13 @@ export function AdminDashboardView({
           </div>
           <div className="manga-panel overflow-hidden">
             {vipOrders.length === 0 ? (
-              <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#A3A3A3] bg-white dark:bg-[#050505]">
+              <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
                 Belum ada pesanan Upgrade VIP masuk.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0]">
+                  <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
                     <tr>
                       <th className="py-2.5 px-4 text-left">USER &amp; PAKET</th>
                       <th className="py-2.5 px-4 text-left">PENGIRIM</th>
@@ -2158,14 +2162,14 @@ export function AdminDashboardView({
                       <th className="py-2.5 px-4 text-right">TINDAKAN</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 bg-white dark:bg-[#050505]">
+                  <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-white dark:bg-[#12151B]">
                     {vipOrders.slice(0, 20).map((o) => {
                       const busy = processingOrderId === o.id;
                       return (
-                        <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D]">
+                        <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
                           <td className="py-2.5 px-4 whitespace-nowrap">
-                            <div className="font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">{o.packageName}</div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                            <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{o.packageName}</div>
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                               {o.email} · Rp {o.priceIdr.toLocaleString('id-ID')}
                             </div>
                           </td>
@@ -2177,7 +2181,7 @@ export function AdminDashboardView({
                               <button
                                 type="button"
                                 onClick={() => setProofLightbox(o.proofImage || null)}
-                                className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] overflow-hidden cursor-pointer block"
+                                className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden cursor-pointer block"
                                 title="Lihat bukti transfer"
                               >
                                 <img
@@ -2202,8 +2206,8 @@ export function AdminDashboardView({
                                 <span>DITOLAK</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#0A0A0A] dark:text-[#F5F5F5] border border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold">
-                                <Clock className="w-3 h-3 text-[#D61F26] dark:text-[#FF6B6B]" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold">
+                                <Clock className="w-3 h-3 text-[#D61F26] dark:text-[#F87171]" />
                                 <span>MENUNGGU</span>
                               </span>
                             )}
@@ -2215,7 +2219,7 @@ export function AdminDashboardView({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleVipOrderAction(o.id, 'approve')}
-                                  className="px-2.5 py-1 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                  className="px-2.5 py-1 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   {busy ? '...' : 'Setujui VIP'}
                                 </button>
@@ -2223,13 +2227,13 @@ export function AdminDashboardView({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleVipOrderAction(o.id, 'reject')}
-                                  className="px-2.5 py-1 bg-white dark:bg-[#050505] text-[#D61F26] dark:text-[#FF6B6B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                  className="px-2.5 py-1 bg-white dark:bg-[#12151B] text-[#D61F26] dark:text-[#F87171] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
                                 >
                                   Tolak
                                 </button>
                               </div>
                             ) : (
-                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">Selesai</span>
+                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">Selesai</span>
                             )}
                           </td>
                         </tr>
@@ -2245,8 +2249,8 @@ export function AdminDashboardView({
         {/* Global Notification Manager */}
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">
-              <Bell className="w-5 h-5 text-[#D61F26] dark:text-[#FF6B6B]" />
+            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+              <Bell className="w-5 h-5 text-[#D61F26] dark:text-[#F87171]" />
               <span>Kelola Notifikasi Global ({recentNotifications.length})</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -2280,32 +2284,32 @@ export function AdminDashboardView({
 
           <div className="manga-panel overflow-hidden">
             {recentNotifications.length === 0 ? (
-              <div className="p-8 text-center text-xs font-mono text-[#52504A] dark:text-[#A3A3A3]">
+              <div className="p-8 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7]">
                 Tidak ada notifikasi aktif. Broadcast pengumuman akan muncul di sini.
               </div>
             ) : (
-              <ul className="divide-y divide-[#0A0A0A]/15 dark:divide-[#F0F0F0]/15 bg-[#FFFFFF] dark:bg-[#050505]">
+              <ul className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-[#FFFFFF] dark:bg-[#12151B]">
                 {recentNotifications.map((n) => {
                   const isBroadcast = n.id.startsWith('ntf_bc_');
                   const busy = deletingNotifId === n.id;
                   return (
                     <li
                       key={n.id}
-                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF8F3] dark:hover:bg-[#0D0D0D]"
+                      className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]"
                     >
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className="font-display text-sm text-[#0A0A0A] dark:text-[#F5F5F5]">{n.title}</span>
+                          <span className="font-display text-sm text-[#0A0A0A] dark:text-[#E6E9EF]">{n.title}</span>
                           <span
                             className={`font-mono text-[11px] font-semibold ${
-                              isBroadcast ? 'text-[#D61F26] dark:text-[#FF6B6B]' : 'text-[#52504A] dark:text-[#A3A3A3]'
+                              isBroadcast ? 'text-[#D61F26] dark:text-[#F87171]' : 'text-[#52504A] dark:text-[#8B95A7]'
                             }`}
                           >
                             · {isBroadcast ? 'Broadcast semua user' : n.recipient}
                           </span>
                         </div>
-                        <p className="text-xs text-[#35332E] dark:text-[#D9D9D9] leading-relaxed">{n.body}</p>
-                        <div className="font-mono text-[10px] text-[#52504A] dark:text-[#A3A3A3]">
+                        <p className="text-xs text-[#35332E] dark:text-[#C2C8D4] leading-relaxed">{n.body}</p>
+                        <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
                           {new Date(n.createdAt).toLocaleString('id-ID')}
                         </div>
                       </div>
@@ -2313,7 +2317,7 @@ export function AdminDashboardView({
                         type="button"
                         disabled={busy}
                         onClick={() => handleDeleteNotificationGlobal(n.id)}
-                        className="px-3 py-1.5 bg-[#FFFFFF] dark:bg-[#050505] text-[#D61F26] dark:text-[#FF6B6B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] hover:bg-[#D61F26] hover:text-white font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-center disabled:opacity-60"
+                        className="px-3 py-1.5 bg-[#FFFFFF] dark:bg-[#12151B] text-[#D61F26] dark:text-[#F87171] border-2 border-[#0A0A0A] dark:border-[#2E3646] hover:bg-[#D61F26] hover:text-white font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 self-start sm:self-center disabled:opacity-60"
                       >
                         {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
                         <span>{isBroadcast ? 'Hapus Semua User' : 'Hapus'}</span>
@@ -2346,7 +2350,7 @@ export function AdminDashboardView({
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md manga-panel bg-[#FAF8F3] dark:bg-[#000000] overflow-hidden will-change-transform"
+              className="w-full max-w-md manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] overflow-hidden will-change-transform"
             >
               <div className="bg-[#0A0A0A] text-white px-5 py-3.5 flex items-center justify-between">
                 <div className="font-display text-base">
@@ -2361,14 +2365,14 @@ export function AdminDashboardView({
                 </button>
               </div>
               <form onSubmit={handleSendNotification} className="p-5 space-y-4">
-                <div className="font-mono text-[11px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                <div className="font-mono text-[11px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                   Target:{' '}
-                  <span className="text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <span className="text-[#0A0A0A] dark:text-[#E6E9EF]">
                     {notifTarget === 'all' ? 'Semua User Terdaftar' : notifTarget}
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between font-mono text-[10px] font-bold text-[#52504A] dark:text-[#A3A3A3]">
+                  <div className="flex items-center justify-between font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                     <span>Judul Pengumuman</span>
                     {notifTarget === 'all' && (
                       <span className="px-1.5 py-0.5 bg-[#0A0A0A] text-[#FAF8F3] text-[9px]">
@@ -2386,7 +2390,7 @@ export function AdminDashboardView({
                     }}
                     placeholder="Judul pengumuman..."
                     className={`manga-input w-full px-3 py-2 text-sm font-bold ${
-                      notifTarget === 'all' ? 'bg-[#ECEAE3] dark:bg-[#0B0B0B] text-[#0A0A0A] dark:text-[#F5F5F5] cursor-not-allowed' : ''
+                      notifTarget === 'all' ? 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] cursor-not-allowed' : ''
                     }`}
                   />
                 </div>
@@ -2436,10 +2440,10 @@ export function AdminDashboardView({
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#000000] p-5 space-y-4 will-change-transform"
+              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] p-5 space-y-4 will-change-transform"
             >
-              <div className="font-display text-lg text-[#D61F26] dark:text-[#FF6B6B]">Hapus Akun Permanen?</div>
-              <p className="text-xs text-[#35332E] dark:text-[#D9D9D9] leading-relaxed">
+              <div className="font-display text-lg text-[#D61F26] dark:text-[#F87171]">Hapus Akun Permanen?</div>
+              <p className="text-xs text-[#35332E] dark:text-[#C2C8D4] leading-relaxed">
                 Akun <strong>{deleteTargetEmail}</strong> beserta seluruh data akun, chat, dan notifikasi pribadi akan dihapus permanen tanpa sisa.
               </p>
               <div className="flex items-center justify-end gap-2">
@@ -2485,15 +2489,15 @@ export function AdminDashboardView({
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md manga-panel bg-[#FAF8F3] dark:bg-[#000000] p-5 space-y-4 will-change-transform"
+              className="w-full max-w-md manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] p-5 space-y-4 will-change-transform"
             >
-              <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A] dark:border-[#F0F0F0] pb-3">
+              <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-3">
                 <div className="space-y-0.5">
-                  <div className="font-display text-lg text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center gap-1.5">
-                    <KeyRound className="w-4 h-4 text-[#D61F26] dark:text-[#FF6B6B]" />
+                  <div className="font-display text-lg text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center gap-1.5">
+                    <KeyRound className="w-4 h-4 text-[#D61F26] dark:text-[#F87171]" />
                     <span>Ganti Password User</span>
                   </div>
-                  <div className="font-mono text-[11px] text-[#52504A] dark:text-[#A3A3A3] break-all">
+                  <div className="font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] break-all">
                     {passwordTarget.name} · {passwordTarget.email}
                   </div>
                 </div>
@@ -2501,21 +2505,21 @@ export function AdminDashboardView({
                   type="button"
                   onClick={closePasswordModal}
                   aria-label="Tutup modal password"
-                  className="p-1 border-2 border-[#0A0A0A] dark:border-[#F0F0F0] bg-white dark:bg-[#050505] text-[#0A0A0A] dark:text-[#F5F5F5] hover:bg-[#ECEAE3] dark:hover:bg-[#121212] cursor-pointer"
+                  className="p-1 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="bg-[#ECEAE3] dark:bg-[#0B0B0B] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-3 text-[11px] text-[#35332E] dark:text-[#D9D9D9] leading-relaxed">
+              <div className="bg-[#ECEAE3] dark:bg-[#181C24] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-[11px] text-[#35332E] dark:text-[#C2C8D4] leading-relaxed">
                 Demi keamanan pengguna, <strong>password lama dienkripsi satu arah</strong> sehingga tidak bisa ditampilkan kembali. Status saat ini:{' '}
                 <strong
                   className={
                     passwordTarget.passwordStatus === 'protected'
-                      ? 'text-[#0F7B53] dark:text-[#22C58B]'
+                      ? 'text-[#0F7B53] dark:text-[#34D399]'
                       : passwordTarget.passwordStatus === 'google'
                       ? 'text-[#1D4ED8]'
-                      : 'text-[#D61F26] dark:text-[#FF6B6B]'
+                      : 'text-[#D61F26] dark:text-[#F87171]'
                   }
                 >
                   {passwordTarget.passwordStatus === 'protected'
@@ -2530,7 +2534,7 @@ export function AdminDashboardView({
               <div className="space-y-2">
                 <label
                   htmlFor="admin-new-user-password"
-                  className="block font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#F5F5F5]"
+                  className="block font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]"
                 >
                   PASSWORD BARU (MIN. 6 KARAKTER)
                 </label>
@@ -2553,7 +2557,7 @@ export function AdminDashboardView({
                       type="button"
                       onClick={() => setShowNewUserPassword((v) => !v)}
                       aria-label={showNewUserPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#52504A] dark:text-[#A3A3A3] hover:text-[#0A0A0A] dark:hover:text-[#F5F5F5] cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#52504A] dark:text-[#8B95A7] hover:text-[#0A0A0A] dark:hover:text-[#E6E9EF] cursor-pointer"
                     >
                       {showNewUserPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -2579,7 +2583,7 @@ export function AdminDashboardView({
                     title="Salin password"
                   >
                     {copiedNewPass ? (
-                      <Check className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#22C58B]" />
+                      <Check className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -2590,15 +2594,15 @@ export function AdminDashboardView({
 
               {savedPasswordValue && (
                 <div className="bg-[#0F7B53]/12 border-2 border-[#0F7B53] p-3 space-y-2">
-                  <div className="font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#22C58B]">
+                  <div className="font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#34D399]">
                     Password berhasil disimpan &amp; password lama telah diganti!
                   </div>
-                  <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#050505] border border-[#0F7B53] px-2.5 py-1.5 font-mono text-xs text-[#0A0A0A] dark:text-[#F5F5F5]">
+                  <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#12151B] border border-[#0F7B53] px-2.5 py-1.5 font-mono text-xs text-[#0A0A0A] dark:text-[#E6E9EF]">
                     <span className="break-all select-all">{savedPasswordValue}</span>
                     <button
                       type="button"
                       onClick={() => handleCopyPassword(savedPasswordValue)}
-                      className="text-[11px] font-bold text-[#0F7B53] dark:text-[#22C58B] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                      className="text-[11px] font-bold text-[#0F7B53] dark:text-[#34D399] inline-flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       {copiedNewPass ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedNewPass ? 'Tersalin' : 'Salin'}</span>
@@ -2645,13 +2649,13 @@ export function AdminDashboardView({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-xl max-h-[86vh] bg-[#FAF8F3] dark:bg-[#000000] border-[3px] border-[#0A0A0A] dark:border-[#F0F0F0] shadow-[8px_8px_0px_#D61F26] p-2"
+              className="relative max-w-xl max-h-[86vh] bg-[#FAF8F3] dark:bg-[#0B0D10] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#D61F26] p-2"
             >
               <button
                 type="button"
                 onClick={() => setProofLightbox(null)}
                 aria-label="Tutup bukti"
-                className="absolute -top-3 -right-3 w-8 h-8 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#F0F0F0] flex items-center justify-center cursor-pointer"
+                className="absolute -top-3 -right-3 w-8 h-8 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

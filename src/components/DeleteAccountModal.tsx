@@ -56,9 +56,9 @@ export function DeleteAccountModal({
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md manga-panel bg-[#FFFFFF] dark:bg-[#050505] will-change-transform"
+            className="w-full max-w-md manga-panel bg-[#FFFFFF] dark:bg-[#12151B] will-change-transform"
           >
-            <div className="bg-[#D61F26] text-white px-5 py-4 flex items-center justify-between border-b-[3px] border-[#0A0A0A] dark:border-[#F0F0F0]">
+            <div className="bg-[#D61F26] text-white px-5 py-4 flex items-center justify-between border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646]">
               <div className="flex items-center gap-2 font-display text-base">
                 <AlertTriangle className="w-5 h-5" />
                 <span>Hapus Akun Permanen</span>
@@ -75,16 +75,16 @@ export function DeleteAccountModal({
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
-              <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#D9D9D9] leading-relaxed font-medium">
+              <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium">
                 Tindakan ini akan menghapus akun <strong>{email}</strong> sampai ke akar secara permanen, termasuk password, status VIP, template tersimpan, riwayat pesanan, dan riwayat chat. Data hilang bersih tanpa sisa dan tidak bisa dikembalikan.
               </p>
-              <div className="bg-[#F2EFE8] dark:bg-[#080808] border-2 border-[#0A0A0A] dark:border-[#F0F0F0] p-3 text-xs text-[#0A0A0A] dark:text-[#F5F5F5]">
+              <div className="bg-[#F2EFE8] dark:bg-[#151920] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs text-[#0A0A0A] dark:text-[#E6E9EF]">
                 Catatan: Jika Anda hanya ingin keluar sementara, gunakan tombol <strong>Keluar Akun</strong> — data Anda tetap tersimpan aman dan tidak hilang.
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="delete-confirm-input" className="block text-xs font-bold text-[#0A0A0A] dark:text-[#F5F5F5]">
-                  Ketik <span className="font-mono text-[#D61F26] dark:text-[#FF6B6B]">HAPUS</span> untuk konfirmasi:
+                <label htmlFor="delete-confirm-input" className="block text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                  Ketik <span className="font-mono text-[#D61F26] dark:text-[#F87171]">HAPUS</span> untuk konfirmasi:
                 </label>
                 <input
                   id="delete-confirm-input"

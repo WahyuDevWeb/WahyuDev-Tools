@@ -66,7 +66,7 @@ Dilengkapi sistem **login & auto-login**, **verifikasi OTP 6 digit via Gmail SMT
 
 Seluruh pengembangan dan pembaruan UI pada proyek ini **selalu** mengikuti standar berikut tanpa perlu diminta ulang:
 
-- **Tema Manga Jepang Penuh (Terang & Gelap):** Washi paper `#FAF8F3` / tinta `#0A0A0A` / crimson `#D61F26` (Terang) dan hitam pekat `#000000` / panel `#050505` / kertas `#F5F5F5` / crimson `#E02B32` (Gelap, bukan abu-abu), tanpa trik `!important` inversion dan tanpa warna pastel/ungu klise AI.
+- **Tema Manga Jepang Penuh (Terang & Gelap):** Washi paper `#FAF8F3` / tinta `#0A0A0A` / crimson `#D61F26` (Terang) dan obsidian ink nyaman di mata `#0B0D10` / panel `#12151B` / kertas lembut `#E6E9EF` / garis slate `#2E3646` / crimson `#E5484D` (Gelap, tanpa silau OLED maupun abu-abu kusam), tanpa trik `!important` inversion dan tanpa warna pastel/ungu klise AI.
 - **Anti-AI Slop Ketat:** Tanpa garis tepi kiri tebal (`border-l-4`/`border-l-2`), tanpa titik berkedip dekoratif (`animate-pulse`), tanpa tumpukan badge/pill statis (gunakan teks rapi berpemisah `·`), tanpa ikon klise `Sparkles`, tanpa prefix komentar mekanis (`//`, `>_`), tanpa skor/telemetri palsu, dan selalu gunakan `tabular-nums` pada angka metrik.
 - **Header & Kontrol Konsisten:** Logo `WAHYUDEV TOOLS` proporsional, seluruh tombol ikon header berukuran sama dan berjarak lega, serta fitur pemindaian update NexaDev berjalan manual (hanya saat diklik).
 

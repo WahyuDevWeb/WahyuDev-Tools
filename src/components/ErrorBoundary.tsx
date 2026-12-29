@@ -22,11 +22,11 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAF8F3] dark:bg-[#000000] text-[#0A0A0A] dark:text-[#F5F5F5] flex items-center justify-center p-6">
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#050505] max-w-md w-full p-8 text-center space-y-4">
-            <p className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#FF6B6B]">Pemberitahuan</p>
-            <h1 className="font-display text-2xl text-[#0A0A0A] dark:text-[#F5F5F5]">Terjadi Kendala Tampilan</h1>
-            <p className="text-sm text-[#52504A] dark:text-[#A3A3A3] font-medium break-words">{this.state.message}</p>
+        <div className="min-h-screen bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center justify-center p-6">
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] max-w-md w-full p-8 text-center space-y-4">
+            <p className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171]">Pemberitahuan</p>
+            <h1 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">Terjadi Kendala Tampilan</h1>
+            <p className="text-sm text-[#52504A] dark:text-[#8B95A7] font-medium break-words">{this.state.message}</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"
