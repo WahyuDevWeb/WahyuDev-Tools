@@ -1490,37 +1490,16 @@ export default function App() {
           <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] border-b border-white/15 dark:border-[#2E3646]/25">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-2 sm:gap-3 text-[11px] font-mono">
               <div
-                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#10151C] border border-[#23322B]"
+                className="inline-flex items-center gap-2 font-bold shrink-0 px-2.5 py-0.5 bg-[#0D1318] border border-[#1E3A30] shadow-[inset_0_1px_0_rgba(52,211,153,0.12)]"
                 title={
                   presence
                     ? `${presence.onlineCount} online (User & Admin digabung)`
                     : 'Menyinkronkan user online...'
                 }
               >
-                <span className="relative flex h-2.5 w-2.5 items-center justify-center shrink-0" aria-hidden="true">
-                  <motion.span
-                    className="absolute inset-0 rounded-full bg-[#22C55E]"
-                    animate={{
-                      scale: [1, 2.35],
-                      opacity: [0.65, 0],
-                    }}
-                    transition={{
-                      duration: 2.4,
-                      repeat: Infinity,
-                      ease: 'easeOut',
-                    }}
-                  />
-                  <motion.span
-                    className="relative h-2 w-2 rounded-full bg-[#22C55E]"
-                    animate={{
-                      opacity: [1, 0.72, 1],
-                    }}
-                    transition={{
-                      duration: 2.4,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                  />
+                <span className="wd-led-wrap" aria-hidden="true">
+                  <span className="wd-led-wave" />
+                  <span className="wd-led-core" />
                 </span>
                 <Users className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
                 <motion.span

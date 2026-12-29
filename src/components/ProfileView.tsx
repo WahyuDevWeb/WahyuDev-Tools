@@ -5,8 +5,12 @@ import {
   Camera,
   Check,
   Crown,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   LogOut,
+  Mail,
   ShieldCheck,
   Trash2,
   User as UserIcon,
@@ -71,6 +75,17 @@ export function ProfileView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  // Forgot Password / Reset via OTP inside Profil Saya
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetStep, setResetStep] = useState<'request' | 'verify'>('request');
+  const [resetOtpToken, setResetOtpToken] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [showResetPass, setShowResetPass] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [resetNotice, setResetNotice] = useState('');
 
   useEffect(() => {
     setName(user.name || '');
@@ -154,6 +169,105 @@ export function ProfileView({
       setError('Tidak dapat terhubung ke server.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSendResetOtp = async () => {
+    setResetError('');
+    setResetNotice('');
+    setResetLoading(true);
+    try {
+      const resp = await safeFetch(
+        '/api/auth/send-otp',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'GalaxyHub',
+          },
+          body: JSON.stringify({
+            email: user.email,
+            purpose: 'reset',
+          }),
+        },
+        { retries: 0, timeoutMs: 20000 }
+      );
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok) {
+        setResetError(data?.error || 'Gagal mengirim kode OTP reset password.');
+        return;
+      }
+      setResetOtpToken(typeof data.otpToken === 'string' ? data.otpToken : '');
+      setResetCode('');
+      setResetStep('verify');
+      setResetNotice(data.message || `Kode 6 digit berhasil dikirim ke ${user.email}.`);
+    } catch {
+      setResetError('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError('');
+    setResetNotice('');
+    const cleanCode = resetCode.replace(/\D/g, '').slice(0, 6);
+    if (cleanCode.length !== 6) {
+      setResetError('Masukkan lengkap 6 digit kode OTP dari email Anda.');
+      return;
+    }
+    if (resetNewPass.length < 6) {
+      setResetError('Password baru wajib minimal 6 karakter.');
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const resp = await safeFetch(
+        '/api/auth/verify-otp',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'GalaxyHub',
+          },
+          body: JSON.stringify({
+            email: user.email,
+            code: cleanCode,
+            otpToken: resetOtpToken,
+            purpose: 'reset',
+            password: resetNewPass,
+          }),
+        },
+        { retries: 0, timeoutMs: 18000 }
+      );
+      const data = await resp.json().catch(() => null);
+      if (!resp.ok || !data?.ok) {
+        setResetError(data?.error || 'Kode OTP tidak valid atau sudah kedaluwarsa.');
+        return;
+      }
+      if (typeof data.token === 'string' && data.token) {
+        try {
+          window.localStorage.setItem('gh_token', data.token);
+        } catch {
+          // Ignore storage error
+        }
+      }
+      if (data.user) {
+        onUserUpdated(data.user as AuthSessionUser);
+      }
+      setResetCode('');
+      setResetNewPass('');
+      setResetOtpToken('');
+      setResetStep('request');
+      setResetOpen(false);
+      setNotice('Password akun Anda berhasil diperbarui.');
+    } catch {
+      setResetError('Gagal memverifikasi OTP. Silakan coba lagi.');
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -372,6 +486,150 @@ export function ProfileView({
           </button>
         </div>
       </form>
+
+      {/* Security & Forgot Password Panel */}
+      <div className="manga-panel bg-[#131720] p-5 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#2B3444] pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#F87171] flex items-center justify-center">
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-display text-base sm:text-lg text-[#E4E8F0]">Lupa Password</h3>
+              <p className="font-mono text-[10px] text-[#8993A6]">
+                Buat ulang password melalui kode OTP ke {user.email}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setResetOpen((o) => !o);
+              setResetError('');
+              setResetNotice('');
+            }}
+            className="manga-btn-paper px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-[#F87171]" />
+            <span>{resetOpen ? 'Tutup' : 'Reset Password'}</span>
+          </button>
+        </div>
+
+        {resetOpen && (
+          <div className="space-y-4">
+            {resetError && (
+              <div className="border-2 border-[#E5484D]/60 bg-[#191F2A] text-[#F87171] p-3 text-xs font-bold">
+                {resetError}
+              </div>
+            )}
+            {resetNotice && (
+              <div className="border-2 border-[#34D399]/60 bg-[#0C0F14] text-[#34D399] p-3 text-xs font-bold inline-flex items-center gap-2 w-full">
+                <Check className="w-4 h-4 shrink-0" />
+                <span>{resetNotice}</span>
+              </div>
+            )}
+
+            {resetStep === 'request' ? (
+              <div className="space-y-3">
+                <p className="text-xs text-[#BFC6D4] leading-relaxed">
+                  Kode verifikasi 6 digit akan dikirim ke email terdaftar Anda (<strong>{user.email}</strong>) untuk mengganti password akun.
+                </p>
+                <button
+                  type="button"
+                  disabled={resetLoading}
+                  onClick={() => void handleSendResetOtp()}
+                  className="manga-btn-crimson px-5 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {resetLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Mengirim Kode...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-4 h-4" />
+                      <span>Kirim Kode OTP Reset</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleConfirmResetPassword} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="profile-reset-otp" className="font-mono text-xs font-bold text-[#E4E8F0] block uppercase">
+                      Kode OTP 6 Digit
+                    </label>
+                    <input
+                      id="profile-reset-otp"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      value={resetCode}
+                      onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="123456"
+                      className="manga-input w-full px-3.5 py-2.5 text-sm font-mono tracking-widest font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="profile-reset-pw" className="font-mono text-xs font-bold text-[#E4E8F0] block uppercase">
+                      Password Baru
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="profile-reset-pw"
+                        type={showResetPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={resetNewPass}
+                        onChange={(e) => setResetNewPass(e.target.value)}
+                        placeholder="Minimal 6 karakter"
+                        className="manga-input w-full pl-3.5 pr-10 py-2.5 text-sm font-medium"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPass((s) => !s)}
+                        aria-label={showResetPass ? 'Sembunyikan password' : 'Lihat password'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#BFC6D4] hover:text-[#E4E8F0] cursor-pointer"
+                      >
+                        {showResetPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="manga-btn-crimson px-5 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {resetLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Memverifikasi...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Simpan Password Baru</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resetLoading}
+                    onClick={() => void handleSendResetOtp()}
+                    className="manga-btn-paper px-4 py-2.5 text-xs cursor-pointer disabled:opacity-60"
+                  >
+                    Kirim Ulang OTP
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

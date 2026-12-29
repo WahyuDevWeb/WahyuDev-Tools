@@ -4251,12 +4251,44 @@ export function createApp() {
   // =========================================================================
   // TOPUP LIMIT PACKAGES & ORDERS (Manual SeaBank + QRIS Maintenance)
   // =========================================================================
+  const TOPUP_ORDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+  function getUserTopUpCooldown(email: string): {
+    blocked: boolean;
+    cooldownUntil: number | null;
+    remainingMs: number;
+  } {
+    const cleanEmail = email.trim().toLowerCase();
+    const now = Date.now();
+    let latestMs = 0;
+    for (const o of topupOrders) {
+      if (String(o.email || '').trim().toLowerCase() !== cleanEmail) continue;
+      const ts = new Date(o.createdAt).getTime();
+      if (Number.isFinite(ts) && ts > latestMs) latestMs = ts;
+    }
+    if (!latestMs) return { blocked: false, cooldownUntil: null, remainingMs: 0 };
+    const nextAllowed = latestMs + TOPUP_ORDER_COOLDOWN_MS;
+    const remainingMs = Math.max(0, nextAllowed - now);
+    return {
+      blocked: remainingMs > 0,
+      cooldownUntil: remainingMs > 0 ? nextAllowed : null,
+      remainingMs,
+    };
+  }
+  function formatCooldownText(ms: number): string {
+    const totalMin = Math.max(1, Math.ceil(ms / 60_000));
+    const hours = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    if (hours > 0 && mins > 0) return `${hours} jam ${mins} menit`;
+    if (hours > 0) return `${hours} jam`;
+    return `${mins} menit`;
+  }
+
   app.get('/api/topup/orders', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.authedUser) {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
-    await refreshSharedServerConfigIfStale();
+    await refreshSharedServerConfigIfStale(true);
     const list = req.authedUser.isAdmin
       ? topupOrders.slice().reverse().slice(0, 100)
       : topupOrders
@@ -4264,7 +4296,16 @@ export function createApp() {
           .slice()
           .reverse()
           .slice(0, 40);
-    res.json({ ok: true, orders: list, packages: TOPUP_PACKAGES });
+    const cd = req.authedUser.isAdmin
+      ? { blocked: false, cooldownUntil: null, remainingMs: 0 }
+      : getUserTopUpCooldown(req.authedUser.email);
+    res.json({
+      ok: true,
+      orders: list,
+      packages: TOPUP_PACKAGES,
+      cooldownUntil: cd.cooldownUntil,
+      remainingCooldownMs: cd.remainingMs,
+    });
   });
 
   app.post('/api/topup/orders', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -4273,6 +4314,19 @@ export function createApp() {
       return;
     }
     await refreshSharedServerConfigIfStale(true);
+    const callerEmail = req.authedUser.email.toLowerCase();
+    if (!req.authedUser.isAdmin) {
+      const cd = getUserTopUpCooldown(callerEmail);
+      if (cd.blocked) {
+        res.status(429).json({
+          code: 'TOPUP_COOLDOWN',
+          cooldownUntil: cd.cooldownUntil,
+          remainingCooldownMs: cd.remainingMs,
+          error: `Anda sudah mengirim konfirmasi pembayaran. Harap tunggu ${formatCooldownText(cd.remainingMs)} lagi sebelum mengirim ulang.`,
+        });
+        return;
+      }
+    }
     const packageId = String(req.body?.packageId || '').trim();
     const senderName = typeof req.body?.senderName === 'string' ? req.body.senderName.trim().slice(0, 80) : '';
     const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 200) : '';
@@ -4291,9 +4345,10 @@ export function createApp() {
       res.status(400).json({ error: 'Wajib unggah foto/screenshot bukti transaksi pembelian berhasil (JPG/PNG/WebP).' });
       return;
     }
+    const nowIso = new Date().toISOString();
     const order: TopUpOrder = {
       id: `ord_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
-      email: req.authedUser.email.toLowerCase(),
+      email: callerEmail,
       name: req.authedUser.name,
       packageId: pkg.id,
       packageName: pkg.name,
@@ -4304,7 +4359,7 @@ export function createApp() {
       note,
       proofImage,
       status: 'pending',
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     };
     try {
       await persistOrdersToDb(order);
@@ -4324,20 +4379,32 @@ export function createApp() {
         topupOrders.splice(0, topupOrders.length - 300);
       }
     }
-    addNotification(
+    const adminNotif = addNotification(
       'admin',
       `Konfirmasi ${pkg.name} (${pkg.priceLabel})`,
-      `${req.authedUser.name} (${req.authedUser.email}) transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} untuk Upgrade ${pkg.name} (Bukti foto terlampir).`,
+      `${req.authedUser.name} (${callerEmail}) transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} untuk Upgrade ${pkg.name} (Bukti foto terlampir).`,
       'purchase_request'
     );
-    addNotification(
-      req.authedUser.email,
+    const userNotif = addNotification(
+      callerEmail,
       `Pesanan ${pkg.name} Diterima`,
       `Konfirmasi transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} beserta foto bukti sedang dicek Admin.`,
       'topup'
     );
+    if (isSqlConfigured()) {
+      await Promise.allSettled([
+        insertDbNotification(adminNotif),
+        insertDbNotification(userNotif),
+      ]);
+    }
     flushStoreSync();
-    res.status(201).json({ ok: true, order });
+    const cooldownUntil = Date.now() + TOPUP_ORDER_COOLDOWN_MS;
+    res.status(201).json({
+      ok: true,
+      order,
+      cooldownUntil: req.authedUser.isAdmin ? null : cooldownUntil,
+      remainingCooldownMs: req.authedUser.isAdmin ? 0 : TOPUP_ORDER_COOLDOWN_MS,
+    });
   });
 
   const processingTopUpIds = new Set<string>();

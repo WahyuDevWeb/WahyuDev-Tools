@@ -1144,6 +1144,14 @@ export function AuthGate({
                     <span>Daftar Akun Baru</span>
                   </motion.button>
 
+                  <button
+                    type="button"
+                    onClick={() => navigateScreen('reset')}
+                    className="w-full text-center font-mono text-xs font-bold text-[#F87171] hover:text-[#FCA5A5] hover:underline py-1 cursor-pointer"
+                  >
+                    Lupa Password? Reset via OTP Email
+                  </button>
+
                   <motion.button
                     type="button"
                     whileHover={{ y: -2 }}

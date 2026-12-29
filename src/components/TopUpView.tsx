@@ -83,6 +83,8 @@ export function TopUpView({
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [orders, setOrders] = useState<TopUpOrderItem[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
 
   const paymentSectionRef = useRef<HTMLElement | null>(null);
@@ -114,6 +116,11 @@ export function TopUpView({
       if (Array.isArray(data.orders)) {
         setOrders(data.orders as TopUpOrderItem[]);
       }
+      if (typeof data.cooldownUntil === 'number' && data.cooldownUntil > Date.now()) {
+        setCooldownUntil(data.cooldownUntil);
+      } else {
+        setCooldownUntil(null);
+      }
     } catch {
       // Ignore transient network error
     } finally {
@@ -125,7 +132,39 @@ export function TopUpView({
     loadOrders();
   }, [loadOrders]);
 
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const t = window.setInterval(() => {
+      const cur = Date.now();
+      setNowTs(cur);
+      if (cur >= cooldownUntil) {
+        setCooldownUntil(null);
+      }
+    }, 30_000);
+    return () => window.clearInterval(t);
+  }, [cooldownUntil]);
+
+  const remainingCooldownMs =
+    !isAdmin && cooldownUntil ? Math.max(0, cooldownUntil - nowTs) : 0;
+  const isCoolingDown = remainingCooldownMs > 0;
+
+  const formatCooldownRemaining = (ms: number) => {
+    const totalMin = Math.max(1, Math.ceil(ms / 60_000));
+    const hours = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    if (hours > 0 && mins > 0) return `${hours} jam ${mins} menit`;
+    if (hours > 0) return `${hours} jam`;
+    return `${mins} menit`;
+  };
+
   const handleSelectPackage = (pkg: TopUpPackage) => {
+    if (isCoolingDown) {
+      setBanner({
+        type: 'err',
+        text: `Anda sudah mengirim konfirmasi pembayaran. Harap tunggu ${formatCooldownRemaining(remainingCooldownMs)} lagi sebelum mengirim ulang.`,
+      });
+      return;
+    }
     setSelectedPkg(pkg);
     setSelectedMethod(null);
     setBanner(null);
@@ -135,6 +174,13 @@ export function TopUpView({
   };
 
   const handleSelectMethod = (method: 'seabank' | 'qris') => {
+    if (isCoolingDown) {
+      setBanner({
+        type: 'err',
+        text: `Anda sudah mengirim konfirmasi pembayaran. Harap tunggu ${formatCooldownRemaining(remainingCooldownMs)} lagi sebelum mengirim ulang.`,
+      });
+      return;
+    }
     setSelectedMethod(method);
     setBanner(null);
     window.setTimeout(() => {
@@ -219,18 +265,36 @@ export function TopUpView({
       }
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
+        if (resp.status === 429 && typeof data.cooldownUntil === 'number') {
+          setCooldownUntil(data.cooldownUntil);
+          setSelectedMethod(null);
+          setSelectedPkg(null);
+        }
         setBanner({ type: 'err', text: data.error || 'Gagal mengirim konfirmasi Upgrade VIP.' });
         return;
       }
       const methodLabel = selectedMethod === 'qris' ? 'QRIS' : 'SeaBank';
-      setBanner({
-        type: 'ok',
-        text: `Konfirmasi ${selectedPkg.name} (${selectedPkg.priceLabel}) via ${methodLabel} beserta bukti foto berhasil dikirim! Admin akan memverifikasi dan mengaktifkan ${selectedPkg.name} pada akun Anda.`,
-      });
+      const sentPkgName = selectedPkg.name;
+      const sentPriceLabel = selectedPkg.priceLabel;
       setSenderName('');
       setNote('');
       setProofImage('');
       setProofName('');
+      // Collapse confirmation form & selection immediately after success to prevent duplicate spam
+      setSelectedMethod(null);
+      setSelectedPkg(null);
+      if (!isAdmin) {
+        const nextAllowed =
+          typeof data.cooldownUntil === 'number'
+            ? data.cooldownUntil
+            : Date.now() + 24 * 60 * 60 * 1000;
+        setCooldownUntil(nextAllowed);
+        setNowTs(Date.now());
+      }
+      setBanner({
+        type: 'ok',
+        text: `Konfirmasi ${sentPkgName} (${sentPriceLabel}) via ${methodLabel} sudah masuk ke Admin! Form otomatis ditutup — Anda dapat mengirim ulang setelah 24 jam.`,
+      });
       loadOrders();
     } catch (err) {
       setBanner({
@@ -488,6 +552,27 @@ export function TopUpView({
 
   return (
     <div className="space-y-9 min-w-0">
+      {banner && (
+        <div className="fixed top-4 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-lg z-[80] shadow-[6px_6px_0px_#05070A]">
+          <AutoDismissAlert
+            show={Boolean(banner)}
+            messageKey={banner?.text}
+            variant={banner?.type === 'ok' ? 'ok' : 'err'}
+            prominent
+            icon={
+              banner?.type === 'ok' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+              )
+            }
+            onDismiss={() => setBanner(null)}
+          >
+            {banner?.text}
+          </AutoDismissAlert>
+        </div>
+      )}
+
       {/* Bold Manga Hero Header */}
       <motion.section
         initial={{ opacity: 0, y: 14 }}
@@ -683,7 +768,26 @@ export function TopUpView({
         </div>
 
         <AnimatePresence mode="wait">
-          {!selectedPkg ? (
+          {isCoolingDown ? (
+            <motion.div
+              key="cooldown-lock"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="manga-panel bg-[#131720] border-[#34D399]/60 p-6 text-center space-y-2.5"
+            >
+              <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#34D399]">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>KONFIRMASI SUDAH TERKIRIM KE ADMIN</span>
+              </div>
+              <div className="font-display text-lg text-[#E4E8F0]">
+                Tunggu {formatCooldownRemaining(remainingCooldownMs)} Lagi
+              </div>
+              <p className="text-xs text-[#8993A6] font-medium max-w-lg mx-auto leading-relaxed">
+                Demi mencegah duplikat di inbox Admin, konfirmasi pembayaran hanya bisa dikirim <strong>1x setiap 24 jam</strong>. Pesanan Anda sudah tersimpan dan tampil pada Riwayat Konfirmasi di bawah.
+              </p>
+            </motion.div>
+          ) : !selectedPkg ? (
             <motion.div
               key="no-pkg"
               initial={{ opacity: 0, y: 6 }}
@@ -777,27 +881,6 @@ export function TopUpView({
               {!selectedMethod && (
                 <div className="border-2 border-dashed border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3 text-center font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">
                   ↑ Klik salah satu tombol metode pembayaran di atas untuk menampilkan detail rekening / QRIS &amp; formulir bukti transfer.
-                </div>
-              )}
-
-              {banner && (
-                <div className="fixed top-4 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:inset-x-auto sm:w-full sm:max-w-lg z-[80] shadow-[6px_6px_0px_#05070A]">
-                  <AutoDismissAlert
-                    show={Boolean(banner)}
-                    messageKey={banner?.text}
-                    variant={banner?.type === 'ok' ? 'ok' : 'err'}
-                    prominent
-                    icon={
-                      banner?.type === 'ok' ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <ShieldAlert className="w-4 h-4 shrink-0" />
-                      )
-                    }
-                    onDismiss={() => setBanner(null)}
-                  >
-                    {banner?.text}
-                  </AutoDismissAlert>
                 </div>
               )}
 
