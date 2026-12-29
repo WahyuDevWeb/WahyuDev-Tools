@@ -2206,14 +2206,20 @@ const ToolCard = memo(function ToolCard({
       </div>
 
       <div className="pt-2.5 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
-        <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] inline-flex items-center gap-1">
+        <span
+          className={`font-mono text-[10px] font-bold inline-flex items-center gap-1 ${
+            tool.requiresKey
+              ? 'text-[#B45309] dark:text-[#FBBF24]'
+              : 'text-[#0F7B53] dark:text-[#34D399]'
+          }`}
+        >
           {tool.requiresKey ? (
             <>
-              <KeyRound className="w-3 h-3 text-[#92400E] dark:text-[#FBBF24]" />
-              <span>API KEY</span>
+              <KeyRound className="w-3 h-3 shrink-0" />
+              <span>VIP</span>
             </>
           ) : (
-            <span>Siap Pakai</span>
+            <span>Gratis</span>
           )}
         </span>
         <span className="font-display text-[#D61F26] dark:text-[#F87171] inline-flex items-center gap-1 shrink-0">

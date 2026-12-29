@@ -165,3 +165,163 @@ export function copyTextToClipboard(text: string): Promise<boolean> {
     return Promise.resolve(false);
   }
 }
+
+export function buildDownloadUrl(rawUrl: string, filename?: string): string {
+  const qs = new URLSearchParams();
+  qs.set('url', rawUrl);
+  if (filename) qs.set('name', filename);
+  return `/api/nexa/download?${qs.toString()}`;
+}
+
+export async function uploadImageForTool(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Pilih file gambar (PNG, JPG, WebP, atau GIF).');
+  }
+  if (file.size > 6 * 1024 * 1024) {
+    throw new Error('Ukuran foto maksimal 6 MB.');
+  }
+
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Gagal membaca file foto.'));
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+    reader.readAsDataURL(file);
+  });
+
+  const res = await fetch('/api/nexa/upload-image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dataUrl, filename: file.name }),
+  });
+
+  const body = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+  if (!res.ok || !body?.ok || !body.url) {
+    throw new Error(body?.error || 'Gagal mengunggah foto. Coba lagi sebentar.');
+  }
+  return body.url;
+}
+
+function loadHtmlImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Gagal memuat gambar sumber. Coba upload foto langsung dari galeri.'));
+    img.src = src;
+  });
+}
+
+export async function runLocalPngToJpg(imageSource: string): Promise<NexaMediaResult> {
+  const safeSrc = imageSource.startsWith('data:') || imageSource.startsWith('blob:')
+    ? imageSource
+    : buildDownloadUrl(imageSource, 'source.png');
+  const img = await loadHtmlImage(safeSrc);
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) throw new Error('Dimensi gambar tidak valid.');
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas tidak tersedia di browser.');
+
+  // Fill white matte behind transparent PNG regions
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Gagal mengonversi ke JPG.'))),
+      'image/jpeg',
+      0.94
+    );
+  });
+
+  return {
+    type: 'media',
+    mime: 'image/jpeg',
+    blobUrl: URL.createObjectURL(blob),
+    filename: `wahyudev-converted-${Date.now().toString().slice(-5)}.jpg`,
+  };
+}
+
+export async function runLocalImageToAscii(
+  imageSource: string
+): Promise<{ text: string; media: NexaMediaResult }> {
+  const safeSrc = imageSource.startsWith('data:') || imageSource.startsWith('blob:')
+    ? imageSource
+    : buildDownloadUrl(imageSource, 'source.png');
+  const img = await loadHtmlImage(safeSrc);
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) throw new Error('Dimensi gambar tidak valid.');
+
+  const cols = 88;
+  const aspect = ih / iw;
+  const rows = Math.max(16, Math.min(72, Math.round(cols * aspect * 0.52)));
+
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = cols;
+  sampleCanvas.height = rows;
+  const sCtx = sampleCanvas.getContext('2d');
+  if (!sCtx) throw new Error('Canvas tidak tersedia di browser.');
+  sCtx.drawImage(img, 0, 0, cols, rows);
+  const data = sCtx.getImageData(0, 0, cols, rows).data;
+
+  const charset = '@%#*+=-:. ';
+  const lines: string[] = [];
+  for (let y = 0; y < rows; y++) {
+    let line = '';
+    for (let x = 0; x < cols; x++) {
+      const idx = (y * cols + x) * 4;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      const charIdx = Math.min(charset.length - 1, Math.floor((lum / 255) * (charset.length - 1)));
+      line += charset[charIdx];
+    }
+    lines.push(line);
+  }
+  const text = lines.join('\n');
+
+  // Render crisp HD monochrome PNG of the ASCII artwork
+  const fontSize = 14;
+  const lineHeight = 16;
+  const charW = 8.4;
+  const pad = 28;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = Math.ceil(cols * charW + pad * 2);
+  outCanvas.height = Math.ceil(rows * lineHeight + pad * 2);
+  const oCtx = outCanvas.getContext('2d');
+  if (!oCtx) throw new Error('Canvas tidak tersedia di browser.');
+
+  oCtx.fillStyle = '#0C0F14';
+  oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+  oCtx.fillStyle = '#E4E8F0';
+  oCtx.font = `600 ${fontSize}px "JetBrains Mono", monospace`;
+  oCtx.textBaseline = 'top';
+  lines.forEach((ln, i) => {
+    oCtx.fillText(ln, pad, pad + i * lineHeight);
+  });
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    outCanvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Gagal menyimpan ASCII Art PNG.'))),
+      'image/png'
+    );
+  });
+
+  return {
+    text,
+    media: {
+      type: 'media',
+      mime: 'image/png',
+      blobUrl: URL.createObjectURL(blob),
+      filename: `wahyudev-ascii-${Date.now().toString().slice(-5)}.png`,
+    },
+  };
+}
+

@@ -7124,6 +7124,192 @@ export function createApp() {
     });
   });
 
+  const isPrivateOrUnsafeHost = (hostname: string): boolean => {
+    const h = hostname.toLowerCase().trim().replace(/^\[|\]$/g, '');
+    if (!h || h === 'localhost' || h === '::1' || h.endsWith('.local') || h.endsWith('.internal')) {
+      return true;
+    }
+    const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+      const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+      if (a === 10 || a === 127 || a === 0) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 192 && b === 168) return true;
+      if (a >= 224) return true;
+    }
+    if (h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
+    return false;
+  };
+
+  app.post('/api/nexa/upload-image', async (req: Request, res: Response) => {
+    try {
+      const body = req.body as { dataUrl?: unknown; filename?: unknown };
+      const dataUrl = typeof body?.dataUrl === 'string' ? body.dataUrl.trim() : '';
+      const rawName = typeof body?.filename === 'string' ? body.filename.trim() : 'foto.png';
+
+      const match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match) {
+        res.status(400).json({
+          ok: false,
+          error: 'Format foto harus PNG, JPG, WebP, atau GIF.',
+        });
+        return;
+      }
+
+      const mime = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+      const buffer = Buffer.from(match[2], 'base64');
+      if (buffer.length === 0 || buffer.length > 6 * 1024 * 1024) {
+        res.status(400).json({
+          ok: false,
+          error: 'Ukuran foto maksimal 6 MB.',
+        });
+        return;
+      }
+
+      const ext =
+        mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : mime === 'image/gif' ? 'gif' : 'jpg';
+      const safeBase =
+        rawName
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^a-z0-9_-]+/gi, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 32) || 'foto';
+      const finalName = `${safeBase}.${ext}`;
+
+      const fd = new FormData();
+      fd.append('file', new Blob([buffer], { type: mime }), finalName);
+
+      const uploadRes = await fetch('https://tmpfiles.org/api/v1/upload', {
+        method: 'POST',
+        body: fd,
+        signal: AbortSignal.timeout(20000),
+      });
+
+      if (!uploadRes.ok) {
+        res.status(502).json({
+          ok: false,
+          error: 'Server upload foto sedang sibuk. Coba lagi sebentar.',
+        });
+        return;
+      }
+
+      const payload = (await uploadRes.json()) as { status?: string; data?: { url?: string } };
+      const pageUrl = typeof payload?.data?.url === 'string' ? payload.data.url.trim() : '';
+      if (!pageUrl) {
+        res.status(502).json({
+          ok: false,
+          error: 'Gagal mendapatkan tautan foto hasil upload.',
+        });
+        return;
+      }
+
+      // Convert https://tmpfiles.org/<id>/<file> -> https://tmpfiles.org/dl/<id>/<file>
+      const directUrl = pageUrl.replace(/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i, 'https://tmpfiles.org/dl/');
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        url: directUrl,
+        filename: finalName,
+      });
+    } catch {
+      res.status(502).json({
+        ok: false,
+        error: 'Tidak dapat mengunggah foto saat ini. Coba gunakan URL gambar atau coba lagi.',
+      });
+    }
+  });
+
+  app.get('/api/nexa/download', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    const rawName = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({ ok: false, error: 'URL unduhan kosong.' });
+      return;
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      res.status(400).json({ ok: false, error: 'URL unduhan tidak valid.' });
+      return;
+    }
+
+    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || isPrivateOrUnsafeHost(parsed.hostname)) {
+      res.status(403).json({ ok: false, error: 'Alamat unduhan tidak diizinkan.' });
+      return;
+    }
+
+    try {
+      const upstream = await fetch(parsed.toString(), {
+        method: 'GET',
+        redirect: 'follow',
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: '*/*',
+        },
+      });
+
+      if (!upstream.ok) {
+        res.status(upstream.status).json({
+          ok: false,
+          error: `Gagal mengunduh file (status ${upstream.status}).`,
+        });
+        return;
+      }
+
+      const ct = (upstream.headers.get('content-type') || 'application/octet-stream').toLowerCase();
+      if (ct.includes('text/html')) {
+        res.status(422).json({
+          ok: false,
+          error: 'Tautan ini mengarah ke halaman web, bukan file media langsung.',
+        });
+        return;
+      }
+
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      const extFromCt = ct.includes('video/mp4')
+        ? 'mp4'
+        : ct.includes('video/')
+          ? 'mp4'
+          : ct.includes('audio/mpeg') || ct.includes('audio/mp3')
+            ? 'mp3'
+            : ct.includes('audio/')
+              ? 'mp3'
+              : ct.includes('image/png')
+                ? 'png'
+                : ct.includes('image/webp')
+                  ? 'webp'
+                  : ct.includes('image/gif')
+                    ? 'gif'
+                    : ct.includes('image/jpeg') || ct.includes('image/jpg')
+                      ? 'jpg'
+                      : 'bin';
+      const cleanedName =
+        rawName
+          .replace(/[^a-z0-9._-]+/gi, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 64) || `wahyudev-media-${Date.now().toString().slice(-5)}.${extFromCt}`;
+      const finalFile = /\.[a-z0-9]{2,5}$/i.test(cleanedName) ? cleanedName : `${cleanedName}.${extFromCt}`;
+
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Type', ct);
+      res.setHeader('Content-Length', String(buf.length));
+      res.setHeader('Content-Disposition', `attachment; filename="${finalFile}"`);
+      res.send(buf);
+    } catch {
+      res.status(502).json({
+        ok: false,
+        error: 'Gagal mengambil file unduhan dari server sumber.',
+      });
+    }
+  });
+
   app.get('/api/nexa', async (req: Request, res: Response) => {
     const rawPath = typeof req.query.path === 'string' ? req.query.path : '';
     const allowedPath = resolveAllowedNexaPath(rawPath);
@@ -7184,6 +7370,19 @@ export function createApp() {
     try {
       let upstreamRes = await runUpstreamRequest(initialTargetUrl.toString());
       let contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+
+      // Auto-fallback for removebgv2 when upstream Cloudflare returns 502/503/504
+      if (allowedPath === '/api/removebgv2/' && upstreamRes.status >= 502) {
+        const fbUrl = new URL(`${NEXA_ORIGIN}/tools/remove/`);
+        for (const [k, v] of initialTargetUrl.searchParams.entries()) {
+          fbUrl.searchParams.set(k, v);
+        }
+        const fbRes = await runUpstreamRequest(fbUrl.toString());
+        if (fbRes.ok || fbRes.status < 500) {
+          upstreamRes = fbRes;
+          contentType = (upstreamRes.headers.get('content-type') || '').toLowerCase();
+        }
+      }
 
       // If keyed tool gets rejected (401/403 or invalid key JSON) and auto-login is configured, refresh session + key once
       const shouldInspectKeyRetry =

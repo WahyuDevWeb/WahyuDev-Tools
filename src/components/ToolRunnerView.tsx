@@ -6,20 +6,28 @@ import {
   Download,
   ExternalLink,
   Heart,
+  ImagePlus,
   KeyRound,
   Loader2,
+  Maximize2,
   Play,
   RefreshCw,
+  Upload,
   Volume2,
+  X,
 } from 'lucide-react';
 import { CATEGORY_MAP } from '../data/toolsCatalog';
 import {
+  buildDownloadUrl,
   callNexa,
   copyTextToClipboard,
+  runLocalImageToAscii,
+  runLocalPngToJpg,
   safeUrl,
+  uploadImageForTool,
   type NexaMediaResult,
 } from '../lib/nexaApi';
-import type { ToolDefinition } from '../types/tools';
+import type { ToolDefinition, ToolField } from '../types/tools';
 import { DoaView, QuranView, SholatView } from './IslamiTools';
 import { KomikuView } from './KomikuReader';
 import { ToolIcon } from './ToolIcon';
@@ -32,6 +40,53 @@ interface ToolRunnerViewProps {
   onBack: () => void;
 }
 
+const IMAGE_TOOL_IDS = new Set([
+  'iqc-dark',
+  'ttqc-quote',
+  'qcwa-chat',
+  'fake-ml',
+  'ig-story',
+  'fake-call',
+  'ai-imgtoprompt',
+  'tools-removebg',
+  'tools-removebg-v2',
+  'tools-remini',
+  'tools-pngtojpg',
+  'tools-pngtoascii',
+  'tools-upscale',
+]);
+
+const LOCAL_CONVERTER_IDS = new Set(['tools-pngtojpg', 'tools-pngtoascii']);
+
+function isImageInputField(tool: ToolDefinition, field: ToolField): boolean {
+  if (field.type === 'select' || field.type === 'textarea' || field.type === 'number') {
+    return false;
+  }
+  const fk = field.key.toLowerCase();
+  const fl = field.label.toLowerCase();
+  if (
+    fk === 'avatar' ||
+    fk === 'photo' ||
+    fk === 'pp' ||
+    fk === 'ppurl' ||
+    fk.includes('img') ||
+    fk.includes('image') ||
+    fk.includes('foto') ||
+    fk.includes('pic') ||
+    fk.includes('cover')
+  ) {
+    return true;
+  }
+  if (field.type === 'url' && IMAGE_TOOL_IDS.has(tool.id)) return true;
+  if (
+    field.type === 'url' &&
+    /(foto|gambar|avatar|photo|image|png|jpg|profil)/i.test(fl)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function buildInitialValues(tool: ToolDefinition): Record<string, string> {
   const vals: Record<string, string> = {};
   for (const f of tool.fields) {
@@ -40,10 +95,50 @@ function buildInitialValues(tool: ToolDefinition): Record<string, string> {
   return vals;
 }
 
-function collectMediaLinks(obj: unknown, depth = 0): { images: string[]; videos: string[]; audios: string[]; links: { label: string; url: string }[] } {
-  const images: string[] = [];
-  const videos: string[] = [];
-  const audios: string[] = [];
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Gagal membaca file gambar.'));
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function scoreMediaQuality(url: string, keyName: string): number {
+  const s = `${keyName} ${url}`.toLowerCase();
+  let score = 0;
+  if (/(original|origin|fullsize|full_res|maxres|uhd|4k|1080)/.test(s)) score += 60;
+  if (/(^|[_\W])hd([_\W]|$)|nowm|no_watermark|nowatermark|high|raw/.test(s)) score += 40;
+  if (/(result|output|image_url|download_url|media_url)/.test(s)) score += 20;
+  if (/(sd|preview|small|mini|low)/.test(s)) score -= 25;
+  if (/(thumb|thumbnail|tiny)/.test(s)) score -= 45;
+  return score;
+}
+
+function guessExtFromUrl(url: string, fallback: string): string {
+  const m = url.toLowerCase().match(/\.([a-z0-9]{3,4})(\?|#|$)/);
+  if (m && ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'webm', 'mov', 'mp3', 'm4a', 'wav', 'ogg'].includes(m[1])) {
+    return m[1];
+  }
+  return fallback;
+}
+
+function collectMediaLinks(
+  obj: unknown,
+  kindHint?: ToolDefinition['kind'],
+  depth = 0
+): {
+  images: string[];
+  videos: string[];
+  audios: string[];
+  links: { label: string; url: string }[];
+} {
+  const rawImages: { url: string; score: number }[] = [];
+  const rawVideos: { url: string; score: number }[] = [];
+  const rawAudios: { url: string; score: number }[] = [];
   const links: { label: string; url: string }[] = [];
   const seen = new Set<string>();
 
@@ -54,16 +149,55 @@ function collectMediaLinks(obj: unknown, depth = 0): { images: string[]; videos:
       if (!url || seen.has(url)) return;
       const lower = url.toLowerCase();
       const lk = keyName.toLowerCase();
-      if (/\.(png|jpg|jpeg|webp|gif)(\?|$)/.test(lower) || lk.includes('avatar') || lk.includes('thumb') || lk.includes('cover') || lk.includes('image') || lk.includes('photo') || lk === 'pp') {
+      const isTmpfilesDl = lower.includes('tmpfiles.org/dl/');
+
+      const looksLikeVideo =
+        /\.(mp4|webm|mov|m3u8)(\?|$)/.test(lower) ||
+        lk.includes('video') ||
+        lk === 'hd' ||
+        lk === 'sd' ||
+        lk.includes('nowm') ||
+        lk.includes('play_url');
+      const looksLikeAudio =
+        /\.(mp3|m4a|wav|ogg|flac)(\?|$)/.test(lower) ||
+        lk.includes('audio') ||
+        lk.includes('music') ||
+        lk.includes('mp3') ||
+        lk.includes('sound');
+      const looksLikeImage =
+        /\.(png|jpg|jpeg|webp|gif|bmp)(\?|$)/.test(lower) ||
+        lk.includes('avatar') ||
+        lk.includes('thumb') ||
+        lk.includes('cover') ||
+        lk.includes('image') ||
+        lk.includes('img') ||
+        lk.includes('photo') ||
+        lk.includes('picture') ||
+        lk.includes('poster') ||
+        lk.includes('screenshot') ||
+        lk.includes('result') ||
+        lk.includes('original') ||
+        lk === 'pp' ||
+        lk === 'hd_url' ||
+        (isTmpfilesDl && !looksLikeVideo && !looksLikeAudio) ||
+        (kindHint === 'image' && (lk === 'url' || lk === 'link' || lk === 'data' || lk === 'output'));
+
+      if (looksLikeVideo && !/\.(png|jpg|jpeg|webp|gif)(\?|$)/.test(lower)) {
         seen.add(url);
-        images.push(url);
-      } else if (/\.(mp4|webm|mov)(\?|$)/.test(lower) || lk.includes('video') || lk === 'hd' || lk === 'sd') {
+        rawVideos.push({ url, score: scoreMediaQuality(url, lk) });
+      } else if (looksLikeAudio) {
         seen.add(url);
-        videos.push(url);
-      } else if (/\.(mp3|m4a|wav|ogg)(\?|$)/.test(lower) || lk.includes('audio') || lk.includes('music') || lk.includes('mp3')) {
+        rawAudios.push({ url, score: scoreMediaQuality(url, lk) });
+      } else if (looksLikeImage) {
         seen.add(url);
-        audios.push(url);
-      } else if (lk.includes('url') || lk.includes('link') || lk.includes('download')) {
+        rawImages.push({ url, score: scoreMediaQuality(url, lk) });
+      } else if (
+        lk.includes('url') ||
+        lk.includes('link') ||
+        lk.includes('download') ||
+        lk === 'dl' ||
+        lk === 'href'
+      ) {
         seen.add(url);
         links.push({ label: keyName || 'Buka Tautan', url });
       }
@@ -81,7 +215,17 @@ function collectMediaLinks(obj: unknown, depth = 0): { images: string[]; videos:
   };
 
   walk(obj, '', depth);
-  return { images: images.slice(0, 8), videos: videos.slice(0, 4), audios: audios.slice(0, 4), links: links.slice(0, 10) };
+
+  rawImages.sort((a, b) => b.score - a.score);
+  rawVideos.sort((a, b) => b.score - a.score);
+  rawAudios.sort((a, b) => b.score - a.score);
+
+  return {
+    images: rawImages.map((x) => x.url).slice(0, 12),
+    videos: rawVideos.map((x) => x.url).slice(0, 6),
+    audios: rawAudios.map((x) => x.url).slice(0, 6),
+    links: links.slice(0, 12),
+  };
 }
 
 function extractFlatFields(obj: unknown): { key: string; value: string }[] {
@@ -135,6 +279,11 @@ function extractArrayItems(payload: unknown): Record<string, unknown>[] {
   return [];
 }
 
+function makeDownloadName(toolId: string, idx: number, ext: string): string {
+  const clean = toolId.replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+  return `wahyudev-${clean}-${idx + 1}.${ext}`;
+}
+
 export function ToolRunnerView({
   tool,
   isFavorite,
@@ -147,11 +296,18 @@ export function ToolRunnerView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mediaResult, setMediaResult] = useState<NexaMediaResult | null>(null);
+  const [asciiText, setAsciiText] = useState('');
   const [jsonResult, setJsonResult] = useState<unknown>(null);
   const [copied, setCopied] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [sfxAudio, setSfxAudio] = useState<string | null>(null);
   const [sfxLoading, setSfxLoading] = useState<string | null>(null);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<Record<string, string>>({});
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const [localFileNames, setLocalFileNames] = useState<Record<string, string>>({});
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [lightboxName, setLightboxName] = useState<string>('wahyudev-hd.png');
 
   const isSpecialView =
     tool.kind === 'quran' ||
@@ -159,12 +315,20 @@ export function ToolRunnerView({
     tool.kind === 'doa' ||
     tool.kind === 'komik';
 
+  const isLocalConverter = LOCAL_CONVERTER_IDS.has(tool.id);
+
   useEffect(() => {
     setValues(buildInitialValues(tool));
     setError('');
     setJsonResult(null);
+    setAsciiText('');
     setShowRaw(false);
     setSfxAudio(null);
+    setUploadingField(null);
+    setUploadError({});
+    setLocalPreviews({});
+    setLocalFileNames({});
+    setLightboxSrc(null);
     setMediaResult((prev) => {
       if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
       return null;
@@ -183,11 +347,92 @@ export function ToolRunnerView({
     };
   }, [mediaResult]);
 
+  useEffect(() => {
+    if (!lightboxSrc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxSrc(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxSrc]);
+
+  const handleImageUpload = async (fieldKey: string, file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setUploadError((prev) => ({
+        ...prev,
+        [fieldKey]: 'Format harus gambar (PNG, JPG, WebP, atau GIF).',
+      }));
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setUploadError((prev) => ({
+        ...prev,
+        [fieldKey]: 'Ukuran foto maksimal 6 MB.',
+      }));
+      return;
+    }
+
+    setUploadError((prev) => {
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+    setError('');
+
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      setLocalPreviews((prev) => ({ ...prev, [fieldKey]: dataUrl }));
+      setLocalFileNames((prev) => ({ ...prev, [fieldKey]: file.name }));
+
+      if (isLocalConverter) {
+        // Local HD Canvas converters do not need external upload.
+        return;
+      }
+
+      setUploadingField(fieldKey);
+      const hostedUrl = await uploadImageForTool(file);
+      setValues((prev) => ({ ...prev, [fieldKey]: hostedUrl }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengunggah foto.';
+      setUploadError((prev) => ({ ...prev, [fieldKey]: msg }));
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  const clearUploadedImage = (fieldKey: string) => {
+    setLocalPreviews((prev) => {
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+    setLocalFileNames((prev) => {
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+    setUploadError((prev) => {
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+    if (isLocalConverter) {
+      setValues((prev) => ({ ...prev, [fieldKey]: '' }));
+    }
+  };
+
   const runTool = async (overrideVals?: Record<string, string>) => {
+    if (uploadingField) {
+      setError('Tunggu sebentar hingga proses unggah foto selesai.');
+      return;
+    }
+
     const activeVals = overrideVals ?? values;
     for (const f of tool.fields) {
-      if (f.required && !(activeVals[f.key] || '').trim()) {
-        setError(`Mohon isi kolom "${f.label}" terlebih dahulu.`);
+      const hasLocal = Boolean(isLocalConverter && localPreviews[f.key]);
+      if (f.required && !hasLocal && !(activeVals[f.key] || '').trim()) {
+        setError(`Mohon isi atau upload "${f.label}" terlebih dahulu.`);
         return;
       }
     }
@@ -195,6 +440,7 @@ export function ToolRunnerView({
     setLoading(true);
     setError('');
     setJsonResult(null);
+    setAsciiText('');
     setSfxAudio(null);
     setMediaResult((prev) => {
       if (prev?.blobUrl) URL.revokeObjectURL(prev.blobUrl);
@@ -202,6 +448,21 @@ export function ToolRunnerView({
     });
 
     try {
+      if (tool.id === 'tools-pngtojpg') {
+        const src = localPreviews.url || (activeVals.url || '').trim();
+        const media = await runLocalPngToJpg(src);
+        setMediaResult(media);
+        return;
+      }
+
+      if (tool.id === 'tools-pngtoascii') {
+        const src = localPreviews.url || (activeVals.url || '').trim();
+        const out = await runLocalImageToAscii(src);
+        setAsciiText(out.text);
+        setMediaResult(out.media);
+        return;
+      }
+
       const params: Record<string, string | undefined> = {
         ...(tool.fixedParams || {}),
         ...activeVals,
@@ -228,12 +489,17 @@ export function ToolRunnerView({
     }
   };
 
+  const openLightbox = (src: string, filename = 'wahyudev-hd.png') => {
+    setLightboxSrc(src);
+    setLightboxName(filename);
+  };
+
   const playSfxDetail = async (rawUrl: string) => {
     setSfxLoading(rawUrl);
     try {
       const res = await callNexa('/api/soundeffect/detail', { url: rawUrl });
       if (res.type === 'json') {
-        const extracted = collectMediaLinks(res.data);
+        const extracted = collectMediaLinks(res.data, tool.kind);
         if (extracted.audios[0]) {
           setSfxAudio(extracted.audios[0]);
         } else if (extracted.links[0]) {
@@ -252,13 +518,13 @@ export function ToolRunnerView({
     (tool.kind === 'news' || tool.kind === 'lahelu' || tool.kind === 'sfx') && jsonResult
       ? extractArrayItems(jsonResult)
       : [];
-  const extractedMedia = jsonResult ? collectMediaLinks(jsonResult) : null;
+  const extractedMedia = jsonResult ? collectMediaLinks(jsonResult, tool.kind) : null;
   const flatFields = jsonResult ? extractFlatFields(jsonResult) : [];
 
   return (
     <div className="space-y-6">
       {/* Tool Header Bar */}
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#12151B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
           <button
             type="button"
@@ -270,9 +536,9 @@ export function ToolRunnerView({
           </button>
 
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8993A6]">
               {category && (
-                <span className="text-[#0A0A0A] dark:text-[#E6E9EF]">
+                <span className="text-[#0A0A0A] dark:text-[#E4E8F0]">
                   {category.chapterCode}. {category.shortLabel}
                 </span>
               )}
@@ -282,24 +548,25 @@ export function ToolRunnerView({
                   <span className="text-[#D61F26] dark:text-[#F87171]">{tool.badge}</span>
                 </>
               )}
-              {tool.requiresKey && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span
-                    className={`inline-flex items-center gap-1 ${
-                      apiKeyConfigured ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#B45309] dark:text-[#FBBF24]'
-                    }`}
-                  >
-                    <KeyRound className="w-3 h-3" />
-                    <span>{apiKeyConfigured ? 'Key aktif' : 'Perlu server key'}</span>
-                  </span>
-                </>
+              <span aria-hidden="true">·</span>
+              {tool.requiresKey ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#F59E0B]/60 bg-[#F59E0B]/10 text-[#B45309] dark:text-[#FBBF24] text-[10px] font-black tracking-wider">
+                  <KeyRound className="w-3 h-3" />
+                  <span>VIP</span>
+                  {!apiKeyConfigured && (
+                    <span className="font-semibold opacity-85">· Key belum aktif</span>
+                  )}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#10B981]/50 bg-[#10B981]/10 text-[#0F7B53] dark:text-[#34D399] text-[10px] font-black tracking-wider">
+                  Gratis
+                </span>
               )}
             </div>
-            <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] dark:text-[#E6E9EF] leading-tight">
+            <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] dark:text-[#E4E8F0] leading-tight">
               {tool.title}
             </h2>
-            <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#8B95A7] font-medium">
+            <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#8993A6] font-medium">
               {tool.subtitle}
             </p>
           </div>
@@ -309,7 +576,7 @@ export function ToolRunnerView({
           type="button"
           onClick={onToggleFavorite}
           className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 self-start sm:self-center ${
-            isFavorite ? 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#D61F26] dark:text-[#F87171]' : ''
+            isFavorite ? 'bg-[#ECEAE3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171]' : ''
           }`}
         >
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26] dark:text-[#F87171]' : ''}`} />
@@ -332,95 +599,188 @@ export function ToolRunnerView({
               e.preventDefault();
               void runTool();
             }}
-            className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#12151B] space-y-4"
+            className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
           >
-            <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-3">
-              <div className="w-9 h-9 bg-[#0A0A0A] text-[#FAF8F3] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3">
+              <div className="w-9 h-9 bg-[#0A0A0A] text-[#E4E8F0] flex items-center justify-center shrink-0">
                 <ToolIcon name={tool.icon} className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF]">
+                <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
                   Panel Input
                 </h3>
-                <p className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
+                <p className="font-mono text-[10px] text-[#52504A] dark:text-[#8993A6]">
                   {tool.fields.length === 0 ? 'Otomatis dijalankan' : `${tool.fields.length} parameter`}
                 </p>
               </div>
             </div>
 
             {tool.requiresKey && !apiKeyConfigured && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-3.5 text-xs text-[#B45309] dark:text-[#FBBF24] font-semibold leading-relaxed">
-                Fitur ini membutuhkan API Key NexaDev. Silakan aktifkan Auto-Login NexaDev di Panel Admin atau atur variabel{' '}
-                <code className="font-mono bg-white dark:bg-[#12151B] px-1 border border-[#0A0A0A]/20 dark:border-[#2E3646]/20">NEXA_API_KEY</code> di server.
+              <div className="border-2 border-[#F59E0B]/60 bg-[#F59E0B]/10 p-3.5 text-xs text-[#B45309] dark:text-[#FBBF24] font-semibold leading-relaxed">
+                Tool VIP ini membutuhkan API Key NexaDev. Aktifkan Auto-Login NexaDev di Panel Admin untuk memakai fitur ini.
               </div>
             )}
 
             {tool.fields.length === 0 ? (
-              <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium leading-relaxed">
+              <p className="text-xs text-[#52504A] dark:text-[#8993A6] font-medium leading-relaxed">
                 Klik tombol di bawah untuk memuat hasil terbaru secara langsung.
               </p>
             ) : (
-              <div className="space-y-3.5">
-                {tool.fields.map((field) => (
-                  <label key={field.key} className="block space-y-1.5">
-                    <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] flex items-center justify-between">
-                      <span>{field.label}</span>
-                      {field.required && (
-                        <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#F87171]">WAJIB</span>
+              <div className="space-y-4">
+                {tool.fields.map((field) => {
+                  const acceptsImage = isImageInputField(tool, field);
+                  const isUploading = uploadingField === field.key;
+                  const localPreview = localPreviews[field.key];
+                  const localName = localFileNames[field.key];
+                  const fieldUploadErr = uploadError[field.key];
+
+                  return (
+                    <div key={field.key} className="space-y-1.5">
+                      <label htmlFor={`field-${tool.id}-${field.key}`} className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] flex items-center justify-between">
+                        <span>{field.label}</span>
+                        {field.required && (
+                          <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#F87171]">WAJIB</span>
+                        )}
+                      </label>
+
+                      {field.type === 'textarea' ? (
+                        <textarea
+                          id={`field-${tool.id}-${field.key}`}
+                          rows={3}
+                          value={values[field.key] ?? ''}
+                          onChange={(e) =>
+                            setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                          }
+                          placeholder={field.placeholder}
+                          className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium resize-y"
+                        />
+                      ) : field.type === 'select' ? (
+                        <select
+                          id={`field-${tool.id}-${field.key}`}
+                          value={values[field.key] ?? field.defaultValue ?? ''}
+                          onChange={(e) =>
+                            setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                          }
+                          className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-bold"
+                        >
+                          {(field.options || []).map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          id={`field-${tool.id}-${field.key}`}
+                          type={field.type}
+                          value={values[field.key] ?? ''}
+                          onChange={(e) =>
+                            setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                          }
+                          placeholder={
+                            acceptsImage && isLocalConverter
+                              ? 'Atau tempel URL gambar (opsional jika upload)'
+                              : field.placeholder
+                          }
+                          className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium"
+                        />
                       )}
-                    </span>
-                    {field.type === 'textarea' ? (
-                      <textarea
-                        rows={3}
-                        value={values[field.key] ?? ''}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-                        }
-                        placeholder={field.placeholder}
-                        className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium resize-y"
-                      />
-                    ) : field.type === 'select' ? (
-                      <select
-                        value={values[field.key] ?? field.defaultValue ?? ''}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-                        }
-                        className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-bold"
-                      >
-                        {(field.options || []).map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        type={field.type}
-                        value={values[field.key] ?? ''}
-                        onChange={(e) =>
-                          setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
-                        }
-                        placeholder={field.placeholder}
-                        className="manga-input w-full px-3 py-2.5 text-xs sm:text-sm font-medium"
-                      />
-                    )}
-                    {field.helper && (
-                      <span className="block text-[10px] text-[#52504A] dark:text-[#8B95A7]">{field.helper}</span>
-                    )}
-                  </label>
-                ))}
+
+                      {acceptsImage && (
+                        <div className="space-y-2 pt-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="manga-btn-paper px-3 py-1.5 text-[11px] inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/gif"
+                                className="hidden"
+                                disabled={isUploading}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0] || null;
+                                  void handleImageUpload(field.key, f);
+                                  e.target.value = '';
+                                }}
+                              />
+                              {isUploading ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E5484D]" />
+                                  <span>Mengunggah...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3.5 h-3.5 text-[#E5484D]" />
+                                  <span>{localPreview ? 'Ganti Foto Galeri' : 'Upload Foto dari Galeri'}</span>
+                                </>
+                              )}
+                            </label>
+                            {isLocalConverter && (
+                              <span className="font-mono text-[10px] text-[#34D399]">
+                                Proses lokal HD
+                              </span>
+                            )}
+                          </div>
+
+                          {fieldUploadErr && (
+                            <p className="text-[11px] font-semibold text-[#F87171]">{fieldUploadErr}</p>
+                          )}
+
+                          {localPreview && (
+                            <div className="flex items-center gap-3 p-2 border border-[#2B3444] bg-[#0C0F14]">
+                              <img
+                                src={localPreview}
+                                alt={localName || 'Preview foto'}
+                                className="w-12 h-12 object-cover border border-[#2B3444] shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-bold text-[#E4E8F0] truncate">
+                                  {localName || 'Foto terpilih'}
+                                </p>
+                                <p className="font-mono text-[10px] text-[#34D399]">
+                                  {isUploading
+                                    ? 'Menyiapkan tautan HD...'
+                                    : isLocalConverter
+                                    ? 'Siap diproses HD'
+                                    : fieldUploadErr
+                                    ? 'Gagal unggah'
+                                    : 'Foto HD siap digunakan'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => clearUploadedImage(field.key)}
+                                aria-label="Hapus foto"
+                                className="p-1.5 text-[#8993A6] hover:text-[#F87171] cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {field.helper && (
+                        <span className="block text-[10px] text-[#52504A] dark:text-[#8993A6]">{field.helper}</span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || Boolean(uploadingField)}
               className="manga-btn-crimson w-full py-3 px-5 text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Memproses...</span>
+                </>
+              ) : uploadingField ? (
+                <>
+                  <ImagePlus className="w-4 h-4 animate-pulse" />
+                  <span>Mengunggah Foto...</span>
                 </>
               ) : (
                 <>
@@ -432,9 +792,9 @@ export function ToolRunnerView({
           </form>
 
           {/* Right Panel: Output Stage */}
-          <div className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0B0D10] screentone-light space-y-4 min-h-[300px]">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-3 bg-[#FFFFFF] dark:bg-[#12151B] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
-              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF]">
+          <div className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px]">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3 bg-[#FFFFFF] dark:bg-[#131720] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
+              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
                 Hasil Output
               </span>
               <div className="flex items-center gap-2">
@@ -442,7 +802,7 @@ export function ToolRunnerView({
                   <button
                     type="button"
                     onClick={() => setShowRaw((s) => !s)}
-                    className="manga-tap px-2.5 py-1 border border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] font-mono text-[10px] font-bold cursor-pointer"
+                    className="manga-tap px-2.5 py-1 border border-[#0A0A0A] dark:border-[#2B3444] bg-[#FAF8F3] dark:bg-[#0C0F14] font-mono text-[10px] font-bold cursor-pointer"
                   >
                     {showRaw ? 'Tampilan Rapi' : 'Data Mentah'}
                   </button>
@@ -451,36 +811,36 @@ export function ToolRunnerView({
             </div>
 
             {error && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]">
+              <div className="border-2 border-[#0A0A0A] dark:border-[#E5484D]/60 bg-[#FAF8F3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]">
                 {error}
               </div>
             )}
 
             {loading && (
               <div className="py-16 text-center space-y-3">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#D61F26] dark:text-[#F87171]" />
-                <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">
-                  Menghubungi layanan WahyuDev Tools...
+                <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#D61F26] dark:text-[#E5484D]" />
+                <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8993A6]">
+                  {isLocalConverter ? 'Merender hasil HD di browser...' : 'Menghubungi layanan WahyuDev Tools...'}
                 </p>
               </div>
             )}
 
-            {!loading && !error && !mediaResult && jsonResult === null && (
+            {!loading && !error && !mediaResult && !asciiText && jsonResult === null && (
               <div className="py-16 text-center space-y-2">
-                <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] flex items-center justify-center">
+                <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#E5484D] flex items-center justify-center">
                   <ToolIcon name={tool.icon} className="w-5 h-5" />
                 </div>
-                <p className="font-display text-base text-[#0A0A0A] dark:text-[#E6E9EF]">Siap Dijalankan</p>
-                <p className="text-xs text-[#52504A] dark:text-[#8B95A7] max-w-xs mx-auto font-medium">
+                <p className="font-display text-base text-[#0A0A0A] dark:text-[#E4E8F0]">Siap Dijalankan</p>
+                <p className="text-xs text-[#52504A] dark:text-[#8993A6] max-w-xs mx-auto font-medium">
                   Lengkapi kolom di panel sebelah kiri lalu tekan <strong>Jalankan Tool</strong>.
                 </p>
               </div>
             )}
 
-            {/* Binary Media Result */}
+            {/* Binary Media Result (and Local HD Converters) */}
             {!loading && mediaResult && (
               <div className="space-y-4">
-                <div className="border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#05070A] bg-[#0A0A0A] overflow-hidden">
+                <div className="relative border-[3px] border-[#0A0A0A] dark:border-[#2B3444] shadow-[5px_5px_0px_#0A0A0A] dark:shadow-[5px_5px_0px_#05070A] bg-[#0C0F14] overflow-hidden group">
                   {mediaResult.mime.startsWith('video/') ? (
                     <video
                       src={mediaResult.blobUrl}
@@ -488,18 +848,36 @@ export function ToolRunnerView({
                       autoPlay
                       loop
                       playsInline
-                      className="w-full max-h-[520px] mx-auto"
+                      className="w-full max-h-[600px] mx-auto"
                     />
                   ) : mediaResult.mime.startsWith('audio/') ? (
-                    <div className="p-6 bg-[#FFFFFF] dark:bg-[#12151B]">
+                    <div className="p-6 bg-[#FFFFFF] dark:bg-[#131720]">
                       <audio src={mediaResult.blobUrl} controls className="w-full" />
                     </div>
                   ) : (
-                    <img
-                      src={mediaResult.blobUrl}
-                      alt={tool.title}
-                      className="w-full h-auto max-h-[540px] object-contain mx-auto bg-[#FFFFFF] dark:bg-[#12151B]"
-                    />
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openLightbox(mediaResult.blobUrl, mediaResult.filename)}
+                        className="block w-full cursor-zoom-in"
+                        title="Klik untuk perbesar HD"
+                      >
+                        <img
+                          src={mediaResult.blobUrl}
+                          alt={tool.title}
+                          decoding="async"
+                          className="w-full h-auto max-h-[680px] object-contain mx-auto bg-[#0C0F14]"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openLightbox(mediaResult.blobUrl, mediaResult.filename)}
+                        className="absolute top-2.5 right-2.5 px-2.5 py-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:border-[#E5484D]"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        <span>Perbesar HD</span>
+                      </button>
+                    </>
                   )}
                 </div>
 
@@ -510,9 +888,25 @@ export function ToolRunnerView({
                     className="manga-btn-ink px-5 py-2.5 text-xs inline-flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Simpan File</span>
+                    <span>Unduh HD ({mediaResult.filename.split('.').pop()?.toUpperCase()})</span>
                   </a>
+                  {asciiText && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(asciiText)}
+                      className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copied ? <Check className="w-4 h-4 text-[#34D399]" /> : <Copy className="w-4 h-4" />}
+                      <span>{copied ? 'Teks ASCII Disalin' : 'Salin Teks ASCII'}</span>
+                    </button>
+                  )}
                 </div>
+
+                {asciiText && (
+                  <pre className="bg-[#0C0F14] text-[#E4E8F0] border-2 border-[#2B3444] p-3.5 text-[9px] sm:text-[10px] leading-[1.15] font-mono overflow-x-auto max-h-[380px] select-all">
+                    {asciiText}
+                  </pre>
+                )}
               </div>
             )}
 
@@ -529,7 +923,7 @@ export function ToolRunnerView({
                     <span>{copied ? 'Disalin' : 'Salin'}</span>
                   </button>
                 </div>
-                <pre className="bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4 text-[11px] font-mono overflow-x-auto max-h-[460px]">
+                <pre className="bg-[#0C0F14] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] p-4 text-[11px] font-mono overflow-x-auto max-h-[460px]">
                   {JSON.stringify(jsonResult, null, 2)}
                 </pre>
               </div>
@@ -537,8 +931,8 @@ export function ToolRunnerView({
 
             {/* AI Response Card */}
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'ai' && (
-              <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] p-5 space-y-4">
-                <div className="whitespace-pre-wrap text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] leading-relaxed font-medium">
+              <div className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] p-5 space-y-4">
+                <div className="whitespace-pre-wrap text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E4E8F0] leading-relaxed font-medium">
                   {aiText}
                 </div>
                 <button
@@ -563,22 +957,30 @@ export function ToolRunnerView({
                   return (
                     <div
                       key={idx}
-                      className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] p-4 flex gap-3 items-start"
+                      className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] p-4 flex gap-3 items-start"
                     >
                       {img && (
-                        <img
-                          src={img}
-                          alt={title}
-                          referrerPolicy="no-referrer"
-                          className="w-20 h-20 object-cover border border-[#0A0A0A] dark:border-[#2E3646] shrink-0"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => openLightbox(img, makeDownloadName(tool.id, idx, guessExtFromUrl(img, 'jpg')))}
+                          className="shrink-0 cursor-zoom-in"
+                        >
+                          <img
+                            src={img}
+                            alt={title}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-24 h-20 object-cover border border-[#0A0A0A] dark:border-[#2B3444]"
+                          />
+                        </button>
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] leading-snug">
+                        <h4 className="font-bold text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E4E8F0] leading-snug">
                           {title}
                         </h4>
                         {Boolean(desc) && (
-                          <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] line-clamp-2">{String(desc)}</p>
+                          <p className="text-[11px] text-[#52504A] dark:text-[#8993A6] line-clamp-2">{String(desc)}</p>
                         )}
                         {link && (
                           <a
@@ -605,17 +1007,41 @@ export function ToolRunnerView({
                   const title = String(item.title || `Meme #${idx + 1}`);
                   const media = safeUrl(item.media || item.url || item.image || item.video);
                   const isVid = Boolean(media && /\.(mp4|webm)(\?|$)/i.test(media));
+                  const dlName = makeDownloadName(tool.id, idx, isVid ? 'mp4' : guessExtFromUrl(media || '', 'jpg'));
                   return (
-                    <div key={idx} className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden">
-                      <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#2E3646]/15 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                    <div key={idx} className="bg-[#FFFFFF] dark:bg-[#131720] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col">
+                      <div className="p-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444] text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0]">
                         {title}
                       </div>
                       {media && (
                         isVid ? (
-                          <video src={media} controls className="w-full max-h-72 bg-[#0A0A0A]" />
+                          <video src={media} controls className="w-full max-h-[420px] bg-[#0C0F14]" />
                         ) : (
-                          <img src={media} alt={title} referrerPolicy="no-referrer" className="w-full h-auto max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#0B0D10]" />
+                          <button
+                            type="button"
+                            onClick={() => openLightbox(media, dlName)}
+                            className="block w-full cursor-zoom-in bg-[#0C0F14]"
+                          >
+                            <img
+                              src={media}
+                              alt={title}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="w-full h-auto max-h-[420px] object-contain mx-auto"
+                            />
+                          </button>
                         )
+                      )}
+                      {media && (
+                        <a
+                          href={buildDownloadUrl(media, dlName)}
+                          download={dlName}
+                          className="mt-auto flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Unduh Meme</span>
+                        </a>
                       )}
                     </div>
                   );
@@ -627,21 +1053,31 @@ export function ToolRunnerView({
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'sfx' && (
               <div className="space-y-3">
                 {sfxAudio && (
-                  <div className="bg-[#0A0A0A] p-4 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] space-y-2">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#FAF8F3]">
-                      <Volume2 className="w-3.5 h-3.5 text-[#FF6B6B]" />
-                      <span>PEMUTAR EFEK SUARA</span>
+                  <div className="bg-[#0C0F14] p-4 border-2 border-[#2B3444] shadow-[4px_4px_0px_#E5484D] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#E4E8F0]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Volume2 className="w-3.5 h-3.5 text-[#E5484D]" />
+                        <span>PEMUTAR EFEK SUARA</span>
+                      </span>
+                      <a
+                        href={buildDownloadUrl(sfxAudio, makeDownloadName(tool.id, 0, guessExtFromUrl(sfxAudio, 'mp3')))}
+                        download={makeDownloadName(tool.id, 0, guessExtFromUrl(sfxAudio, 'mp3'))}
+                        className="inline-flex items-center gap-1 text-[#34D399] hover:underline"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Unduh MP3</span>
+                      </a>
                     </div>
                     <audio src={sfxAudio} controls autoPlay className="w-full h-10" />
                   </div>
                 )}
-                <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B]">
+                <div className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444] border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720]">
                   {listItems.slice(0, 12).map((item, idx) => {
                     const title = String(item.title || item.name || `SFX #${idx + 1}`);
                     const rawUrl = typeof item.url === 'string' ? item.url : typeof item.link === 'string' ? item.link : '';
                     return (
                       <div key={idx} className="px-4 py-3 flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] truncate">{title}</span>
+                        <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] truncate">{title}</span>
                         {rawUrl && (
                           <button
                             type="button"
@@ -670,65 +1106,109 @@ export function ToolRunnerView({
               tool.kind !== 'sfx' && (
                 <div className="space-y-4">
                   {extractedMedia && extractedMedia.images.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {extractedMedia.images.map((src, i) => (
-                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden">
-                          <img
-                            src={src}
-                            alt={`Preview ${i + 1}`}
-                            referrerPolicy="no-referrer"
-                            className="w-full max-h-72 object-contain bg-[#FAF8F3] dark:bg-[#0B0D10]"
-                          />
-                          <a
-                            href={src}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block text-center py-2 text-[11px] font-bold bg-[#0A0A0A] text-[#FAF8F3] hover:bg-[#D61F26] transition-colors"
+                    <div
+                      className={`grid gap-3 ${
+                        extractedMedia.images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+                      }`}
+                    >
+                      {extractedMedia.images.map((src, i) => {
+                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'png'));
+                        const proxyImg = src.toLowerCase().includes('tmpfiles.org/dl/')
+                          ? buildDownloadUrl(src, dlName)
+                          : src;
+                        return (
+                          <div
+                            key={i}
+                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] overflow-hidden flex flex-col"
                           >
-                            Buka / Unduh Gambar
-                          </a>
-                        </div>
-                      ))}
+                            <div className="relative group">
+                              <button
+                                type="button"
+                                onClick={() => openLightbox(proxyImg, dlName)}
+                                className="block w-full cursor-zoom-in"
+                                title="Klik untuk perbesar HD"
+                              >
+                                <img
+                                  src={proxyImg}
+                                  alt={`Hasil HD ${i + 1}`}
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-auto max-h-[560px] object-contain mx-auto bg-[#0C0F14]"
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openLightbox(proxyImg, dlName)}
+                                aria-label="Perbesar gambar HD"
+                                className="absolute top-2 right-2 p-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] hover:border-[#E5484D] cursor-pointer"
+                              >
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <a
+                              href={buildDownloadUrl(src, dlName)}
+                              download={dlName}
+                              className="mt-auto flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Unduh Gambar HD</span>
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
                   {extractedMedia && extractedMedia.videos.length > 0 && (
                     <div className="space-y-3">
-                      {extractedMedia.videos.map((src, i) => (
-                        <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#0A0A0A] shadow-[3px_3px_0px_#D61F26] overflow-hidden">
-                          <video src={src} controls className="w-full max-h-96" />
-                          <a
-                            href={src}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 py-2 text-xs font-bold bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-t-2 border-[#0A0A0A] dark:border-[#2E3646]"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Unduh Video #{i + 1}</span>
-                          </a>
-                        </div>
-                      ))}
+                      {extractedMedia.videos.map((src, i) => {
+                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'mp4'));
+                        return (
+                          <div key={i} className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#0C0F14] shadow-[3px_3px_0px_#E5484D] overflow-hidden">
+                            <video src={src} controls playsInline className="w-full max-h-[520px]" />
+                            <a
+                              href={buildDownloadUrl(src, dlName)}
+                              download={dlName}
+                              className="flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Unduh Video #{i + 1}</span>
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
                   {extractedMedia && extractedMedia.audios.length > 0 && (
                     <div className="space-y-2">
-                      {extractedMedia.audios.map((src, i) => (
-                        <div key={i} className="p-3 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B]">
-                          <audio src={src} controls className="w-full h-10" />
-                        </div>
-                      ))}
+                      {extractedMedia.audios.map((src, i) => {
+                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(src, 'mp3'));
+                        return (
+                          <div key={i} className="p-3 border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] space-y-2">
+                            <audio src={src} controls className="w-full h-10" />
+                            <a
+                              href={buildDownloadUrl(src, dlName)}
+                              download={dlName}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] border border-[#2B3444] hover:bg-[#E5484D] transition-colors"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Unduh Audio #{i + 1}</span>
+                            </a>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
                   {flatFields.length > 0 && (
-                    <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15">
+                    <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] divide-y divide-[#0A0A0A]/15 dark:divide-[#2B3444]">
                       {flatFields.map((row) => (
                         <div key={row.key} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]">
+                          <span className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8993A6]">
                             {row.key}
                           </span>
-                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] sm:text-right break-words max-w-md whitespace-pre-wrap">
+                          <span className="text-xs font-bold text-[#0A0A0A] dark:text-[#E4E8F0] sm:text-right break-words max-w-md whitespace-pre-wrap">
                             {row.value}
                           </span>
                         </div>
@@ -738,22 +1218,91 @@ export function ToolRunnerView({
 
                   {extractedMedia && extractedMedia.links.length > 0 && (
                     <div className="flex flex-wrap gap-2">
-                      {extractedMedia.links.map((lk, i) => (
-                        <a
-                          key={i}
-                          href={lk.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="manga-btn-ink px-4 py-2 text-xs inline-flex items-center gap-1.5"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>{lk.label.toUpperCase()}</span>
-                        </a>
-                      ))}
+                      {extractedMedia.links.map((lk, i) => {
+                        const isDirectFile =
+                          /\.(zip|rar|7z|apk|pdf|mp3|mp4|png|jpg|jpeg|webp|gif|xml|json)(\?|$)/i.test(lk.url) ||
+                          lk.label.toLowerCase().includes('download') ||
+                          lk.url.toLowerCase().includes('tmpfiles.org/dl/');
+                        const dlName = makeDownloadName(tool.id, i, guessExtFromUrl(lk.url, 'bin'));
+                        return (
+                          <div key={i} className="inline-flex items-center gap-1">
+                            {isDirectFile ? (
+                              <a
+                                href={buildDownloadUrl(lk.url, dlName)}
+                                download={dlName}
+                                className="manga-btn-ink px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{lk.label.toUpperCase()}</span>
+                              </a>
+                            ) : (
+                              <a
+                                href={lk.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="manga-btn-ink px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                <span>{lk.label.toUpperCase()}</span>
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
               )}
+          </div>
+        </div>
+      )}
+
+      {/* HD Image Lightbox */}
+      {lightboxSrc && (
+        <div
+          className="fixed inset-0 z-50 bg-[#05070A]/95 flex flex-col items-center justify-center p-4 sm:p-6"
+          onClick={() => setLightboxSrc(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau Gambar HD"
+        >
+          <div className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3" onClick={(e) => e.stopPropagation()}>
+            <span className="font-mono text-[11px] font-bold text-[#BFC6D4] truncate">
+              {lightboxName}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={
+                  lightboxSrc.startsWith('blob:') || lightboxSrc.startsWith('/api/nexa/download')
+                    ? lightboxSrc
+                    : buildDownloadUrl(lightboxSrc, lightboxName)
+                }
+                download={lightboxName}
+                className="manga-btn-crimson px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh HD</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setLightboxSrc(null)}
+                aria-label="Tutup pratinjau"
+                className="manga-btn-paper px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+                <span>Tutup</span>
+              </button>
+            </div>
+          </div>
+          <div
+            className="flex-1 w-full max-w-5xl flex items-center justify-center min-h-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={lightboxSrc}
+              alt={lightboxName}
+              className="max-w-full max-h-[82vh] w-auto h-auto object-contain border-2 border-[#2B3444] bg-[#0C0F14]"
+            />
           </div>
         </div>
       )}
