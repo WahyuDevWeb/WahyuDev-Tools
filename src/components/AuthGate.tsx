@@ -76,6 +76,8 @@ export interface AuthSessionUser {
   vipTier?: string;
   vipExpiresAt?: number | null;
   vipLabel?: string;
+  username?: string;
+  avatarUrl?: string;
 }
 
 function isStrictGmailEmail(raw: string): boolean {
@@ -132,6 +134,7 @@ export function AuthGate({
   const [otpToken, setOtpToken] = useState('');
   const [localGooglePending, setLocalGooglePending] = useState<PendingGoogleAuth | null>(null);
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -342,6 +345,17 @@ export function AuthGate({
       setError('Masukkan alamat email yang valid.');
       return;
     }
+    if (purpose === 'register') {
+      if (name.trim().length < 2) {
+        setError('Nama lengkap wajib diisi minimal 2 karakter.');
+        return;
+      }
+      const cleanUser = username.trim().replace(/^@+/, '').toLowerCase();
+      if (!/^[a-z0-9._]{3,24}$/.test(cleanUser)) {
+        setError('Username wajib diisi (3–24 karakter: huruf kecil, angka, titik, atau underscore).');
+        return;
+      }
+    }
     if (purpose === 'register' && !isStrictGmailEmail(trimmedEmail)) {
       const msg =
         'Pendaftaran hanya menerima akun Google asli berakhiran @gmail.com yang aktif (tanpa alias "+" atau domain lain).';
@@ -367,6 +381,7 @@ export function AuthGate({
           body: JSON.stringify({
             email: trimmedEmail,
             name: name.trim(),
+            username: username.trim().replace(/^@+/, '').toLowerCase(),
             website: honeypot,
             purpose,
           }),
@@ -438,6 +453,7 @@ export function AuthGate({
             otpToken,
             purpose: screen === 'reset' ? 'reset' : 'register',
             name: name.trim(),
+            username: username.trim().replace(/^@+/, '').toLowerCase(),
             password,
             website: honeypot,
           }),
@@ -1634,19 +1650,51 @@ export function AuthGate({
                       aria-hidden="true"
                     />
                     {screen === 'register' && (
-                      <div className="space-y-1.5">
-                        <label htmlFor="otp-name" className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase">
-                          Nama Lengkap
-                        </label>
-                        <input
-                          id="otp-name"
-                          type="text"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Nama panggilan Anda"
-                          className="manga-input w-full px-3.5 py-2.5 text-sm font-medium"
-                        />
-                      </div>
+                      <>
+                        <div className="space-y-1.5">
+                          <label htmlFor="otp-name" className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase">
+                            Nama Lengkap <span className="text-[#E5484D]">*</span>
+                          </label>
+                          <input
+                            id="otp-name"
+                            type="text"
+                            required
+                            minLength={2}
+                            maxLength={64}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Nama lengkap Anda"
+                            className="manga-input w-full px-3.5 py-2.5 text-sm font-medium"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label htmlFor="otp-username" className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase">
+                            Username <span className="text-[#E5484D]">*</span>
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-[#8B95A7]">
+                              @
+                            </span>
+                            <input
+                              id="otp-username"
+                              type="text"
+                              required
+                              minLength={3}
+                              maxLength={24}
+                              value={username}
+                              onChange={(e) =>
+                                setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''))
+                              }
+                              placeholder="username_anda"
+                              className="manga-input w-full pl-8 pr-3.5 py-2.5 text-sm font-mono font-semibold"
+                            />
+                          </div>
+                          <p className="text-[10px] font-mono text-[#8B95A7]">
+                            Wajib: huruf kecil, angka, titik (.), atau underscore (_).
+                          </p>
+                        </div>
+                      </>
                     )}
 
                     <div className="space-y-1.5">

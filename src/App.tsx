@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
   ArrowRight,
+  BadgeCheck,
   Bookmark,
   Crown,
   ExternalLink,
@@ -15,6 +16,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  User as UserIcon,
   Users,
   X,
   ArrowUp,
@@ -54,11 +56,12 @@ import { AdminDashboardView } from './components/AdminDashboardView';
 import { TopUpView } from './components/TopUpView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { LiveWorldClock } from './components/LiveWorldClock';
+import { ProfileView } from './components/ProfileView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PullToRefresh } from './components/PullToRefresh';
 import { useTheme } from './hooks/useTheme';
 
-type AppView = 'home' | 'tools' | 'saved' | 'vip' | 'about' | 'admin';
+type AppView = 'home' | 'tools' | 'saved' | 'vip' | 'about' | 'admin' | 'profile';
 
 const SESSION_TOKEN_STORAGE = 'gh_token';
 const SESSION_USER_STORAGE = 'gh_user_cache';
@@ -73,6 +76,7 @@ const VALID_APP_VIEWS: ReadonlySet<string> = new Set<AppView>([
   'vip',
   'about',
   'admin',
+  'profile',
 ]);
 
 interface PersistedNavState {
@@ -1335,8 +1339,8 @@ export default function App() {
                 >
                   {presence ? presence.onlineCount : 1}
                 </motion.span>
-                <span className="text-[#FAF8F3]/90 font-semibold">Online</span>
-                <span className="hidden min-[390px]:inline text-[#34D399] text-[10px] font-bold">
+                <span className="text-[#FAF8F3]/90 font-semibold">Pengguna Vip</span>
+                <span className="hidden min-[440px]:inline text-[#34D399] text-[10px] font-bold">
                   · Live
                 </span>
               </div>
@@ -1345,13 +1349,31 @@ export default function App() {
                 <LiveWorldClock variant="inline" />
               </div>
 
-              <div className="inline-flex items-center gap-2 min-w-0">
-                <span className="w-5 h-5 bg-[#D61F26] text-white font-display text-[10px] flex items-center justify-center shrink-0">
-                  {userInitial}
-                </span>
-                <span className="font-bold truncate max-w-[115px] min-[400px]:max-w-[155px] sm:max-w-[220px]">
-                  {sessionUser.name}
-                </span>
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('profile')}
+                  title="Buka Profil Akun"
+                  className="inline-flex items-center gap-1.5 min-w-0 cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  {sessionUser.avatarUrl ? (
+                    <img
+                      src={sessionUser.avatarUrl}
+                      alt={sessionUser.name}
+                      className="w-5 h-5 object-cover border border-white/25 shrink-0"
+                    />
+                  ) : (
+                    <span className="w-5 h-5 bg-[#D61F26] text-white font-display text-[10px] flex items-center justify-center shrink-0">
+                      {userInitial}
+                    </span>
+                  )}
+                  <span className="font-bold truncate max-w-[92px] min-[400px]:max-w-[140px] sm:max-w-[200px]">
+                    {sessionUser.name}
+                  </span>
+                  {(isAdmin || sessionUser.isVip) && (
+                    <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" aria-label="Terverifikasi" />
+                  )}
+                </button>
                 {isAdmin ? (
                   <span className="hidden sm:inline px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold">
                     ADMIN
@@ -1448,14 +1470,43 @@ export default function App() {
                         transition={{ duration: 0.14 }}
                         className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] bg-white dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#0A0A0A] dark:shadow-[6px_6px_0px_#05070A] overflow-hidden z-50"
                       >
-                        <div className="bg-[#0A0A0A] dark:bg-[#0B0D10] text-[#FAF8F3] px-4 py-3 border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
-                          <div className="font-display text-sm truncate">{sessionUser.name}</div>
-                          <div className="font-mono text-[10px] text-[#DCDAD2] truncate">
-                            {sessionUser.email}
+                        <div className="bg-[#0A0A0A] dark:bg-[#0C0F14] text-[#FAF8F3] px-4 py-3 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] flex items-center gap-3">
+                          {sessionUser.avatarUrl ? (
+                            <img
+                              src={sessionUser.avatarUrl}
+                              alt={sessionUser.name}
+                              className="w-9 h-9 object-cover border border-[#2B3444] shrink-0"
+                            />
+                          ) : (
+                            <span className="w-9 h-9 bg-[#D61F26] text-white font-display text-sm flex items-center justify-center shrink-0">
+                              {userInitial}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1 min-w-0">
+                              <span className="font-display text-sm truncate">{sessionUser.name}</span>
+                              {(isAdmin || sessionUser.isVip) && (
+                                <BadgeCheck className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" />
+                              )}
+                            </div>
+                            <div className="font-mono text-[10px] text-[#BFC6D4] truncate">
+                              @{sessionUser.username || (isAdmin ? 'wahyudev' : sessionUser.email.split('@')[0])}
+                            </div>
                           </div>
                         </div>
 
                         <div className="p-1.5 space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDotsMenuOpen(false);
+                              navigateTo('profile');
+                            }}
+                            className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <UserIcon className="w-4 h-4 text-[#E5484D] shrink-0" />
+                            <span>Profil &amp; Foto Akun</span>
+                          </button>
 
                           <button
                             type="button"
@@ -2047,6 +2098,32 @@ export default function App() {
                     onLiveStatusChanged={handleLiveStatusChanged}
                     onNotificationsChanged={fetchNotifications}
                     onPresenceChanged={applyPresenceSnapshot}
+                  />
+                </motion.div>
+              )}
+
+              {view === 'profile' && (
+                <motion.div
+                  key="view-profile"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <ProfileView
+                    user={sessionUser}
+                    isAdmin={isAdmin}
+                    onUserUpdated={(nextUser) => {
+                      setSessionUser(nextUser);
+                      try {
+                        window.localStorage.setItem(SESSION_USER_STORAGE, JSON.stringify(nextUser));
+                      } catch {
+                        // Ignore storage errors
+                      }
+                    }}
+                    onGoVip={() => navigateTo('vip')}
+                    onBack={() => navigateTo('home')}
+                    onSignOut={handleSignOut}
                   />
                 </motion.div>
               )}

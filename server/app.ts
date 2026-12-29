@@ -682,6 +682,114 @@ async function writeVipMap(nextMap: Record<string, VipRecord>): Promise<void> {
   }
 }
 
+const USER_PROFILES_SETTING_KEY = 'user_profiles';
+
+interface UserProfileRecord {
+  username?: string;
+  avatarUrl?: string;
+  updatedAt: number;
+}
+
+let memoryProfileMap: Record<string, UserProfileRecord> = {};
+
+function normalizeUsername(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^@+/, '').toLowerCase();
+}
+
+function isValidUsernameFormat(username: string): boolean {
+  return /^[a-z0-9._]{3,24}$/.test(username);
+}
+
+function sanitizeAvatarDataUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/jpeg;base64,') || trimmed.startsWith('data:image/png;base64,') || trimmed.startsWith('data:image/webp;base64,')) {
+    if (trimmed.length > 900_000) return '';
+    return trimmed;
+  }
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString().slice(0, 500);
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+async function readProfileMap(): Promise<Record<string, UserProfileRecord>> {
+  let sourceMap: Record<string, unknown> = memoryProfileMap;
+  if (isSqlConfigured()) {
+    try {
+      const raw = await getAppSetting(USER_PROFILES_SETTING_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          sourceMap = parsed as Record<string, unknown>;
+        }
+      }
+    } catch {
+      // Keep in-memory cache
+    }
+  }
+  const clean: Record<string, UserProfileRecord> = {};
+  for (const [k, v] of Object.entries(sourceMap)) {
+    const emailKey = k.trim().toLowerCase();
+    if (!emailKey || !v || typeof v !== 'object') continue;
+    const obj = v as Record<string, unknown>;
+    const username = normalizeUsername(obj.username);
+    const avatarUrl = sanitizeAvatarDataUrl(obj.avatarUrl);
+    clean[emailKey] = {
+      ...(isValidUsernameFormat(username) ? { username } : {}),
+      ...(avatarUrl ? { avatarUrl } : {}),
+      updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
+    };
+  }
+  memoryProfileMap = clean;
+  return memoryProfileMap;
+}
+
+async function writeProfileMap(nextMap: Record<string, UserProfileRecord>): Promise<void> {
+  memoryProfileMap = nextMap;
+  if (isSqlConfigured()) {
+    await setAppSetting(USER_PROFILES_SETTING_KEY, JSON.stringify(nextMap));
+  }
+}
+
+function getProfileDecoration(
+  email: string,
+  isAdmin: boolean,
+  profileMap: Record<string, UserProfileRecord>
+): { username: string; avatarUrl: string } {
+  const key = email.trim().toLowerCase();
+  const rec = profileMap[key];
+  const fallbackHandle = isAdmin
+    ? 'wahyudev'
+    : key.split('@')[0].replace(/[^a-z0-9._]/gi, '').toLowerCase().slice(0, 24) || 'user';
+  return {
+    username: rec?.username && isValidUsernameFormat(rec.username) ? rec.username : fallbackHandle,
+    avatarUrl: rec?.avatarUrl || '',
+  };
+}
+
+function isUsernameTaken(
+  username: string,
+  profileMap: Record<string, UserProfileRecord>,
+  excludeEmail?: string
+): boolean {
+  const target = username.trim().toLowerCase();
+  const skip = (excludeEmail || '').trim().toLowerCase();
+  if (target === 'wahyudev' && skip && !isAdminEmail(skip)) {
+    return true;
+  }
+  for (const [emailKey, rec] of Object.entries(profileMap)) {
+    if (skip && emailKey === skip) continue;
+    if (rec?.username && rec.username.toLowerCase() === target) return true;
+  }
+  return false;
+}
+
 let memoryNexaBaseline: NexaStoredBaseline | null = null;
 let memoryLastLiveNexaSnapshot: { snapshot: NexaRemoteSnapshot; latencyMs: number; fetchedAt: number } | null = null;
 
@@ -2957,7 +3065,7 @@ export function createApp() {
         res.status(403).json({ error: 'Permintaan lintas situs ditolak.' });
         return;
       }
-      const { email, code, otpToken, name, password, website, purpose } = req.body || {};
+      const { email, code, otpToken, name, username: rawUsername, password, website, purpose } = req.body || {};
       const expectedPurpose: 'register' | 'reset' = purpose === 'reset' ? 'reset' : 'register';
       if (typeof website === 'string' && website.trim().length > 0) {
         res.status(400).json({ error: 'Permintaan ditolak.' });
@@ -2979,6 +3087,26 @@ export function createApp() {
       }
 
       const normalizedEmail = email.trim().toLowerCase();
+      const normalizedUsername = normalizeUsername(rawUsername);
+      if (expectedPurpose === 'register') {
+        if (typeof name !== 'string' || name.trim().length < 2) {
+          res.status(400).json({ error: 'Nama lengkap wajib diisi minimal 2 karakter.' });
+          return;
+        }
+        if (!isValidUsernameFormat(normalizedUsername)) {
+          res.status(400).json({
+            error: 'Username wajib diisi (3–24 karakter, hanya huruf kecil, angka, titik, atau underscore).',
+          });
+          return;
+        }
+        const profileMapCheck = await readProfileMap();
+        if (isUsernameTaken(normalizedUsername, profileMapCheck, normalizedEmail)) {
+          res.status(409).json({
+            error: `Username @${normalizedUsername} sudah dipakai akun lain. Pilih username lain.`,
+          });
+          return;
+        }
+      }
       if (expectedPurpose === 'register' && !isStrictGmailEmail(normalizedEmail)) {
         res.status(400).json({
           code: 'GMAIL_ONLY',
@@ -3031,6 +3159,9 @@ export function createApp() {
           skipDbSync: true,
           passwordHash: hashedPassword,
         });
+      if (expectedPurpose === 'register') {
+        account.name = cleanDisplayName;
+      }
 
       const prevPasswordHash = account.passwordHash;
       try {
@@ -3059,6 +3190,17 @@ export function createApp() {
       }
       account.passwordHash = hashedPassword;
       account.emailVerified = true;
+
+      const latestProfileMap = { ...(await readProfileMap()) };
+      if (expectedPurpose === 'register' && isValidUsernameFormat(normalizedUsername)) {
+        latestProfileMap[normalizedEmail] = {
+          ...(latestProfileMap[normalizedEmail] || {}),
+          username: normalizedUsername,
+          updatedAt: Date.now(),
+        };
+        await writeProfileMap(latestProfileMap).catch(() => {});
+      }
+
       for (const k of Array.from(loginFailRate.keys())) {
         if (k.endsWith(`:${account.email.toLowerCase()}`)) {
           loginFailRate.delete(k);
@@ -3078,11 +3220,12 @@ export function createApp() {
       const token = signSessionToken(sessionPayload);
       markUserOnline(account.email);
       setSessionCookie(res, token);
+      const profileDec = getProfileDecoration(account.email, account.isAdmin, latestProfileMap);
 
       res.json({
         ok: true,
         token,
-        user: publicAccount(account),
+        user: { ...publicAccount(account), ...profileDec },
       });
     } catch (err) {
       console.error('Verify OTP failed:', err);
@@ -3372,7 +3515,9 @@ export function createApp() {
         });
         markUserOnline(adminAcc.email);
         setSessionCookie(res, token);
-        res.json({ ok: true, token, user: publicAccount(adminAcc) });
+        const adminProfileMap = await readProfileMap();
+        const adminProfileDec = getProfileDecoration(adminAcc.email, true, adminProfileMap);
+        res.json({ ok: true, token, user: { ...publicAccount(adminAcc), ...adminProfileDec } });
         return;
       }
     }
@@ -3455,7 +3600,9 @@ export function createApp() {
     setSessionCookie(res, token);
     const loginVipMap = await readVipMap();
     const loginVip = getVipInfoFromMap(account.email, loginVipMap);
-    res.json({ ok: true, token, user: { ...publicAccount(account), ...loginVip } });
+    const loginProfileMap = await readProfileMap();
+    const loginProfileDec = getProfileDecoration(account.email, account.isAdmin, loginProfileMap);
+    res.json({ ok: true, token, user: { ...publicAccount(account), ...loginVip, ...loginProfileDec } });
   });
 
   // Google Sign-In / Sign-Up exchange: existing users sign in directly; ALL brand-new registrations require OTP verification
@@ -3609,7 +3756,9 @@ export function createApp() {
     setSessionCookie(res, token);
     const gVipMap = await readVipMap();
     const gVip = getVipInfoFromMap(account.email, gVipMap);
-    res.json({ ok: true, token, user: { ...publicAccount(account), ...gVip } });
+    const gProfileMap = await readProfileMap();
+    const gProfileDec = getProfileDecoration(account.email, account.isAdmin, gProfileMap);
+    res.json({ ok: true, token, user: { ...publicAccount(account), ...gVip, ...gProfileDec } });
   });
 
   // Logout: ONLY clears session cookie & online presence. Account data ALWAYS stays safe & persisted!
@@ -3686,11 +3835,114 @@ export function createApp() {
           vipExpiresAt: null,
           vipLabel: '',
         };
+    const profileMap = await readProfileMap();
+    const profileDec = currentUser?.email
+      ? getProfileDecoration(currentUser.email, Boolean(currentUser.isAdmin), profileMap)
+      : { username: '', avatarUrl: '' };
     res.json({
       ok: true,
-      user: currentUser ? { ...currentUser, ...vipInfo } : currentUser,
+      user: currentUser ? { ...currentUser, ...vipInfo, ...profileDec } : currentUser,
       ...vipInfo,
       ...(presence ? { presence } : {}),
+    });
+  });
+
+  app.post('/api/profile/update', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const email = req.authedUser?.email?.trim().toLowerCase();
+    if (!email) {
+      res.status(401).json({ ok: false, error: 'Sesi tidak valid.' });
+      return;
+    }
+
+    const { name: rawName, username: rawUsername, avatarUrl: rawAvatarUrl } = req.body || {};
+    const cleanName = typeof rawName === 'string' ? rawName.trim().slice(0, 64) : '';
+    const cleanUsername = normalizeUsername(rawUsername);
+    const hasAvatar = typeof rawAvatarUrl === 'string';
+    const cleanAvatar = hasAvatar ? sanitizeAvatarDataUrl(rawAvatarUrl) : '';
+
+    if (cleanName.length < 2) {
+      res.status(400).json({ ok: false, error: 'Nama lengkap minimal 2 karakter.' });
+      return;
+    }
+    if (!isValidUsernameFormat(cleanUsername)) {
+      res.status(400).json({
+        ok: false,
+        error: 'Username 3–24 karakter: huruf kecil, angka, titik (.), atau underscore (_).',
+      });
+      return;
+    }
+    if (hasAvatar && rawAvatarUrl.trim().length > 0 && !cleanAvatar) {
+      res.status(400).json({
+        ok: false,
+        error: 'Foto profil tidak valid atau ukuran terlalu besar.',
+      });
+      return;
+    }
+
+    const profileMap = { ...(await readProfileMap()) };
+    if (isUsernameTaken(cleanUsername, profileMap, email)) {
+      res.status(409).json({
+        ok: false,
+        error: `Username @${cleanUsername} sudah dipakai pengguna lain.`,
+      });
+      return;
+    }
+
+    const account = await resolveExistingAccount(req, email);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Akun tidak ditemukan.' });
+      return;
+    }
+
+    account.name = cleanName;
+    if (isSqlConfigured()) {
+      try {
+        await upsertDbUser({
+          id: account.id,
+          email: account.email,
+          name: cleanName,
+          provider: account.provider,
+          emailVerified: account.emailVerified,
+          role: account.role,
+          isAdmin: account.isAdmin,
+          apiKey: account.apiKey,
+          channelJoined: account.channelJoined,
+          totalRequests: account.totalRequests,
+          passwordHash: account.passwordHash,
+          lastSeenAt: Date.now(),
+        });
+      } catch {
+        res.status(503).json({ ok: false, error: 'Gagal menyimpan profil ke database.' });
+        return;
+      }
+    }
+    flushStoreSync();
+
+    profileMap[email] = {
+      username: cleanUsername,
+      avatarUrl: hasAvatar ? cleanAvatar : profileMap[email]?.avatarUrl || '',
+      updatedAt: Date.now(),
+    };
+    await writeProfileMap(profileMap);
+
+    const token = signSessionToken({
+      userId: account.id,
+      email: account.email,
+      name: cleanName,
+      provider: account.provider,
+      emailVerified: account.emailVerified,
+      expiresAt: Date.now() + SESSION_MAX_AGE_SEC * 1000,
+    });
+    persistAccountToVault(req, res, account);
+    setSessionCookie(res, token);
+
+    const vipMap = await readVipMap();
+    const vipInfo = getVipInfoFromMap(email, vipMap);
+    const profileDec = getProfileDecoration(email, account.isAdmin, profileMap);
+    res.json({
+      ok: true,
+      token,
+      user: { ...publicAccount(account), ...vipInfo, ...profileDec },
     });
   });
 
