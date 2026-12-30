@@ -1160,7 +1160,7 @@ export default function App() {
               try {
                 new Notification(n.title, {
                   body: n.body,
-                  icon: ASSETS.developerAvatar,
+                  icon: '/favicon-192x192.png',
                 });
               } catch {
                 // Ignore notification errors in sandboxed iframes
@@ -1666,9 +1666,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateTo('home')}
-                className="font-display text-[11.5px] min-[375px]:text-[13px] min-[410px]:text-[14.5px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 min-[380px]:px-2.5 sm:px-4 py-2 sm:py-2.5 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform"
+                className="font-display text-[11px] min-[375px]:text-[12.5px] min-[410px]:text-[14px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform inline-flex items-center gap-1.5 sm:gap-2.5"
               >
-                WAHYUDEV TOOLS
+                <img
+                  src={ASSETS.brandLogo}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-5 h-5 sm:w-7 sm:h-7 object-cover border border-[#CFA862]/60 shrink-0"
+                />
+                <span>WAHYUDEV TOOLS</span>
               </button>
 
               {/* Desktop Navigation */}

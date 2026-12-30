@@ -1,11 +1,13 @@
 import mangaComicCoverCoder from '../assets/images/manga_comic_cover_coder_1797765531639.jpg';
 import mangaCreatorDesk from '../assets/images/manga_creator_desk_1797762498314.jpg';
 import mangaChannelBanner from '../assets/images/manga_channel_banner_1797884402898.jpg';
+import brandLogo from '../assets/images/wahyudev_luxury_logo_1798619912934.jpg';
 
 export const ASSETS = {
   mangaComicCoverCoder,
   mangaCreatorDesk,
   mangaChannelBanner,
+  brandLogo,
   developerAvatar: 'https://files.catbox.moe/95o9fj.jpg',
 };
 

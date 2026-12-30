@@ -41,6 +41,7 @@ export default defineConfig(({mode}) => {
         registerType: 'autoUpdate',
         manifestFilename: 'site.webmanifest',
         includeAssets: [
+          'favicon.svg',
           'favicon.ico',
           'favicon-48x48.png',
           'favicon-96x96.png',
@@ -54,9 +55,9 @@ export default defineConfig(({mode}) => {
           name: 'WahyuDev Tools',
           short_name: 'WahyuDev Tools',
           description:
-            'Koleksi tools web siap pakai tanpa bot WA: Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Komiku Reader, dan utilitas harian.',
-          theme_color: '#FAF8F3',
-          background_color: '#070707',
+            'Koleksi tools web siap pakai: Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Komiku Reader, dan utilitas harian.',
+          theme_color: '#0B0D10',
+          background_color: '#0B0D10',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',
@@ -64,6 +65,12 @@ export default defineConfig(({mode}) => {
           lang: 'id',
           categories: ['utilities', 'productivity', 'entertainment', 'lifestyle'],
           icons: [
+            {
+              src: '/favicon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
+            },
             {
               src: '/favicon-48x48.png',
               sizes: '48x48',

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="obsidianBg" cx="50%" cy="42%" r="68%">
+      <stop offset="0%" stop-color="#171B22" />
+      <stop offset="100%" stop-color="#07090C" />
+    </radialGradient>
+    <linearGradient id="platinumLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="45%" stop-color="#CBD3DF" />
+      <stop offset="100%" stop-color="#4A5260" />
+    </linearGradient>
+    <linearGradient id="platinumRight" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#B9C2D0" />
+      <stop offset="100%" stop-color="#2B313B" />
+    </linearGradient>
+    <linearGradient id="champagneGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6DFAC" />
+      <stop offset="45%" stop-color="#CFA862" />
+      <stop offset="100%" stop-color="#7F5D28" />
+    </linearGradient>
+    <linearGradient id="champagneShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DFBE7B" />
+      <stop offset="100%" stop-color="#5E421A" />
+    </linearGradient>
+    <linearGradient id="rubyGem" x1="25%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#FF5C7A" />
+      <stop offset="48%" stop-color="#D61F26" />
+      <stop offset="100%" stop-color="#7A0918" />
+    </linearGradient>
+    <linearGradient id="rimStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E5C88B" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#9BA4B5" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#D4B375" stop-opacity="0.7" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#obsidianBg)" />
+  <rect x="14" y="14" width="484" height="484" rx="84" fill="none" stroke="url(#rimStroke)" stroke-width="4" />
+
+  <!-- Lower Champagne Gold Sculpted Base of W -->
+  <polygon points="74,162 184,394 256,246 328,394 438,162 406,162 326,330 256,192 186,330 106,162" fill="url(#champagneGold)" />
+  <polygon points="184,394 218,394 256,310 294,394 328,394 256,246" fill="url(#champagneShadow)" />
+
+  <!-- Upper Brushed Platinum Faceted W -->
+  <polygon points="74,142 132,142 188,266 256,120 324,266 380,142 438,142 332,356 256,204 180,356" fill="url(#platinumLeft)" />
+  <polygon points="132,142 188,266 180,356 74,142" fill="#181C24" opacity="0.55" />
+  <polygon points="380,142 324,266 332,356 438,142" fill="url(#platinumRight)" opacity="0.82" />
+
+  <!-- Center Crimson Ruby Faceted Diamond -->
+  <polygon points="256,144 286,184 256,224 226,184" fill="#0B0D10" />
+  <polygon points="256,150 280,184 256,218 232,184" fill="url(#rubyGem)" />
+  <polygon points="256,150 280,184 256,184" fill="#FF8FA3" opacity="0.55" />
+  <polygon points="256,184 280,184 256,218" fill="#5D0511" opacity="0.65" />
+</svg>

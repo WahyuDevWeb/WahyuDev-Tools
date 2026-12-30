@@ -1014,9 +1014,15 @@ export function AuthGate({
             whileHover={{ rotate: -1.5, scale: 1.03 }}
             whileTap={{ scale: 0.94 }}
             onClick={() => navigateScreen('intro')}
-            className="font-display text-[13px] min-[390px]:text-[14.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2.5 sm:px-3.5 py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-[12px] min-[390px]:text-[13.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
           >
-            WAHYUDEV TOOLS
+            <img
+              src={ASSETS.brandLogo}
+              alt=""
+              aria-hidden="true"
+              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#CFA862]/60 shrink-0"
+            />
+            <span>WAHYUDEV TOOLS</span>
           </motion.button>
           <div className="flex items-center gap-2 min-w-0 shrink">
             <a
