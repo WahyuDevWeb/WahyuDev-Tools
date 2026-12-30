@@ -395,50 +395,72 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
         {/* Center Hero Lockup — Floating Serene Inside the Orbital Ring */}
         <div className="flex flex-col items-center text-center">
-          {/* Sculptural Luxury W Monogram Centered Inside the Canvas Orbital Arc */}
+          {/* Bespoke Platinum & Crimson Slash W Crest Centered Inside the Orbital Arc */}
           <div
             ref={emblemRef}
             className="flex items-center justify-center mb-20 sm:mb-24 gh-splash-emblem-float"
           >
             <svg
-              viewBox="0 0 120 92"
-              className="w-[74px] h-[56px] sm:w-[92px] sm:h-[70px] overflow-visible drop-shadow-[0_12px_28px_rgba(207,168,98,0.22)]"
+              viewBox="0 0 128 96"
+              className="w-[78px] h-[58px] sm:w-[96px] sm:h-[72px] overflow-visible drop-shadow-[0_0_20px_rgba(229,72,77,0.35)]"
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="splashPlatinum" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFFFFF" />
-                  <stop offset="48%" stopColor="#D3DBE6" />
-                  <stop offset="100%" stopColor="#5C6473" />
-                </linearGradient>
-                <linearGradient id="splashGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#F8E3B4" />
-                  <stop offset="48%" stopColor="#CFA862" />
-                  <stop offset="100%" stopColor="#7C5A26" />
-                </linearGradient>
-                <linearGradient id="splashRuby" x1="20%" y1="0%" x2="80%" y2="100%">
-                  <stop offset="0%" stopColor="#FF5F7E" />
-                  <stop offset="50%" stopColor="#D61F26" />
-                  <stop offset="100%" stopColor="#7A0918" />
+                <linearGradient id="atelierCrimson" x1="50%" y1="0%" x2="50%" y2="100%">
+                  <stop offset="0%" stopColor="#FF3B53" />
+                  <stop offset="50%" stopColor="#FF7A88" />
+                  <stop offset="100%" stopColor="#D61F26" />
                 </linearGradient>
               </defs>
+
+              {/* Left Wing (adaptive crisp ink in light mode, bright platinum in dark mode) */}
+              <g className="text-[#0A0A0A] dark:text-[#F4F6F9]">
+                <polyline
+                  points="10,16 44,78 65,18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="6.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  className="gh-splash-monogram-draw"
+                />
+                <polyline
+                  points="22,24 44,62 56,28"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  opacity="0.72"
+                  className="gh-splash-monogram-draw"
+                />
+
+                {/* Right Wing */}
+                <polyline
+                  points="70,50 84,80 118,16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="6.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  className="gh-splash-monogram-draw"
+                />
+                <polyline
+                  points="78,40 85,62 106,24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="square"
+                  strokeLinejoin="miter"
+                  opacity="0.72"
+                  className="gh-splash-monogram-draw"
+                />
+              </g>
+
+              {/* Luminous Crimson Center Slash */}
               <polygon
-                points="8,16 39,84 60,42 81,84 112,16 102,16 80,66 60,26 40,66 18,16"
-                fill="url(#splashGold)"
-                className="gh-splash-monogram-draw"
-              />
-              <polygon
-                points="8,10 26,10 42,46 60,4 78,46 94,10 112,10 82,74 60,30 38,74"
-                fill="url(#splashPlatinum)"
-                className="gh-splash-monogram-draw"
-              />
-              <polygon
-                points="60,12 69,24 60,36 51,24"
-                fill="#0B0D10"
-              />
-              <polygon
-                points="60,14 67,24 60,34 53,24"
-                fill="url(#splashRuby)"
+                points="80,10 42,88 50,76 76,22"
+                fill="url(#atelierCrimson)"
                 className="gh-splash-seal-pop"
               />
             </svg>

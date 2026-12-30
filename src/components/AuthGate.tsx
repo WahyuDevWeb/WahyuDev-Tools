@@ -1020,7 +1020,7 @@ export function AuthGate({
               src={ASSETS.brandLogo}
               alt=""
               aria-hidden="true"
-              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#CFA862]/60 shrink-0"
+              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#E5484D]/40 shrink-0"
             />
             <span>WAHYUDEV TOOLS</span>
           </motion.button>
