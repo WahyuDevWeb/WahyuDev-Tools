@@ -32,7 +32,21 @@ import {
   upsertDbTopUpOrder,
   upsertDbUser,
 } from '../src/db/users.ts';
-import { generateDeepSeekBotReply } from './aiReply.ts';
+import {
+  generateDeepSeekBotReply,
+  testAssistantBotConnection,
+} from './aiReply.ts';
+import {
+  AI_BOT_SETTING_KEY,
+  buildAiBotAdminView,
+  decryptAiBotState,
+  encryptAiBotState,
+  resolveEffectiveAiBotCredentials,
+  sanitizeModelInput,
+  sanitizeProviderOption,
+  type AiBotStoredState,
+  type AiEncryptedEnvelope,
+} from './aiBotConfig.ts';
 import {
   NEXA_BASELINE_SETTING_KEY,
   compareNexaSnapshot,
@@ -167,6 +181,7 @@ interface PersistedDbSnapshot {
   notifications?: AppNotification[];
   topupOrders?: TopUpOrder[];
   passwordHistoryByEmail?: Record<string, string[]>;
+  aiBotConfigEncrypted?: AiEncryptedEnvelope | null;
 }
 
 // Runtime secrets (prefers SESSION_SECRET env var, otherwise shares generated secret via PostgreSQL across serverless instances)
@@ -1034,6 +1049,64 @@ async function writeNexaAccountState(state: NexaAccountStoredState): Promise<Nex
   return state;
 }
 
+let memoryAiBotState: AiBotStoredState | null = null;
+let memoryAiBotLoadedFromDisk = false;
+
+async function readAiBotState(forceDb = false): Promise<AiBotStoredState | null> {
+  if (isSqlConfigured() && (forceDb || !memoryAiBotState)) {
+    try {
+      const raw = await getAppSetting(AI_BOT_SETTING_KEY);
+      if (raw) {
+        const parsed = decryptAiBotState(raw, getSigningSecret());
+        if (parsed) {
+          memoryAiBotState = parsed;
+          return parsed;
+        }
+      } else if (forceDb) {
+        memoryAiBotState = null;
+      }
+    } catch {
+      // Fallback to in-memory cache
+    }
+  }
+  if (!memoryAiBotState && !memoryAiBotLoadedFromDisk) {
+    memoryAiBotLoadedFromDisk = true;
+    try {
+      if (fs.existsSync(STORE_PATH)) {
+        const raw = fs.readFileSync(STORE_PATH, 'utf-8');
+        const parsed = JSON.parse(raw) as Partial<PersistedDbSnapshot>;
+        if (parsed.aiBotConfigEncrypted) {
+          const decrypted = decryptAiBotState(
+            JSON.stringify(parsed.aiBotConfigEncrypted),
+            getSigningSecret()
+          );
+          if (decrypted) {
+            memoryAiBotState = decrypted;
+          }
+        }
+      }
+    } catch {
+      // Ignore missing/unreadable disk mirror
+    }
+  }
+  return memoryAiBotState;
+}
+
+async function writeAiBotState(state: AiBotStoredState | null): Promise<AiBotStoredState | null> {
+  memoryAiBotState = state;
+  memoryAiBotLoadedFromDisk = true;
+  if (isSqlConfigured()) {
+    if (state) {
+      const encrypted = encryptAiBotState(state, getSigningSecret());
+      await setAppSetting(AI_BOT_SETTING_KEY, JSON.stringify(encrypted));
+    } else {
+      await setAppSetting(AI_BOT_SETTING_KEY, '');
+    }
+  }
+  schedulePersist();
+  return state;
+}
+
 async function syncNexaAccountSerialized(options: { forceLogin?: boolean } = {}): Promise<NexaAccountStoredState> {
   if (nexaAccountSyncInFlight && !options.forceLogin) {
     return nexaAccountSyncInFlight;
@@ -1510,6 +1583,16 @@ function loadStoreFromDisk(): void {
         ).slice(-30);
       }
     }
+    if (parsed.aiBotConfigEncrypted) {
+      const decrypted = decryptAiBotState(
+        JSON.stringify(parsed.aiBotConfigEncrypted),
+        getSigningSecret()
+      );
+      if (decrypted) {
+        memoryAiBotState = decrypted;
+        memoryAiBotLoadedFromDisk = true;
+      }
+    }
     if (Array.isArray(parsed.accounts)) {
       for (const acc of parsed.accounts) {
         if (acc && typeof acc.email === 'string' && isValidEmail(acc.email)) {
@@ -1568,6 +1651,9 @@ function flushStoreSync(): void {
       notifications: notifications.slice(-600),
       topupOrders: topupOrders.slice(-300),
       passwordHistoryByEmail: memoryPasswordHistoryMap,
+      aiBotConfigEncrypted: memoryAiBotState
+        ? encryptAiBotState(memoryAiBotState, getSigningSecret())
+        : null,
     };
     const tmpPath = `${STORE_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), { encoding: 'utf-8', mode: 0o600 });
@@ -1859,11 +1945,23 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
 
   sharedConfigSyncPromise = (async () => {
     try {
-      const [dbLiveCfgRaw, dbLimitsMap, dbOrdersRaw] = await Promise.all([
+      const [dbLiveCfgRaw, dbLimitsMap, dbOrdersRaw, dbAiBotRaw] = await Promise.all([
         getAppSetting('admin_live_config'),
         listAtomicUserLimits().catch(() => null),
         listDbTopUpOrders<TopUpOrder>().catch(() => null),
+        getAppSetting(AI_BOT_SETTING_KEY).catch(() => null),
       ]);
+
+      if (dbAiBotRaw !== null) {
+        if (dbAiBotRaw === '') {
+          memoryAiBotState = null;
+        } else {
+          const parsedAiBot = decryptAiBotState(dbAiBotRaw, getSigningSecret());
+          if (parsedAiBot) {
+            memoryAiBotState = parsedAiBot;
+          }
+        }
+      }
 
       if (dbLimitsMap && typeof dbLimitsMap === 'object') {
         for (const [rawEmail, v] of Object.entries(dbLimitsMap)) {
@@ -4749,7 +4847,7 @@ export function createApp() {
 
     const threadHistory = chatMessages
       .filter((m) => m.threadEmail === targetEmail)
-      .slice(-6)
+      .slice(-14)
       .map((m) => ({
         senderRole: m.senderRole,
         text: decodeChatMessageForClient(m).text,
@@ -4774,7 +4872,7 @@ export function createApp() {
         previewText.slice(0, 180),
         'chat'
       );
-      const botCommandMatch = /^(@?bot|\/bot)\b[\s:,-]*/i.exec(text);
+      const botCommandMatch = /^(@?(?:bot|assistant)|\/bot|\/ai)\b[\s:,-]*/i.exec(text);
       const shouldBotReply =
         askAi ||
         Boolean(botCommandMatch) ||
@@ -4783,25 +4881,28 @@ export function createApp() {
         let replyText = '';
         const cleanedBotText = botCommandMatch
           ? text.slice(botCommandMatch[0].length).trim() ||
-            'Halo Bot DeepSeek, bantu jelaskan fitur utama WahyuDev Tools.'
+            'Halo Assistant WahyuDev Tools, ada yang bisa dibantu?'
           : text;
         if (cleanedBotText) {
+          const aiState = await readAiBotState();
+          const credentials = resolveEffectiveAiBotCredentials(aiState);
           replyText = await generateDeepSeekBotReply({
             userMessage: cleanedBotText,
             userName: req.authedUser.name,
             adminOnline: globalConfig.adminOnline24h,
             history: threadHistory,
+            credentials,
           });
         } else if (imageUrl) {
           replyText =
-            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin WahyuDev Tools. Admin akan segera mengeceknya saat online atau hubungi Telegram @WahyuDevWeb.';
+            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin Wahyudev Tools. Admin akan segera mengeceknya saat online.';
         }
         if (replyText) {
           aiReply = addChatMessage(
             targetEmail,
             'ai',
-            'deepseek@wahyudevtools.local',
-            'Bot DeepSeek WahyuDev',
+            'assistant@wahyudevtools.local',
+            'Assistant WahyuDev Tools',
             replyText
           );
         }
@@ -4809,7 +4910,7 @@ export function createApp() {
     } else {
       addNotification(
         targetEmail,
-        'Balasan Admin WahyuDev Tools',
+        'Balasan Admin Wahyudev Tools',
         previewText.slice(0, 180),
         'chat'
       );
@@ -9076,6 +9177,161 @@ export function createApp() {
         res.status(500).json({
           ok: false,
           error: 'Gagal mengambil API Key.',
+        });
+      }
+    }
+  );
+
+  // ---------------------------------------------------------------------------
+  // Admin Assistant WahyuDev Tools — Conversational AI API Key / Token Config
+  // ---------------------------------------------------------------------------
+  app.get(
+    '/api/admin/ai-bot-config',
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthedRequest, res: Response) => {
+      try {
+        const stored = await readAiBotState(true);
+        setNoStoreHeaders(res);
+        res.json({
+          ok: true,
+          config: buildAiBotAdminView(stored),
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          error: 'Gagal memuat konfigurasi token Assistant AI.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/ai-bot-config',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      try {
+        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+          string,
+          unknown
+        >;
+        const existing = await readAiBotState(true);
+
+        if (body.clearKey === true) {
+          await writeAiBotState(null);
+          flushStoreSync();
+          setNoStoreHeaders(res);
+          res.json({
+            ok: true,
+            config: buildAiBotAdminView(null),
+          });
+          return;
+        }
+
+        const provider = sanitizeProviderOption(body.provider ?? existing?.provider ?? 'auto');
+        const model = sanitizeModelInput(body.model ?? existing?.model ?? '');
+        const rawInputKey =
+          typeof body.apiKey === 'string' ? body.apiKey.trim().slice(0, 512) : '';
+        const effectiveKey = rawInputKey || existing?.apiKey || '';
+
+        if (!effectiveKey) {
+          res.status(400).json({
+            ok: false,
+            error: 'Masukkan API Key / Token Assistant AI terlebih dahulu.',
+          });
+          return;
+        }
+
+        if (/\s/.test(effectiveKey) || effectiveKey.length < 10) {
+          res.status(400).json({
+            ok: false,
+            error: 'Format API Key / Token tidak valid (pastikan tidak ada spasi dan panjangnya lengkap).',
+          });
+          return;
+        }
+
+        const nextState: AiBotStoredState = {
+          version: 1,
+          provider,
+          model,
+          apiKey: effectiveKey,
+          updatedAt: new Date().toISOString(),
+          lastTestAt: existing?.lastTestAt || null,
+          lastTestOk: existing?.lastTestOk ?? null,
+          lastTestError: existing?.lastTestError || null,
+          lastTestModel: existing?.lastTestModel || null,
+        };
+
+        const resolved = resolveEffectiveAiBotCredentials(nextState);
+        if (resolved && body.runTest !== false) {
+          const testRes = await testAssistantBotConnection(resolved);
+          nextState.lastTestAt = new Date().toISOString();
+          nextState.lastTestOk = testRes.ok;
+          nextState.lastTestError = testRes.ok ? null : testRes.error || 'Tes koneksi gagal.';
+          nextState.lastTestModel = testRes.modelUsed;
+        }
+
+        await writeAiBotState(nextState);
+        flushStoreSync();
+        setNoStoreHeaders(res);
+        res.json({
+          ok: true,
+          config: buildAiBotAdminView(nextState),
+          testOk: nextState.lastTestOk,
+          testError: nextState.lastTestError,
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          error: 'Gagal menyimpan konfigurasi token Assistant AI.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/ai-bot-config/test',
+    requireAuth,
+    requireAdmin,
+    async (_req: AuthedRequest, res: Response) => {
+      try {
+        const stored = await readAiBotState(true);
+        const creds = resolveEffectiveAiBotCredentials(stored);
+        if (!creds) {
+          res.status(400).json({
+            ok: false,
+            error: 'Belum ada API Key / Token Assistant AI yang tersimpan di Admin Panel maupun Env Server.',
+          });
+          return;
+        }
+
+        const testRes = await testAssistantBotConnection(creds);
+        if (stored) {
+          const updated: AiBotStoredState = {
+            ...stored,
+            lastTestAt: new Date().toISOString(),
+            lastTestOk: testRes.ok,
+            lastTestError: testRes.ok ? null : testRes.error || 'Tes koneksi gagal.',
+            lastTestModel: testRes.modelUsed,
+          };
+          await writeAiBotState(updated);
+          flushStoreSync();
+        }
+
+        setNoStoreHeaders(res);
+        res.json({
+          ok: testRes.ok,
+          provider: creds.provider,
+          model: testRes.modelUsed,
+          replyPreview: testRes.text,
+          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi provider AI.',
+          config: buildAiBotAdminView(await readAiBotState()),
+        });
+      } catch {
+        res.status(500).json({
+          ok: false,
+          error: 'Gagal menguji koneksi Assistant AI.',
         });
       }
     }

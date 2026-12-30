@@ -269,7 +269,7 @@ export function LiveChatDrawer({
     : undefined;
   const chatHeaderTitle = isAdmin
     ? activeThread?.name || activeEmail || 'Inbox Live Chat'
-    : 'ADMIN WAHYUDEV TOOLS';
+    : 'Admin Wahyudev Tools';
   const headerInitial = (
     chatHeaderTitle.trim().match(/[A-Za-z0-9]/)?.[0] ||
     chatHeaderTitle.trim().charAt(0) ||
@@ -329,13 +329,10 @@ export function LiveChatDrawer({
                   >
                     <span className="break-all">
                       {isAdmin
-                        ? activeEmail ||
-                          (adminOnline24h
-                            ? 'Admin ON · Bot DeepSeek Siaga'
-                            : 'Admin OFF · Bot DeepSeek Auto ON')
+                        ? activeEmail || (adminOnline24h ? 'Admin Online' : 'Admin Offline')
                         : adminOnline24h
-                        ? 'Admin Online · Bot DeepSeek Siaga'
-                        : 'Admin Offline · Bot DeepSeek Auto ON'}
+                        ? 'Admin Online'
+                        : 'Admin Offline'}
                     </span>
                   </div>
                 </div>
@@ -351,8 +348,8 @@ export function LiveChatDrawer({
                     }`}
                     title={
                       adminOnline24h
-                        ? 'Admin ON (AI OFF) — klik untuk matikan Admin agar AI ON'
-                        : 'Admin OFF (AI ON) — klik untuk aktifkan Admin agar AI OFF'
+                        ? 'Admin Online — klik untuk matikan Admin agar Assistant auto-reply aktif'
+                        : 'Admin Offline (Assistant Auto-Reply Aktif) — klik untuk aktifkan Admin'
                     }
                   >
                     <Power className="w-3 h-3" />
@@ -484,7 +481,7 @@ export function LiveChatDrawer({
                             }`}
                           >
                             <div
-                              className={`font-mono text-[10px] font-bold mb-1 uppercase flex items-center gap-1 ${
+                              className={`font-mono text-[10px] font-bold mb-1 flex items-center gap-1 ${
                                 isAi
                                   ? 'text-[#1D9BF0]'
                                   : isMine
@@ -495,9 +492,9 @@ export function LiveChatDrawer({
                               {isAi && <Bot className="w-3 h-3 shrink-0" />}
                               <span>
                                 {isAi
-                                  ? 'BOT DEEPSEEK WAHYUDEV'
+                                  ? 'Assistant WahyuDev Tools'
                                   : m.senderRole === 'admin'
-                                  ? 'ADMIN WAHYUDEV TOOLS'
+                                  ? 'Admin Wahyudev Tools'
                                   : m.senderName}
                               </span>
                             </div>
@@ -532,7 +529,7 @@ export function LiveChatDrawer({
                   <div ref={endRef} />
                 </div>
 
-                {/* Quick Chips (User only — includes instant zero-key AI WahyuDev Tools) */}
+                {/* Quick Chips (User only) */}
                 {!isAdmin && (
                   <div className="px-3 py-2 border-t-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#181C24] flex items-center gap-2 overflow-x-auto shrink-0">
                     <button
@@ -540,14 +537,14 @@ export function LiveChatDrawer({
                       disabled={sending}
                       onClick={() =>
                         handleSend(
-                          'Halo Bot DeepSeek, bantu jelaskan fitur utama WahyuDev Tools.',
+                          'Halo Assistant WahyuDev Tools, yuk ngobrol dan bantu jelaskan fitur utamanya!',
                           true
                         )
                       }
                       className="px-3 py-1 bg-[#0077FF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0 hover:bg-[#005CE6] transition-colors"
                     >
                       <Bot className="w-3 h-3" />
-                      <span>Tanya Bot DeepSeek</span>
+                      <span>Tanya Assistant</span>
                     </button>
                     <button
                       type="button"
@@ -556,15 +553,6 @@ export function LiveChatDrawer({
                       className="px-3 py-1 bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
                     >
                       Cara Pakai Tools
-                    </button>
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#0077FF] hover:text-white whitespace-nowrap cursor-pointer transition-colors inline-flex items-center gap-1 shrink-0"
-                    >
-                      <ImagePlus className="w-3 h-3" />
-                      <span>Kirim Bukti Foto</span>
                     </button>
                   </div>
                 )}
@@ -634,6 +622,22 @@ export function LiveChatDrawer({
                     onChange={handlePickImage}
                     className="hidden"
                   />
+                  <input
+                    type="text"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder={
+                      pendingImage
+                        ? 'Tambahkan keterangan foto (opsional)...'
+                        : isAdmin
+                        ? activeEmail
+                          ? 'Ketik balasan untuk user...'
+                          : 'Pilih user di atas...'
+                        : 'Ketik pesan atau @bot untuk ngobrol...'
+                    }
+                    disabled={sending || (isAdmin && !activeEmail)}
+                    className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"
+                  />
                   <button
                     type="button"
                     disabled={sending || compressingImg || (isAdmin && !activeEmail)}
@@ -648,22 +652,6 @@ export function LiveChatDrawer({
                       <ImagePlus className="w-4 h-4 text-[#0A0A0A] dark:text-[#E6E9EF]" />
                     )}
                   </button>
-                  <input
-                    type="text"
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    placeholder={
-                      pendingImage
-                        ? 'Tambahkan keterangan foto (opsional)...'
-                        : isAdmin
-                        ? activeEmail
-                          ? 'Ketik balasan untuk user...'
-                          : 'Pilih user di atas...'
-                        : 'Ketik pesan, @bot tanya DeepSeek, atau kirim foto bukti...'
-                    }
-                    disabled={sending || (isAdmin && !activeEmail)}
-                    className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"
-                  />
                   <button
                     type="submit"
                     disabled={
