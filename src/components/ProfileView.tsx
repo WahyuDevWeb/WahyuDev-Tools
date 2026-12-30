@@ -418,7 +418,7 @@ export function ProfileView({
     ? user.vipExpiresAt === null || user.vipExpiresAt === undefined
       ? 'Aktif Selamanya (Permanen)'
       : `Aktif s/d ${formatDateTimeId(user.vipExpiresAt)}`
-    : 'Tidak Aktif (Akun Gratis)';
+    : 'Tidak Aktif (Non-VIP)';
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -497,7 +497,7 @@ export function ProfileView({
                 <span>{user.vipLabel || 'Member VIP'}</span>
               </span>
             ) : (
-              <span className="text-[#8993A6]">Akun Gratis</span>
+              <span className="text-[#8993A6]">Akun Standar (Non-VIP)</span>
             )}
           </div>
 
@@ -930,7 +930,7 @@ export function ProfileView({
                   Status Keanggotaan
                 </div>
                 <div className="font-display text-base text-[#E4E8F0] flex items-center gap-1.5">
-                  <span>{isAdmin ? 'Admin / Pemilik' : user.isVip ? user.vipLabel || 'Member VIP' : 'Pengguna Gratis'}</span>
+                  <span>{isAdmin ? 'Admin / Pemilik' : user.isVip ? user.vipLabel || 'Member VIP' : 'Standar (Non-VIP)'}</span>
                   {isVerifiedBadge && <BadgeCheck className="w-4 h-4 text-[#1D9BF0] shrink-0" />}
                 </div>
                 <div className="font-mono text-[10px] text-[#34D399]">
@@ -1013,7 +1013,7 @@ export function ProfileView({
                 <div className="flex justify-between gap-2">
                   <span className="text-[#8993A6]">Tier VIP</span>
                   <span className={isAdmin || user.isVip ? 'text-[#34D399] font-bold' : 'text-[#BFC6D4] font-bold'}>
-                    {isAdmin ? 'VIP Owner' : user.isVip ? user.vipLabel || 'Member VIP' : 'Gratis'}
+                    {isAdmin ? 'VIP Owner' : user.isVip ? user.vipLabel || 'Member VIP' : 'Non-VIP'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">

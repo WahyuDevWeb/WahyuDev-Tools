@@ -24,6 +24,9 @@ import {
   BookMarked,
   Wrench,
   KeyRound,
+  ArrowLeft,
+  RefreshCw,
+  Lock,
 } from 'lucide-react';
 import {
   auth,
@@ -34,7 +37,7 @@ import {
   signOutFirebase,
 } from './firebase';
 import { formatFetchError, safeFetch } from './lib/safeFetch';
-import { fetchNexaHealth } from './lib/nexaApi';
+import { fetchNexaHealth, setNexaAuthHeader } from './lib/nexaApi';
 import { ASSETS, DEVELOPER, SOCIAL_LINKS } from './data/developer';
 import {
   CATEGORY_MAP,
@@ -76,7 +79,7 @@ const FAVORITES_KEY_PREFIX = 'wd_tool_favorites:';
 const NAV_STATE_STORAGE_KEY = 'wd_nav_state';
 const BOT_WEB_URL = 'https://bot.nexadev.my.id/';
 
-function openBotWeb(): void {
+function clearStoredBotNav(): void {
   try {
     const stored = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
     if (stored) {
@@ -94,7 +97,6 @@ function openBotWeb(): void {
   } catch {
     // Ignore storage/history cleanup errors
   }
-  window.location.assign(BOT_WEB_URL);
 }
 
 const VALID_APP_VIEWS: ReadonlySet<string> = new Set<AppView>([
@@ -996,6 +998,13 @@ export default function App() {
     return stored ? `Bearer ${stored}` : '';
   }, [otpToken, firebaseToken]);
 
+  useEffect(() => {
+    setNexaAuthHeader(authHeader);
+  }, [authHeader]);
+
+  const [botWebOpen, setBotWebOpen] = useState(false);
+  const [botWebFrameKey, setBotWebFrameKey] = useState(0);
+
   const historyBootstrappedRef = useRef(false);
   const currentNavRef = useRef<PersistedNavState>({
     view: initialNav.view,
@@ -1007,6 +1016,7 @@ export default function App() {
     mobileMenuOpen: false,
     dotsMenuOpen: false,
     deleteModalOpen: false,
+    botWebOpen: false,
   });
 
   useEffect(() => {
@@ -1018,8 +1028,34 @@ export default function App() {
   }, [view, activeTool, toolCategoryFilter]);
 
   useEffect(() => {
-    overlaysRef.current = { chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen };
-  }, [chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen]);
+    overlaysRef.current = { chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen, botWebOpen };
+  }, [chatOpen, mobileMenuOpen, dotsMenuOpen, deleteModalOpen, botWebOpen]);
+
+  const openBotWebInApp = useCallback(() => {
+    clearStoredBotNav();
+    setMobileMenuOpen(false);
+    setDotsMenuOpen(false);
+    if (!overlaysRef.current.botWebOpen) {
+      try {
+        window.history.pushState({ wdBotWeb: true, ...currentNavRef.current }, '', '#bot-web');
+      } catch {
+        // Ignore history errors
+      }
+    }
+    setBotWebOpen(true);
+  }, []);
+
+  const closeBotWebInApp = useCallback(() => {
+    setBotWebOpen(false);
+    try {
+      if (window.location.hash === '#bot-web') {
+        window.history.back();
+        return;
+      }
+    } catch {
+      // Ignore history errors
+    }
+  }, []);
 
   const makeHashForNav = (state: PersistedNavState) =>
     state.view === 'tools' && state.toolId
@@ -1122,6 +1158,10 @@ export default function App() {
         }
         return;
       }
+      if (ov.botWebOpen) {
+        setBotWebOpen(false);
+        return;
+      }
 
       const st = event.state as (PersistedNavState & { wdNav?: boolean }) | null;
       if (st && st.wdNav) {
@@ -1152,8 +1192,7 @@ export default function App() {
   const openTool = useCallback(
     (tool: ToolDefinition) => {
       if (tool.category === 'bot') {
-        setMobileMenuOpen(false);
-        openBotWeb();
+        openBotWebInApp();
         return;
       }
       const next: PersistedNavState = {
@@ -1167,14 +1206,13 @@ export default function App() {
       setMobileMenuOpen(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [pushNavHistory]
+    [pushNavHistory, openBotWebInApp]
   );
 
   const selectToolCategory = useCallback(
     (cat: 'all' | ToolCategoryId) => {
       if (cat === 'bot') {
-        setMobileMenuOpen(false);
-        openBotWeb();
+        openBotWebInApp();
         return;
       }
       const next: PersistedNavState = { view: 'tools', toolId: null, category: cat };
@@ -1183,7 +1221,7 @@ export default function App() {
       setActiveTool(null);
       setView('tools');
     },
-    [pushNavHistory]
+    [pushNavHistory, openBotWebInApp]
   );
 
   const closeActiveTool = useCallback(() => {
@@ -1620,9 +1658,9 @@ export default function App() {
       setActiveTool(null);
       setToolCategoryFilter('all');
       setView('home');
-      openBotWeb();
+      openBotWebInApp();
     }
-  }, [authReady, sessionUser, needsChannelGate, activeTool, toolCategoryFilter]);
+  }, [authReady, sessionUser, needsChannelGate, activeTool, toolCategoryFilter, openBotWebInApp]);
 
   const userInitial = (sessionUser?.name?.trim()?.[0] || sessionUser?.email?.[0] || 'K').toUpperCase();
 
@@ -2058,7 +2096,7 @@ export default function App() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => openBotWeb()}
+                          onClick={openBotWebInApp}
                           className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#0077FF] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#005CE6] transition-colors"
                         >
                           <span>Coba Bot Stiker WA</span>
@@ -2219,6 +2257,8 @@ export default function App() {
                     tool={activeTool}
                     isFavorite={savedIds.includes(activeTool.id)}
                     apiKeyConfigured={Boolean(nexaHealth?.apiKeyConfigured)}
+                    isVipAccess={isAdmin || Boolean(sessionUser.isVip)}
+                    onUpgradeVip={() => navigateTo('vip')}
                     onToggleFavorite={() => handleToggleSaveTool(activeTool.id)}
                     onBack={closeActiveTool}
                   />
@@ -2586,6 +2626,108 @@ export default function App() {
             onChatRead={handleChatRead}
           />
 
+          {/* Embedded Web Bot Panel (stays inside WahyuDev Tools — no redirect/splash replay on Back) */}
+          <AnimatePresence>
+            {botWebOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 16 }}
+                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                className="fixed inset-0 z-50 flex flex-col bg-[#0B0D10]"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Web Bot Resmi WahyuDev Tools"
+              >
+                <div className="shrink-0 h-14 px-3 sm:px-5 bg-[#0A0A0A] border-b-[3px] border-[#0077FF] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={closeBotWebInApp}
+                      className="px-3 py-1.5 bg-[#12151B] hover:bg-[#1E2430] text-white border-2 border-[#2E3646] font-mono text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Kembali</span>
+                    </button>
+                    <div className="min-w-0 hidden sm:block">
+                      <div className="font-display text-sm text-white truncate leading-tight">
+                        Web Bot Resmi
+                      </div>
+                      <div className="font-mono text-[10px] text-[#38BDF8] truncate">
+                        bot.nexadev.my.id · Di dalam WahyuDev Tools
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setBotWebFrameKey((k) => k + 1)}
+                      className="px-2.5 py-1.5 bg-[#12151B] hover:bg-[#1E2430] text-[#E6E9EF] border-2 border-[#2E3646] font-mono text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Muat ulang Web Bot"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Muat Ulang</span>
+                    </button>
+                    <a
+                      href={BOT_WEB_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2.5 py-1.5 bg-[#0077FF] hover:bg-[#005CE6] text-white border-2 border-white/80 font-mono text-[11px] font-bold inline-flex items-center gap-1"
+                      title="Buka di tab baru jika diblokir browser"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Tab Baru</span>
+                    </a>
+                  </div>
+                </div>
+                {isAdmin || Boolean(sessionUser.isVip) ? (
+                  <iframe
+                    key={botWebFrameKey}
+                    src={BOT_WEB_URL}
+                    title="Web Bot WahyuDev Tools"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"
+                    referrerPolicy="no-referrer"
+                    className="flex-1 w-full h-full border-0 bg-white"
+                  />
+                ) : (
+                  <div className="flex-1 flex items-center justify-center p-6 bg-[#0B0D10]">
+                    <div className="max-w-md w-full manga-panel p-6 sm:p-8 bg-[#12151B] text-center space-y-4">
+                      <div className="w-14 h-14 mx-auto bg-[#0077FF]/15 border-[3px] border-[#0077FF] flex items-center justify-center shadow-[4px_4px_0px_#0077FF]">
+                        <Lock className="w-6 h-6 text-[#38BDF8]" />
+                      </div>
+                      <h3 className="font-display text-xl text-white">
+                        Web Bot Khusus Akses Vip
+                      </h3>
+                      <p className="text-xs text-[#8B95A7] leading-relaxed">
+                        Akses Web Bot otomatis hanya terbuka untuk akun <strong>Akses Vip / Centang Biru</strong> (VIP Paket A atau Vip Permanen).
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeBotWebInApp();
+                            navigateTo('vip');
+                          }}
+                          className="manga-btn-crimson px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Crown className="w-4 h-4" />
+                          <span>Upgrade Akses Vip</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={closeBotWebInApp}
+                          className="manga-btn-paper px-4 py-2 text-xs cursor-pointer"
+                        >
+                          Kembali
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <DeleteAccountModal
             open={deleteModalOpen}
             email={sessionUser.email}
@@ -2686,21 +2828,9 @@ const ToolCard = memo(function ToolCard({
       </div>
 
       <div className="pt-2.5 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
-        <span
-          className={`font-mono text-[10px] font-bold inline-flex items-center gap-1 ${
-            tool.requiresKey
-              ? 'text-[#B45309] dark:text-[#FBBF24]'
-              : 'text-[#0F7B53] dark:text-[#34D399]'
-          }`}
-        >
-          {tool.requiresKey ? (
-            <>
-              <KeyRound className="w-3 h-3 shrink-0" />
-              <span>VIP</span>
-            </>
-          ) : (
-            <span>Gratis</span>
-          )}
+        <span className="font-mono text-[10px] font-bold inline-flex items-center gap-1 text-[#0077FF] dark:text-[#38BDF8]">
+          <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>Akses Vip</span>
         </span>
         {isBot ? (
           <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">

@@ -102,6 +102,16 @@ export interface NexaJsonResult {
 
 export type NexaCallResult = NexaMediaResult | NexaJsonResult;
 
+let activeNexaAuthHeader = '';
+
+export function setNexaAuthHeader(header: string): void {
+  activeNexaAuthHeader = typeof header === 'string' ? header.trim() : '';
+}
+
+export function getNexaAuthHeader(): string {
+  return activeNexaAuthHeader;
+}
+
 export async function sniffBlobMime(blob: Blob): Promise<string> {
   try {
     const buf = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
@@ -188,9 +198,14 @@ export async function callNexa(
     }
   }
 
+  const reqHeaders: Record<string, string> = {};
+  if (activeNexaAuthHeader) reqHeaders.Authorization = activeNexaAuthHeader;
+
   const res = await fetch(`/api/nexa?${qs.toString()}`, {
     method: 'GET',
     cache: 'no-store',
+    credentials: 'same-origin',
+    headers: reqHeaders,
   });
 
   const rawCt = (res.headers.get('content-type') || '').toLowerCase();
@@ -468,12 +483,16 @@ export async function uploadMediaForTool(file: File): Promise<UploadedFileMeta> 
   // Use server endpoint for files safe under serverless 4.5 MB limit
   if (prepared.size <= 4 * 1024 * 1024) {
     try {
+      const uploadHeaders: Record<string, string> = {
+        'Content-Type': prepared.type || 'application/octet-stream',
+        'X-Upload-Filename': encodeURIComponent(prepared.name || 'berkas'),
+      };
+      if (activeNexaAuthHeader) uploadHeaders.Authorization = activeNexaAuthHeader;
+
       const res = await fetch('/api/nexa/upload-media', {
         method: 'POST',
-        headers: {
-          'Content-Type': prepared.type || 'application/octet-stream',
-          'X-Upload-Filename': encodeURIComponent(prepared.name || 'berkas'),
-        },
+        credentials: 'same-origin',
+        headers: uploadHeaders,
         body: prepared,
         signal: AbortSignal.timeout(30000),
       });

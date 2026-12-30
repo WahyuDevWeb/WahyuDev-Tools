@@ -1050,7 +1050,7 @@ export function AuthGate({
               className="w-full h-full object-cover object-[50%_22%]"
             />
             <div className="absolute top-3 left-3 bg-[#0A0A0A]/85 text-white px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-              Gratis · Langsung di Web
+              Akses Vip · Langsung di Web
             </div>
             <div className="absolute bottom-3 left-3 right-3 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] px-3 py-1.5 font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] leading-snug text-center">
               Generator · Downloader · Stalker · AI · Komiku

@@ -25,7 +25,7 @@ import { PAYMENT_METHODS, TOPUP_PACKAGES, type TopUpPackage, type VipPackageId }
 import { TOOLS } from '../data/toolsCatalog';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import { DEVELOPER } from '../data/developer';
-import { compressImageFileToDataUrl } from '../utils/imageUpload';
+import { readImageFileOriginalDataUrl } from '../utils/imageUpload';
 import { formatFetchError, safeFetch } from '../lib/safeFetch';
 
 export interface TopUpOrderItem {
@@ -201,7 +201,7 @@ export function TopUpView({
     setBanner(null);
     setCompressingProof(true);
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
+      const dataUrl = await readImageFileOriginalDataUrl(file);
       setProofImage(dataUrl);
       setProofName(file.name);
     } catch (err) {
@@ -341,11 +341,11 @@ export function TopUpView({
   const vipSummaryLine = isAdmin
     ? 'Akses Penuh Pemilik'
     : !hasAnyVip
-      ? 'Akses Standar · Gratis'
+      ? 'Akses Terkunci · Upgrade VIP'
       : isPermanentVip
         ? 'Vip Permanen · Aktif Selamanya'
         : vipAlightMotion
-          ? `VIP Paket A s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
+          ? `VIP Paket A (Tools & Media) s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
           : 'VIP Aktif';
 
   const renderConfirmationForm = (method: 'seabank' | 'qris') => {
@@ -465,7 +465,7 @@ export function TopUpView({
                 <>
                   <Loader2 className="w-6 h-6 animate-spin text-[#0077FF] dark:text-[#38BDF8]" />
                   <span className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                    Mengompres foto bukti...
+                    Memuat foto bukti HD...
                   </span>
                 </>
               ) : (
@@ -477,7 +477,7 @@ export function TopUpView({
                     Klik untuk Unggah Screenshot Bukti Berhasil
                   </div>
                   <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                    JPG / PNG / WebP · Otomatis dikompres agar cepat terkirim
+                    JPG / PNG / WebP · Kualitas asli HD (tanpa dikompres, maks 8 MB)
                   </div>
                 </>
               )}
@@ -592,7 +592,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium max-w-2xl">
-              Nikmati akses prioritas ke seluruh koleksi <strong>{TOOLS.length} tools web WahyuDev Tools</strong> langsung dari browser. Pilih <strong>VIP Paket A</strong> (7 Hari) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
+              Seluruh <strong>{TOOLS.length} tools web WahyuDev Tools</strong> kini khusus untuk akun <strong>Akses Vip / Centang Biru</strong>. Pilih <strong>VIP Paket A (Tools &amp; Media)</strong> (7 Hari, otomatis terhapus saat masa habis) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
             </p>
           </div>
 
@@ -610,7 +610,7 @@ export function TopUpView({
                   ? 'VIP Owner'
                   : hasAnyVip
                     ? vipLabel || 'VIP AKTIF'
-                    : 'GRATIS'}
+                    : 'BELUM VIP'}
               </div>
               <div className="font-mono text-[10px] text-[#DCDAD2] leading-snug">
                 {vipSummaryLine}
@@ -625,17 +625,17 @@ export function TopUpView({
                 AKSES TOOLS
               </div>
               <div className="font-mono text-lg sm:text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                {hasAnyVip ? 'VIP PENUH' : 'GRATIS'}
+                {hasAnyVip ? 'AKSES VIP' : 'TERKUNCI'}
               </div>
               <div className="font-mono text-[10px] text-[#0F7B53] dark:text-[#34D399] font-bold leading-snug tabular-nums">
-                {TOOLS.length} tools web · Auto-hapus VIP saat masa habis
+                {TOOLS.length} tools web · Khusus VIP / Centang Biru
               </div>
             </motion.div>
           </div>
         </div>
       </motion.section>
 
-      {/* Step 1: 2 Manga Pricing Cards (VIP Paket A & Vip Permanen) */}
+      {/* Step 1: 2 Manga Pricing Cards (VIP Paket A (Tools & Media) & Vip Permanen) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
           <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">1. Pilih Paket VIP</h2>

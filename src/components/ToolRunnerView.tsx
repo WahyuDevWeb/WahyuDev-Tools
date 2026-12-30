@@ -3,9 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity,
   ArrowLeft,
+  BadgeCheck,
   Check,
   ClipboardPaste,
   Copy,
+  Crown,
   Download,
   ExternalLink,
   FileDown,
@@ -16,6 +18,7 @@ import {
   KeyRound,
   Link2,
   Loader2,
+  Lock,
   MapPin,
   Maximize2,
   Music2,
@@ -64,6 +67,8 @@ interface ToolRunnerViewProps {
   tool: ToolDefinition;
   isFavorite: boolean;
   apiKeyConfigured: boolean;
+  isVipAccess?: boolean;
+  onUpgradeVip?: () => void;
   onToggleFavorite: () => void;
   onBack: () => void;
 }
@@ -491,6 +496,8 @@ export function ToolRunnerView({
   tool,
   isFavorite,
   apiKeyConfigured,
+  isVipAccess = false,
+  onUpgradeVip,
   onToggleFavorite,
   onBack,
 }: ToolRunnerViewProps) {
@@ -1098,19 +1105,13 @@ export function ToolRunnerView({
                 </>
               )}
               <span aria-hidden="true">·</span>
-              {tool.requiresKey ? (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#F59E0B]/60 bg-[#F59E0B]/10 text-[#B45309] dark:text-[#FBBF24] text-[10px] font-black tracking-wider">
-                  <KeyRound className="w-3 h-3" />
-                  <span>VIP</span>
-                  {!apiKeyConfigured && (
-                    <span className="font-semibold opacity-85">· Key belum aktif</span>
-                  )}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#10B981]/50 bg-[#10B981]/10 text-[#0F7B53] dark:text-[#34D399] text-[10px] font-black tracking-wider">
-                  Gratis
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[#0077FF]/60 bg-[#0077FF]/12 text-[#0077FF] dark:text-[#38BDF8] text-[10px] font-black tracking-wider">
+                <BadgeCheck className="w-3 h-3" />
+                <span>Akses Vip</span>
+                {tool.requiresKey && !apiKeyConfigured && (
+                  <span className="font-semibold opacity-85">· Key belum aktif</span>
+                )}
+              </span>
             </div>
             <h2 className="font-display text-xl sm:text-3xl text-[#0A0A0A] dark:text-[#E4E8F0] leading-tight">
               {tool.title}
@@ -1122,16 +1123,61 @@ export function ToolRunnerView({
         </div>
       </motion.div>
 
-      {/* Specialized Full-Width Interactive Views */}
-      {tool.kind === 'quran' && <QuranView key={tool.id} />}
-      {tool.kind === 'sholat' && <SholatView key={tool.id} />}
-      {tool.kind === 'stiker' && <BotStikerView key={tool.id} defaultMode={tool.botMode} />}
-      {tool.kind === 'komik' && <KomikuView key={tool.id} />}
-      {tool.kind === 'anime' && <AnimeViewer key={tool.id} />}
-      {tool.kind === 'uploader' && <UploaderView key={tool.id} />}
+      {/* VIP Access Gate */}
+      {!isVipAccess ? (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="manga-panel manga-crop-panel screentone-light p-6 sm:p-10 bg-[#FFFFFF] dark:bg-[#131720] text-center space-y-4"
+        >
+          <div className="w-16 h-16 mx-auto bg-[#0077FF]/15 border-[3px] border-[#0077FF] flex items-center justify-center shadow-[4px_4px_0px_#0077FF]">
+            <Lock className="w-7 h-7 text-[#0077FF] dark:text-[#38BDF8]" />
+          </div>
+          <div className="space-y-2 max-w-lg mx-auto">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#0077FF] bg-[#0077FF]/10 text-[#0077FF] dark:text-[#38BDF8] font-mono text-[11px] font-bold">
+              <BadgeCheck className="w-3.5 h-3.5" />
+              <span>KHUSUS AKUN AKSES VIP / CENTANG BIRU</span>
+            </div>
+            <h3 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+              {tool.title} Terkunci
+            </h3>
+            <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#8B95A7] font-medium leading-relaxed">
+              Seluruh tools di WahyuDev Tools hanya bisa digunakan oleh akun <strong>Akses Vip / Centang Biru</strong> (VIP Paket A atau Vip Permanen). Upgrade akun Anda sekarang untuk langsung membuka semua tools tanpa batas.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {onUpgradeVip && (
+              <button
+                type="button"
+                onClick={onUpgradeVip}
+                className="manga-btn-crimson px-5 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Crown className="w-4 h-4" />
+                <span>Upgrade Akses Vip</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onBack}
+              className="manga-btn-paper px-5 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Kembali ke Katalog</span>
+            </button>
+          </div>
+        </motion.div>
+      ) : (
+        <>
+          {/* Specialized Full-Width Interactive Views */}
+          {tool.kind === 'quran' && <QuranView key={tool.id} />}
+          {tool.kind === 'sholat' && <SholatView key={tool.id} />}
+          {tool.kind === 'stiker' && <BotStikerView key={tool.id} defaultMode={tool.botMode} />}
+          {tool.kind === 'komik' && <KomikuView key={tool.id} />}
+          {tool.kind === 'anime' && <AnimeViewer key={tool.id} />}
+          {tool.kind === 'uploader' && <UploaderView key={tool.id} />}
 
-      {/* Standard 2-Column Manga Workbench */}
-      {!isSpecialView && (
+          {/* Standard 2-Column Manga Workbench */}
+          {!isSpecialView && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Panel: Inputs */}
           <motion.form
@@ -2964,6 +3010,8 @@ export function ToolRunnerView({
               )}
           </motion.div>
         </div>
+      )}
+        </>
       )}
 
       {/* HD Image Lightbox */}

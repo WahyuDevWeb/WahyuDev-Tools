@@ -645,6 +645,7 @@ const VIP_MEMBERSHIPS_SETTING_KEY = 'vip_memberships';
 interface VipRecord {
   alightMotionExpiresAt?: number | null;
   capcutExpiresAt?: number | null;
+  activatedAt?: number;
   updatedAt: number;
 }
 
@@ -656,6 +657,7 @@ export interface ComputedVipInfo {
   vipCapcutExpiresAt: number | null;
   vipTier: 'none' | 'am-weekly' | 'capcut-weekly' | 'both' | 'owner';
   vipExpiresAt: number | null;
+  vipStartedAt: number | null;
   vipLabel: string;
 }
 
@@ -705,10 +707,13 @@ function normalizeRawVipEntry(raw: unknown, now: number): { rec: VipRecord | nul
     return { rec: null, changed: true };
   }
 
+  const updatedAt = typeof obj.updatedAt === 'number' ? obj.updatedAt : now;
+  const activatedAt = typeof obj.activatedAt === 'number' ? obj.activatedAt : updatedAt;
   const nextRec: VipRecord = {
     ...(hasAm ? { alightMotionExpiresAt: am } : {}),
     ...(hasCc ? { capcutExpiresAt: cc } : {}),
-    updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : now,
+    activatedAt,
+    updatedAt,
   };
   return { rec: nextRec, changed };
 }
@@ -1213,6 +1218,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
       vipCapcutExpiresAt: null,
       vipTier: 'owner',
       vipExpiresAt: null,
+      vipStartedAt: null,
       vipLabel: 'VIP Owner',
     };
   }
@@ -1227,6 +1233,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
       vipCapcutExpiresAt: null,
       vipTier: 'none',
       vipExpiresAt: null,
+      vipStartedAt: null,
       vipLabel: '',
     };
   }
@@ -1245,6 +1252,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
       vipCapcutExpiresAt: null,
       vipTier: 'none',
       vipExpiresAt: null,
+      vipStartedAt: null,
       vipLabel: '',
     };
   }
@@ -1255,7 +1263,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     amActive && ccActive
       ? 'Vip Permanen'
       : amActive
-        ? 'VIP Paket A'
+        ? 'VIP Paket A (Tools & Media)'
         : 'Vip Permanen';
   const numericExps = [
     amActive && typeof amExp === 'number' ? amExp : null,
@@ -1271,6 +1279,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     vipCapcutExpiresAt: ccActive ? (ccExp ?? null) : null,
     vipTier,
     vipExpiresAt,
+    vipStartedAt: typeof rec.activatedAt === 'number' ? rec.activatedAt : rec.updatedAt,
     vipLabel,
   };
 }
@@ -1311,9 +1320,22 @@ async function grantVipPackage(
     nextCc = null;
   }
 
+  const prevActive =
+    existing.alightMotionExpiresAt === null ||
+    existing.capcutExpiresAt === null ||
+    (typeof existing.alightMotionExpiresAt === 'number' && existing.alightMotionExpiresAt > now) ||
+    (typeof existing.capcutExpiresAt === 'number' && existing.capcutExpiresAt > now);
+  const nextActivatedAt =
+    prevActive && typeof existing.activatedAt === 'number'
+      ? existing.activatedAt
+      : prevActive && typeof existing.updatedAt === 'number'
+        ? existing.updatedAt
+        : now;
+
   const nextRec: VipRecord = {
     ...(nextAm !== undefined ? { alightMotionExpiresAt: nextAm } : {}),
     ...(nextCc !== undefined ? { capcutExpiresAt: nextCc } : {}),
+    activatedAt: nextActivatedAt,
     updatedAt: now,
   };
   map[cleanEmail] = nextRec;
@@ -1337,10 +1359,11 @@ async function setExactVipMode(
   }
   const grantBoth = mode === 'combo-weekly' || mode === 'both';
   const nextRec: VipRecord = grantBoth
-    ? { alightMotionExpiresAt: null, capcutExpiresAt: null, updatedAt: now }
+    ? { alightMotionExpiresAt: null, capcutExpiresAt: null, activatedAt: now, updatedAt: now }
     : {
         ...(mode === 'am-weekly' ? { alightMotionExpiresAt: now + SEVEN_DAYS_MS } : {}),
         ...(mode === 'capcut-weekly' ? { capcutExpiresAt: now + SEVEN_DAYS_MS } : {}),
+        activatedAt: now,
         updatedAt: now,
       };
   map[cleanEmail] = nextRec;
@@ -1458,12 +1481,17 @@ const VALID_IMAGE_DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0
 const CHAT_IMG_PREFIX = '[[GH_IMG:';
 const CHAT_IMG_SUFFIX = ']]';
 
-function sanitizeImageDataUrl(raw: unknown): string {
+function sanitizeImageDataUrl(raw: unknown, maxLen = 1_600_000): string {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 1_600_000) return '';
+  if (!trimmed || trimmed.length > maxLen) return '';
   if (!VALID_IMAGE_DATA_URL.test(trimmed)) return '';
   return trimmed;
+}
+
+// Allow original uncompressed HD proof screenshots up to ~8 MB binary (~10.8 MB base64)
+function sanitizeProofImageDataUrl(raw: unknown): string {
+  return sanitizeImageDataUrl(raw, 10_800_000);
 }
 
 function encodeChatTextWithImage(text: string, imageUrl: string): string {
@@ -2956,11 +2984,33 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): vo
   next();
 }
 
+async function requireVipAccess(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
+  if (!req.authedUser) {
+    res.status(401).json({ ok: false, error: 'Silakan login terlebih dahulu.' });
+    return;
+  }
+  if (isAdminEmail(req.authedUser.email)) {
+    next();
+    return;
+  }
+  const vipMap = await readVipMap();
+  const vip = getVipInfoFromMap(req.authedUser.email, vipMap);
+  if (!vip.isVip) {
+    res.status(403).json({
+      ok: false,
+      code: 'VIP_REQUIRED',
+      error: 'Fitur ini khusus akun Akses Vip / Centang Biru. Silakan upgrade di menu Akses Vip.',
+    });
+    return;
+  }
+  next();
+}
+
 export function createApp() {
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '12mb' }));
 
   // Minimal safe security headers
   app.use((_req, res, next) => {
@@ -4820,7 +4870,6 @@ export function createApp() {
       return;
     }
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
-    const askAi = req.body?.askAi === true;
     const imageUrl = sanitizeImageDataUrl(req.body?.imageUrl);
     if (!text && !imageUrl) {
       res.status(400).json({ error: 'Pesan atau foto lampiran tidak boleh kosong.' });
@@ -4872,24 +4921,17 @@ export function createApp() {
         previewText.slice(0, 180),
         'chat'
       );
-      const botCommandMatch = /^(@?(?:bot|assistant)|\/bot|\/ai)\b[\s:,-]*/i.exec(text);
-      const shouldBotReply =
-        askAi ||
-        Boolean(botCommandMatch) ||
-        (!globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled);
+      // Strictly reply with Assistant bot ONLY when Admin is OFF and auto-reply is enabled
+      const shouldBotReply = !globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled;
       if (shouldBotReply) {
         let replyText = '';
-        const cleanedBotText = botCommandMatch
-          ? text.slice(botCommandMatch[0].length).trim() ||
-            'Halo Assistant WahyuDev Tools, ada yang bisa dibantu?'
-          : text;
-        if (cleanedBotText) {
+        if (text) {
           const aiState = await readAiBotState();
           const credentials = resolveEffectiveAiBotCredentials(aiState);
           replyText = await generateDeepSeekBotReply({
-            userMessage: cleanedBotText,
+            userMessage: text,
             userName: req.authedUser.name,
-            adminOnline: globalConfig.adminOnline24h,
+            adminOnline: false,
             history: threadHistory,
             credentials,
           });
@@ -4965,7 +5007,7 @@ export function createApp() {
     }
     await refreshSharedServerConfigIfStale(true);
     const list = req.authedUser.isAdmin
-      ? topupOrders.slice().reverse().slice(0, 100)
+      ? topupOrders.slice().reverse().slice(0, 150)
       : topupOrders
           .filter((o) => o.email === req.authedUser!.email.toLowerCase())
           .slice()
@@ -5006,7 +5048,7 @@ export function createApp() {
     const senderName = typeof req.body?.senderName === 'string' ? req.body.senderName.trim().slice(0, 80) : '';
     const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 200) : '';
     const paymentMethod: 'seabank' | 'qris' = req.body?.paymentMethod === 'qris' ? 'qris' : 'seabank';
-    const proofImage = sanitizeImageDataUrl(req.body?.proofImage);
+    const proofImage = sanitizeProofImageDataUrl(req.body?.proofImage);
     const pkg = TOPUP_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
       res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Paket A atau Vip Permanen).' });
@@ -5227,7 +5269,7 @@ export function createApp() {
       addNotification(
         email,
         'Status VIP Dinonaktifkan',
-        'Status VIP pada akun WahyuDev Tools Anda telah diubah kembali ke paket Gratis oleh Admin.',
+        'Status VIP pada akun WahyuDev Tools Anda telah diubah kembali ke akun Standar (Non-VIP) oleh Admin.',
         'system'
       );
     } else {
@@ -5384,6 +5426,7 @@ export function createApp() {
           vipCapcutExpiresAt: vip.vipCapcutExpiresAt,
           vipTier: vip.vipTier,
           vipExpiresAt: vip.vipExpiresAt,
+          vipStartedAt: vip.vipStartedAt,
           vipLabel: vip.vipLabel,
           passwordStatus:
             u.passwordHash || (adminRow && adminPasswordConfigured)
@@ -5456,7 +5499,7 @@ export function createApp() {
         updatedAt: globalConfig.updatedAt,
       },
       users,
-      topupOrders: topupOrders.slice().reverse().slice(0, 60),
+      topupOrders: topupOrders.slice().reverse().slice(0, 150),
       recentNotifications: Array.from(notifGroups.values()),
     });
   });
@@ -8327,6 +8370,8 @@ export function createApp() {
 
   app.post(
     '/api/nexa/upload-media',
+    requireAuth,
+    requireVipAccess,
     express.raw({
       type: ['image/*', 'video/*', 'audio/*', 'application/octet-stream'],
       limit: '100mb',
@@ -8421,7 +8466,7 @@ export function createApp() {
     }
   );
 
-  app.post('/api/nexa/upload-image', async (req: Request, res: Response) => {
+  app.post('/api/nexa/upload-image', requireAuth, requireVipAccess, async (req: Request, res: Response) => {
     try {
       const body = req.body as { dataUrl?: unknown; filename?: unknown };
       const dataUrl = typeof body?.dataUrl === 'string' ? body.dataUrl.trim() : '';
@@ -8632,6 +8677,8 @@ export function createApp() {
 
   app.post(
     '/api/nexa/bot',
+    requireAuth,
+    requireVipAccess,
     express.raw({
       type: '*/*',
       limit: '25mb',
@@ -8753,7 +8800,7 @@ export function createApp() {
     }
   );
 
-  app.get('/api/nexa', async (req: Request, res: Response) => {
+  app.get('/api/nexa', requireAuth, requireVipAccess, async (req: Request, res: Response) => {
     const rawPath = typeof req.query.path === 'string' ? req.query.path : '';
     const allowedPath = resolveAllowedNexaPath(rawPath);
     if (!allowedPath) {

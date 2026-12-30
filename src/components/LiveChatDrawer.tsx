@@ -529,34 +529,6 @@ export function LiveChatDrawer({
                   <div ref={endRef} />
                 </div>
 
-                {/* Quick Chips (User only) */}
-                {!isAdmin && (
-                  <div className="px-3 py-2 border-t-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#181C24] flex items-center gap-2 overflow-x-auto shrink-0">
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={() =>
-                        handleSend(
-                          'Halo Assistant WahyuDev Tools, yuk ngobrol dan bantu jelaskan fitur utamanya!',
-                          true
-                        )
-                      }
-                      className="px-3 py-1 bg-[#0077FF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0 hover:bg-[#005CE6] transition-colors"
-                    >
-                      <Bot className="w-3 h-3" />
-                      <span>Tanya Assistant</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={() => handleSend('Bagaimana cara pakai Downloader & Al-Quran Audio?')}
-                      className="px-3 py-1 bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#0A0A0A] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
-                    >
-                      Cara Pakai Tools
-                    </button>
-                  </div>
-                )}
-
                 <div className={error ? 'px-3 pt-2 bg-[#FAF8F3] dark:bg-[#0B0D10] shrink-0' : 'shrink-0'}>
                   <AutoDismissAlert
                     show={Boolean(error)}
@@ -633,7 +605,7 @@ export function LiveChatDrawer({
                         ? activeEmail
                           ? 'Ketik balasan untuk user...'
                           : 'Pilih user di atas...'
-                        : 'Ketik pesan atau @bot untuk ngobrol...'
+                        : 'Ketik pesan...'
                     }
                     disabled={sending || (isAdmin && !activeEmail)}
                     className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"

@@ -23,7 +23,7 @@ import {
   Type,
   X,
 } from 'lucide-react';
-import { currentClock } from '../lib/nexaApi';
+import { currentClock, getNexaAuthHeader } from '../lib/nexaApi';
 
 const BOT_CFG = {
   pair: '/bot/pair',
@@ -151,7 +151,15 @@ async function botGet(path: string, params: Record<string, string>, timeoutMs = 
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(`/api/nexa?${sp.toString()}`, { cache: 'no-store', signal: ctrl.signal });
+    const reqHeaders: Record<string, string> = {};
+    const authHdr = getNexaAuthHeader();
+    if (authHdr) reqHeaders.Authorization = authHdr;
+    const res = await fetch(`/api/nexa?${sp.toString()}`, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: reqHeaders,
+      signal: ctrl.signal,
+    });
     const tx = await res.text();
     let j: Record<string, unknown> | null = null;
     try {
@@ -186,7 +194,10 @@ function botPostXhr(
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open('POST', url);
+    x.withCredentials = true;
     x.timeout = 120000;
+    const authHdr = getNexaAuthHeader();
+    if (authHdr) x.setRequestHeader('Authorization', authHdr);
     if (opts.filename) x.setRequestHeader('X-Bot-Filename', encodeURIComponent(opts.filename));
     if (opts.mime) x.setRequestHeader('X-Bot-Mime', opts.mime);
     if (opts.mode === 'json') {

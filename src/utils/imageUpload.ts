@@ -63,3 +63,40 @@ export async function compressImageFileToDataUrl(
   }
   return result;
 }
+
+/**
+ * Reads an image file in full original HD resolution WITHOUT compression or resizing.
+ * Intended for VIP payment transfer proofs so Admin can inspect every pixel clearly.
+ */
+export async function readImageFileOriginalDataUrl(
+  file: File,
+  maxBytes = 8 * 1024 * 1024
+): Promise<string> {
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const mime = (file.type || '').toLowerCase();
+  const hasAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name || '');
+  if (!(allowedTypes.includes(mime) || (!mime && hasAllowedExt))) {
+    throw new Error('Format bukti transfer harus berupa gambar JPG, PNG, atau WebP.');
+  }
+  if (file.size === 0) {
+    throw new Error('File gambar kosong atau tidak terbaca.');
+  }
+  if (file.size > maxBytes) {
+    const mb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`Ukuran gambar HD terlalu besar (maksimal ${mb} MB).`);
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      if (!result.startsWith('data:image/')) {
+        reject(new Error('File gambar tidak valid.'));
+        return;
+      }
+      resolve(result);
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar HD.'));
+    reader.readAsDataURL(file);
+  });
+}

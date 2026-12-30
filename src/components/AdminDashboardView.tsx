@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   Crown,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -31,12 +32,44 @@ import {
   Users,
   X,
   XCircle,
+  ZoomIn,
 } from 'lucide-react';
 import { TOOL_CATEGORIES, TOOLS } from '../data/toolsCatalog';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import type { TopUpOrderItem } from './TopUpView';
 
 const PERMANENT_BROADCAST_TITLE = 'Pengumuman WahyuDev Tools';
+
+function formatElapsedParts(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (days > 0) return `${days} hr ${hours} jam ${mins} mnt`;
+  if (hours > 0) return `${hours} jam ${mins} mnt ${secs} dtk`;
+  return `${mins} mnt ${secs} dtk`;
+}
+
+function formatLiveVipDuration(
+  nowMs: number,
+  startedAt: number | null | undefined,
+  expiresAt: number | null | undefined,
+  isPermanent: boolean
+): { elapsed: string; remaining: string; expired: boolean } {
+  const elapsed = startedAt ? `Aktif ${formatElapsedParts(nowMs - startedAt)}` : 'Aktif';
+  if (isPermanent) {
+    return { elapsed, remaining: 'Permanen (Selamanya)', expired: false };
+  }
+  if (typeof expiresAt === 'number') {
+    const remMs = expiresAt - nowMs;
+    if (remMs <= 0) {
+      return { elapsed, remaining: 'Masa habis · Auto-hapus', expired: true };
+    }
+    return { elapsed, remaining: `Sisa ${formatElapsedParts(remMs)}`, expired: false };
+  }
+  return { elapsed, remaining: 'Aktif', expired: false };
+}
 
 interface AdminStats {
   totalUsers: number;
@@ -67,6 +100,7 @@ interface AdminUserRow {
   vipCapcutExpiresAt?: number | null;
   vipTier?: 'none' | 'am-weekly' | 'capcut-weekly' | 'combo-weekly' | 'both' | 'plus' | 'pro' | 'max';
   vipExpiresAt?: number | null;
+  vipStartedAt?: number | null;
   vipLabel?: string;
   passwordStatus: 'protected' | 'google' | 'unset';
   channelJoined: boolean;
@@ -339,6 +373,7 @@ export function AdminDashboardView({
   const [vipOrders, setVipOrders] = useState<TopUpOrderItem[]>([]);
   const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
   const [proofLightbox, setProofLightbox] = useState<string | null>(null);
+  const [confirmedBoxTab, setConfirmedBoxTab] = useState<'approved' | 'rejected'>('approved');
 
   const [nexaScan, setNexaScan] = useState<NexaUpdateScanResult | null>(null);
   const [nexaScanning, setNexaScanning] = useState(false);
@@ -469,6 +504,7 @@ export function AdminDashboardView({
                 vipCapcutExpiresAt: data.vipCapcutExpiresAt ?? null,
                 vipTier: data.vipTier,
                 vipExpiresAt: data.vipExpiresAt ?? null,
+                vipStartedAt: data.vipStartedAt ?? null,
                 vipLabel: data.vipLabel || '',
               }
             : u
@@ -477,8 +513,8 @@ export function AdminDashboardView({
       setBanner({
         type: 'ok',
         text: data.isVip
-          ? `Status ${data.vipLabel} berhasil diaktifkan untuk ${email} (otomatis terhapus saat masa 7 hari habis).`
-          : `Status VIP untuk ${email} dinonaktifkan (kembali ke paket Gratis).`,
+          ? `Status ${data.vipLabel} berhasil diaktifkan untuk ${email} (perhitungan hari berjalan real-time).`
+          : `Status VIP untuk ${email} dinonaktifkan (kembali ke akun Standar / Non-VIP).`,
       });
       onNotificationsChanged?.();
     } catch {
@@ -2667,21 +2703,29 @@ export function AdminDashboardView({
                                   : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF]'
                               }`}
                             >
-                              <option value="none">Gratis (Standar)</option>
-                              <option value="am-weekly">VIP Paket A (7 Hari)</option>
+                              <option value="none">Non-VIP (Standar)</option>
+                              <option value="am-weekly">VIP Paket A (Tools &amp; Media)</option>
                               <option value="both">Vip Permanen</option>
                             </select>
-                            {u.isVip && (
-                              <div className="font-mono text-[9px] text-[#52504A] dark:text-[#8B95A7]">
-                                {u.vipAlightMotionExpiresAt === null || u.vipCapcutExpiresAt === null
-                                  ? 'Aktif Selamanya'
-                                  : u.vipAlightMotionExpiresAt
-                                    ? `A s/d ${new Date(u.vipAlightMotionExpiresAt).toLocaleDateString('id-ID')}`
-                                    : u.vipCapcutExpiresAt
-                                      ? `s/d ${new Date(u.vipCapcutExpiresAt).toLocaleDateString('id-ID')}`
-                                      : 'Aktif'}
-                              </div>
-                            )}
+                            {u.isVip && (() => {
+                              const isPerm =
+                                u.vipAlightMotionExpiresAt === null ||
+                                u.vipCapcutExpiresAt === null ||
+                                u.vipTier === 'both' ||
+                                u.vipTier === 'max';
+                              const expTs = u.vipAlightMotionExpiresAt ?? u.vipCapcutExpiresAt ?? u.vipExpiresAt ?? null;
+                              const dur = formatLiveVipDuration(wibNowMs, u.vipStartedAt, expTs, isPerm);
+                              return (
+                                <div className="font-mono text-[9px] leading-snug space-y-0.5 tabular-nums">
+                                  <div className="text-[#0F7B53] dark:text-[#34D399] font-bold">
+                                    {dur.elapsed}
+                                  </div>
+                                  <div className={dur.expired ? 'text-rose-500 font-bold' : 'text-[#52504A] dark:text-[#8B95A7]'}>
+                                    {dur.remaining}
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </div>
                         )}
                       </td>
@@ -2774,135 +2818,318 @@ export function AdminDashboardView({
         </section>
         )}
 
-        {/* Pending & Recent VIP Upgrade Orders */}
-        {adminTab === 'vip' && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
-              <Crown className="w-5 h-5 text-[#0077FF] dark:text-[#38BDF8]" />
-              <span>
-                Verifikasi Upgrade VIP (
-                {vipOrders.filter((o) => o.status === 'pending').length} Menunggu)
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={loadVipOrders}
-              className="manga-btn-paper px-3 py-1.5 text-[11px] font-mono inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>Refresh</span>
-            </button>
-          </div>
-          <div className="manga-panel overflow-hidden">
-            {vipOrders.length === 0 ? (
-              <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
-                Belum ada pesanan Upgrade VIP masuk.
+        {/* Pending & Confirmed VIP Upgrade Orders (2 Separate Boxes) */}
+        {adminTab === 'vip' && (() => {
+          const pendingOrders = vipOrders.filter((o) => o.status === 'pending');
+          const approvedOrders = vipOrders.filter((o) => o.status === 'approved');
+          const rejectedOrders = vipOrders.filter((o) => o.status === 'rejected');
+          const historyOrders = confirmedBoxTab === 'approved' ? approvedOrders : rejectedOrders;
+          const userByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
+          return (
+            <section className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+                  <Crown className="w-5 h-5 text-[#0077FF] dark:text-[#38BDF8]" />
+                  <span>Verifikasi Upgrade VIP ({pendingOrders.length} Menunggu)</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadVipOrders();
+                    void loadOverview(true, true);
+                  }}
+                  className="manga-btn-paper px-3 py-1.5 text-[11px] font-mono inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Refresh Real-Time</span>
+                </button>
               </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="bg-[#0A0A0A] text-[#FAF8F3] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
-                    <tr>
-                      <th className="py-2.5 px-4 text-left">USER &amp; PAKET</th>
-                      <th className="py-2.5 px-4 text-left">PENGIRIM</th>
-                      <th className="py-2.5 px-4 text-left">BUKTI</th>
-                      <th className="py-2.5 px-4 text-left">STATUS</th>
-                      <th className="py-2.5 px-4 text-right">TINDAKAN</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-white dark:bg-[#12151B]">
-                    {vipOrders.slice(0, 20).map((o) => {
-                      const busy = processingOrderId === o.id;
-                      return (
-                        <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
-                          <td className="py-2.5 px-4 whitespace-nowrap">
-                            <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                              {o.name || o.email.split('@')[0]}
-                              {o.username ? (
-                                <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#1D9BF0]">
-                                  @{o.username}
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                              {o.packageName} · Rp {o.priceIdr.toLocaleString('id-ID')}
-                            </div>
-                            <div className="font-mono text-[10px] text-[#8B95A7]">{o.email}</div>
-                          </td>
-                          <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[11px]">
-                            a.n. {o.senderName} ({o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'})
-                          </td>
-                          <td className="py-2.5 px-4 whitespace-nowrap">
-                            {o.proofImage ? (
-                              <button
-                                type="button"
-                                onClick={() => setProofLightbox(o.proofImage || null)}
-                                className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden cursor-pointer block"
-                                title="Lihat bukti transfer"
-                              >
-                                <img
-                                  src={o.proofImage}
-                                  alt="Bukti VIP"
-                                  className="w-full h-full object-cover"
-                                />
-                              </button>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className="py-2.5 px-4 whitespace-nowrap">
-                            {o.status === 'approved' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold">
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>AKTIF</span>
-                              </span>
-                            ) : o.status === 'rejected' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold">
-                                <XCircle className="w-3 h-3" />
-                                <span>DITOLAK</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold">
-                                <Clock className="w-3 h-3 text-[#0077FF] dark:text-[#38BDF8]" />
-                                <span>MENUNGGU</span>
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                            {o.status === 'pending' ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => handleVipOrderAction(o.id, 'approve')}
-                                  className="px-2.5 py-1 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                                >
-                                  {busy ? '...' : 'Setujui VIP'}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => handleVipOrderAction(o.id, 'reject')}
-                                  className="px-2.5 py-1 bg-white dark:bg-[#12151B] text-[#0077FF] dark:text-[#38BDF8] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                                >
-                                  Tolak
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">Selesai</span>
-                            )}
-                          </td>
+
+              {/* Kotak 1 (Atas): Verifikasi Konfirmasi Pembelian VIP (Pending) */}
+              <div className="manga-panel overflow-hidden">
+                <div className="px-4 py-3 bg-[#0A0A0A] text-[#FAF8F3] border-b-2 border-[#0077FF] flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 font-display text-sm sm:text-base">
+                    <Clock className="w-4 h-4 text-[#38BDF8]" />
+                    <span>Kotak 1 · Verifikasi Konfirmasi Pembelian VIP ({pendingOrders.length})</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-[#38BDF8] font-bold">
+                    BUKTI HD ASLI (TANPA KOMPRESI)
+                  </span>
+                </div>
+                {pendingOrders.length === 0 ? (
+                  <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
+                    Tidak ada konfirmasi pembelian VIP yang menunggu verifikasi.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
+                        <tr>
+                          <th className="py-2.5 px-4 text-left">USER &amp; PAKET</th>
+                          <th className="py-2.5 px-4 text-left">PENGIRIM</th>
+                          <th className="py-2.5 px-4 text-left">BUKTI HD</th>
+                          <th className="py-2.5 px-4 text-left">WAKTU KIRIM</th>
+                          <th className="py-2.5 px-4 text-right">TINDAKAN</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-white dark:bg-[#12151B]">
+                        {pendingOrders.map((o) => {
+                          const busy = processingOrderId === o.id;
+                          return (
+                            <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                                  {o.name || o.email.split('@')[0]}
+                                  {o.username ? (
+                                    <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#1D9BF0]">
+                                      @{o.username}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="font-mono text-[10px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
+                                  {o.packageName} · Rp {o.priceIdr.toLocaleString('id-ID')}
+                                </div>
+                                <div className="font-mono text-[10px] text-[#8B95A7]">{o.email}</div>
+                                {o.note && (
+                                  <div className="font-mono text-[10px] text-[#52504A] dark:text-[#C2C8D4] mt-0.5 max-w-[220px] truncate" title={o.note}>
+                                    Catatan: {o.note}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
+                                a.n. {o.senderName}
+                                <div className="text-[10px] text-[#8B95A7]">
+                                  {o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                {o.proofImage ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setProofLightbox(o.proofImage || null)}
+                                    className="group relative w-16 h-16 border-2 border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden cursor-pointer block shadow-[2px_2px_0px_#0077FF]"
+                                    title="Klik untuk lihat bukti HD asli"
+                                  >
+                                    <img
+                                      src={o.proofImage}
+                                      alt="Bukti HD VIP"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                                      <ZoomIn className="w-4 h-4" />
+                                    </span>
+                                  </button>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
+                                {new Date(o.createdAt).toLocaleString('id-ID', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => handleVipOrderAction(o.id, 'approve')}
+                                    className="px-3 py-1.5 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                  >
+                                    {busy ? '...' : 'Setujui VIP'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => handleVipOrderAction(o.id, 'reject')}
+                                    className="px-2.5 py-1.5 bg-white dark:bg-[#12151B] text-[#0077FF] dark:text-[#38BDF8] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                  >
+                                    Tolak
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </section>
-        )}
+
+              {/* Kotak 2 (Bawah): User VIP Sudah Dikonfirmasi (Real-Time Duration) */}
+              <div className="manga-panel overflow-hidden">
+                <div className="px-4 py-3 bg-[#0A0A0A] text-[#FAF8F3] border-b-2 border-[#0F7B53] flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2 font-display text-sm sm:text-base">
+                    <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                    <span>Kotak 2 · User VIP Sudah Dikonfirmasi ({approvedOrders.length})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmedBoxTab('approved')}
+                      className={`px-2.5 py-1 border cursor-pointer ${
+                        confirmedBoxTab === 'approved'
+                          ? 'bg-[#0F7B53] text-white border-white'
+                          : 'bg-[#12151B] text-[#C2C8D4] border-[#2E3646]'
+                      }`}
+                    >
+                      Dikonfirmasi ({approvedOrders.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmedBoxTab('rejected')}
+                      className={`px-2.5 py-1 border cursor-pointer ${
+                        confirmedBoxTab === 'rejected'
+                          ? 'bg-[#0077FF] text-white border-white'
+                          : 'bg-[#12151B] text-[#C2C8D4] border-[#2E3646]'
+                      }`}
+                    >
+                      Ditolak ({rejectedOrders.length})
+                    </button>
+                  </div>
+                </div>
+                {historyOrders.length === 0 ? (
+                  <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
+                    {confirmedBoxTab === 'approved'
+                      ? 'Belum ada pembelian VIP yang dikonfirmasi.'
+                      : 'Tidak ada pesanan VIP yang ditolak.'}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
+                        <tr>
+                          <th className="py-2.5 px-4 text-left">USER &amp; PAKET</th>
+                          <th className="py-2.5 px-4 text-left">BUKTI HD</th>
+                          <th className="py-2.5 px-4 text-left">TGL KONFIRMASI</th>
+                          <th className="py-2.5 px-4 text-left">DURASI REAL-TIME</th>
+                          <th className="py-2.5 px-4 text-right">STATUS</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-white dark:bg-[#12151B]">
+                        {historyOrders.map((o) => {
+                          const liveUser = userByEmail.get(o.email.toLowerCase());
+                          const isPermOrder =
+                            o.packageId === 'combo-weekly' ||
+                            o.packageId === 'max' ||
+                            Boolean(
+                              liveUser &&
+                                (liveUser.vipAlightMotionExpiresAt === null ||
+                                  liveUser.vipCapcutExpiresAt === null)
+                            );
+                          const confirmedMs = o.processedAt
+                            ? Date.parse(o.processedAt)
+                            : Date.parse(o.createdAt);
+                          const liveStartedAt = liveUser?.vipStartedAt ?? (Number.isFinite(confirmedMs) ? confirmedMs : null);
+                          const liveExpAt = liveUser
+                            ? liveUser.vipAlightMotionExpiresAt ?? liveUser.vipCapcutExpiresAt ?? liveUser.vipExpiresAt ?? null
+                            : null;
+                          const dur = formatLiveVipDuration(
+                            wibNowMs,
+                            liveStartedAt,
+                            liveExpAt,
+                            isPermOrder
+                          );
+                          const stillActiveVip = Boolean(liveUser?.isVip) && !dur.expired;
+                          return (
+                            <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                <div className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                                  {o.name || o.email.split('@')[0]}
+                                  {o.username ? (
+                                    <span className="ml-1.5 font-mono text-[11px] font-semibold text-[#1D9BF0]">
+                                      @{o.username}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <div className="font-mono text-[10px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
+                                  {o.packageName} · Rp {o.priceIdr.toLocaleString('id-ID')}
+                                </div>
+                                <div className="font-mono text-[10px] text-[#8B95A7]">{o.email}</div>
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap">
+                                {o.proofImage ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setProofLightbox(o.proofImage || null)}
+                                    className="inline-flex items-center gap-1.5 px-2 py-1 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] font-mono text-[10px] font-bold cursor-pointer hover:border-[#0077FF]"
+                                    title="Lihat bukti HD"
+                                  >
+                                    <img
+                                      src={o.proofImage}
+                                      alt="Bukti VIP"
+                                      className="w-8 h-8 object-cover border border-[#0A0A0A]/40"
+                                    />
+                                    <span>Lihat HD</span>
+                                  </button>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
+                                {o.processedAt
+                                  ? new Date(o.processedAt).toLocaleString('id-ID', {
+                                      day: '2-digit',
+                                      month: 'short',
+                                      year: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })
+                                  : new Date(o.createdAt).toLocaleDateString('id-ID')}
+                                <div className="text-[9px] text-[#8B95A7]">
+                                  a.n. {o.senderName} ({o.paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'})
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] tabular-nums">
+                                {o.status === 'rejected' ? (
+                                  <span className="text-[#8B95A7]">—</span>
+                                ) : stillActiveVip ? (
+                                  <div className="space-y-0.5">
+                                    <div className="font-bold text-[#0F7B53] dark:text-[#34D399]">
+                                      {dur.elapsed}
+                                    </div>
+                                    <div className="text-[#52504A] dark:text-[#C2C8D4]">
+                                      {dur.remaining}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="font-bold text-rose-500">
+                                    Berakhir / Non-VIP
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                {o.status === 'rejected' ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold">
+                                    <XCircle className="w-3 h-3" />
+                                    <span>DITOLAK</span>
+                                  </span>
+                                ) : stillActiveVip ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>{isPermOrder ? 'PERMANEN' : 'AKTIF'}</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#52504A] dark:text-[#8B95A7] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold">
+                                    <span>HABIS</span>
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* Global Notification Manager */}
         {adminTab === 'notifications' && (
@@ -3309,21 +3536,38 @@ export function AdminDashboardView({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-xl max-h-[86vh] bg-[#FAF8F3] dark:bg-[#0B0D10] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0077FF] p-2"
+              className="relative max-w-[94vw] max-h-[90vh] bg-[#FAF8F3] dark:bg-[#0B0D10] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0077FF] p-3 flex flex-col gap-2"
             >
-              <button
-                type="button"
-                onClick={() => setProofLightbox(null)}
-                aria-label="Tutup bukti"
-                className="absolute -top-3 -right-3 w-8 h-8 bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <img
-                src={proofLightbox}
-                alt="Bukti Transfer VIP"
-                className="max-h-[80vh] w-auto object-contain"
-              />
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                  Bukti Transfer VIP (HD Asli)
+                </span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={proofLightbox}
+                    download="bukti-vip-hd"
+                    className="px-2.5 py-1 bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold inline-flex items-center gap-1"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Unduh HD</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setProofLightbox(null)}
+                    aria-label="Tutup bukti"
+                    className="w-7 h-7 bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="overflow-auto max-h-[80vh] flex items-center justify-center bg-[#05070A]">
+                <img
+                  src={proofLightbox}
+                  alt="Bukti Transfer VIP HD"
+                  className="max-h-[80vh] max-w-[90vw] w-auto h-auto object-contain"
+                />
+              </div>
             </div>
           </motion.div>
         )}
