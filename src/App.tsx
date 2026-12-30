@@ -1201,13 +1201,27 @@ export default function App() {
         'X-Requested-With': 'GalaxyHub',
       };
       if (authHeader) headers.Authorization = authHeader;
-      await fetch('/api/notifications/read', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers,
-        body: JSON.stringify({ id, all }),
-      }).catch(() => {});
-      fetchNotifications();
+      try {
+        const resp = await fetch('/api/notifications/read', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers,
+          body: JSON.stringify({ id, all }),
+        });
+        if (resp.ok) {
+          setNotifications((prev) =>
+            prev.map((n) => (all || n.id === id ? { ...n, read: true } : n))
+          );
+          if (all) {
+            setUnreadNotifCount(0);
+          } else if (id) {
+            setUnreadNotifCount((prev) => Math.max(0, prev - 1));
+          }
+        }
+      } catch {
+        // Ignore transient mark-read errors and sync below
+      }
+      await fetchNotifications();
     },
     [authHeader, fetchNotifications]
   );
@@ -1216,12 +1230,26 @@ export default function App() {
     async (id: string) => {
       const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
       if (authHeader) headers.Authorization = authHeader;
-      await fetch(`/api/admin/notifications/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers,
-      }).catch(() => {});
-      fetchNotifications();
+      try {
+        const resp = await fetch(`/api/admin/notifications/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers,
+        });
+        if (resp.ok) {
+          const bcMatch = id.match(/^(ntf_bc_[a-f0-9]+)_/);
+          setNotifications((prev) => {
+            const next = prev.filter(
+              (n) => n.id !== id && !(bcMatch && n.id.startsWith(`${bcMatch[1]}_`))
+            );
+            setUnreadNotifCount(next.filter((n) => !n.read).length);
+            return next;
+          });
+        }
+      } catch {
+        // Ignore transient delete errors and sync below
+      }
+      await fetchNotifications();
     },
     [authHeader, fetchNotifications]
   );
@@ -1229,12 +1257,20 @@ export default function App() {
   const handleClearAllNotifications = useCallback(async () => {
     const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
     if (authHeader) headers.Authorization = authHeader;
-    await fetch('/api/admin/notifications', {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      headers,
-    }).catch(() => {});
-    fetchNotifications();
+    try {
+      const resp = await fetch('/api/admin/notifications', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers,
+      });
+      if (resp.ok) {
+        setNotifications([]);
+        setUnreadNotifCount(0);
+      }
+    } catch {
+      // Ignore transient clear-all errors and sync below
+    }
+    await fetchNotifications();
   }, [authHeader, fetchNotifications]);
 
   const handleToggleAdminOnline = useCallback(
