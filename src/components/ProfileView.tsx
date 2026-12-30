@@ -439,7 +439,7 @@ export function ProfileView({
       {/* Editorial Profile Summary Card */}
       <div className="manga-panel bg-[#131720] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
         <div className="relative shrink-0 self-start sm:self-center">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 border-[3px] border-[#2B3444] shadow-[4px_4px_0px_#E5484D] bg-[#0C0F14] overflow-hidden flex items-center justify-center">
+          <div className="w-24 h-24 sm:w-28 sm:h-28 border-[3px] border-[#2B3444] shadow-[4px_4px_0px_#00D4FF] bg-[#0C0F14] overflow-hidden flex items-center justify-center">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -452,7 +452,7 @@ export function ProfileView({
           </div>
           <label
             title="Ganti foto profil"
-            className="absolute -bottom-2 -right-2 w-9 h-9 bg-[#E5484D] hover:bg-[#DC2626] border-2 border-[#0C0F14] text-white flex items-center justify-center cursor-pointer transition-colors"
+            className="absolute -bottom-2 -right-2 w-9 h-9 bg-[#0077FF] hover:bg-[#005CE6] border-2 border-[#0C0F14] text-white flex items-center justify-center cursor-pointer transition-colors"
           >
             <input
               type="file"
@@ -487,7 +487,7 @@ export function ProfileView({
             )}
             <span aria-hidden="true" className="text-[#4B5568]">·</span>
             {isAdmin ? (
-              <span className="inline-flex items-center gap-1 text-[#F87171]">
+              <span className="inline-flex items-center gap-1 text-[#38BDF8]">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Admin / Pemilik</span>
               </span>
@@ -512,7 +512,7 @@ export function ProfileView({
                   setActiveTab('edit');
                   setNotice('Foto profil akan dihapus setelah menekan Simpan Profil.');
                 }}
-                className="px-3 py-1.5 border border-[#2B3444] bg-[#0C0F14] text-[#8993A6] hover:text-[#F87171] font-mono text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 border border-[#2B3444] bg-[#0C0F14] text-[#8993A6] hover:text-[#38BDF8] font-mono text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Hapus Foto</span>
@@ -556,11 +556,11 @@ export function ProfileView({
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 min-w-fit px-2.5 sm:px-4 py-2.5 sm:py-3 border-2 font-mono text-[11px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
                 active
-                  ? 'bg-[#0C0F14] text-[#FAF8F3] border-[#E5484D] shadow-[3px_3px_0px_#E5484D]'
+                  ? 'bg-[#0C0F14] text-[#FAF8F3] border-[#00D4FF] shadow-[3px_3px_0px_#00D4FF]'
                   : 'bg-[#131720] text-[#BFC6D4] border-[#2B3444] hover:border-[#4B5568] hover:text-[#FAF8F3]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${active ? 'text-[#E5484D]' : 'text-[#8993A6]'}`} />
+              <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${active ? 'text-[#00D4FF]' : 'text-[#8993A6]'}`} />
               <span>{tab.label}</span>
             </button>
           );
@@ -574,7 +574,7 @@ export function ProfileView({
           className="manga-panel bg-[#131720] p-5 sm:p-7 space-y-5"
         >
           <div className="border-b-2 border-[#2B3444] pb-3 flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#E5484D] flex items-center justify-center">
+            <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#00D4FF] flex items-center justify-center">
               <UserIcon className="w-4 h-4" />
             </div>
             <div>
@@ -586,7 +586,7 @@ export function ProfileView({
           </div>
 
           {error && (
-            <div className="border-2 border-[#E5484D]/60 bg-[#191F2A] text-[#F87171] p-3.5 text-xs font-bold">
+            <div className="border-2 border-[#00D4FF]/60 bg-[#191F2A] text-[#38BDF8] p-3.5 text-xs font-bold">
               {error}
             </div>
           )}
@@ -647,7 +647,7 @@ export function ProfileView({
             <button
               type="button"
               onClick={onSignOut}
-              className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5 text-[#F87171] cursor-pointer"
+              className="manga-btn-paper px-4 py-2.5 text-xs inline-flex items-center gap-1.5 text-[#38BDF8] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>Keluar Akun</span>
@@ -679,7 +679,7 @@ export function ProfileView({
         <div className="manga-panel bg-[#131720] p-5 sm:p-7 space-y-5">
           <div className="border-b-2 border-[#2B3444] pb-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#F87171] flex items-center justify-center">
+              <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#38BDF8] flex items-center justify-center">
                 <Lock className="w-4 h-4" />
               </div>
               <div>
@@ -701,7 +701,7 @@ export function ProfileView({
           </div>
 
           {pwError && (
-            <div className="border-2 border-[#E5484D]/60 bg-[#191F2A] text-[#F87171] p-3.5 text-xs font-bold">
+            <div className="border-2 border-[#00D4FF]/60 bg-[#191F2A] text-[#38BDF8] p-3.5 text-xs font-bold">
               {pwError}
             </div>
           )}
@@ -715,12 +715,12 @@ export function ProfileView({
           {user.hasPassword === false && !isAdmin ? (
             <div className="bg-[#0C0F14] border-2 border-[#2B3444] p-4 space-y-3 text-xs text-[#BFC6D4] leading-relaxed">
               <p>
-                Akun ini terdaftar melalui <strong className="text-[#E4E8F0]">Google</strong> sehingga belum memiliki password lama. Untuk membuat password pertama atau mengatur ulang password, silakan keluar akun lalu gunakan fitur <strong className="text-[#F87171]">Lupa Password</strong> di tampilan awal Masuk / Daftar Akun.
+                Akun ini terdaftar melalui <strong className="text-[#E4E8F0]">Google</strong> sehingga belum memiliki password lama. Untuk membuat password pertama atau mengatur ulang password, silakan keluar akun lalu gunakan fitur <strong className="text-[#38BDF8]">Lupa Password</strong> di tampilan awal Masuk / Daftar Akun.
               </p>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-1.5 text-[#F87171] cursor-pointer"
+                className="manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-1.5 text-[#38BDF8] cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Keluar ke Menu Awal</span>
@@ -967,7 +967,7 @@ export function ProfileView({
             {/* Detail Rows Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 font-mono text-xs">
               <div className="bg-[#0C0F14] border border-[#2B3444] p-4 space-y-2.5">
-                <div className="text-[10px] font-bold uppercase text-[#E5484D] border-b border-[#2B3444] pb-1.5">
+                <div className="text-[10px] font-bold uppercase text-[#00D4FF] border-b border-[#2B3444] pb-1.5">
                   Identitas &amp; Autentikasi
                 </div>
                 <div className="flex justify-between gap-2">
@@ -1028,7 +1028,7 @@ export function ProfileView({
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-[#8993A6]">Saluran WhatsApp</span>
-                  <span className={user.channelJoined || isAdmin ? 'text-[#34D399] font-bold' : 'text-[#F87171] font-bold'}>
+                  <span className={user.channelJoined || isAdmin ? 'text-[#34D399] font-bold' : 'text-[#38BDF8] font-bold'}>
                     {user.channelJoined || isAdmin ? 'Sudah Bergabung' : 'Belum'}
                   </span>
                 </div>
@@ -1069,7 +1069,7 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={() => void handleCopyApiKey()}
-                  className="px-2.5 py-1.5 border border-[#2B3444] bg-[#E5484D] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1.5 border border-[#2B3444] bg-[#0077FF] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copiedApiKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedApiKey ? 'Disalin' : 'Salin'}</span>
@@ -1114,7 +1114,7 @@ export function ProfileView({
                             ord.status === 'approved'
                               ? 'border-[#34D399]/50 bg-[#34D399]/10 text-[#34D399]'
                               : ord.status === 'rejected'
-                              ? 'border-[#F87171]/50 bg-[#F87171]/10 text-[#F87171]'
+                              ? 'border-[#38BDF8]/50 bg-[#38BDF8]/10 text-[#38BDF8]'
                               : 'border-[#FBBF24]/50 bg-[#FBBF24]/10 text-[#FBBF24]'
                           }`}
                         >

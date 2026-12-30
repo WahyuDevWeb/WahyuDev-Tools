@@ -118,7 +118,7 @@ export function LiveWorldClock({ variant = 'inline' }: LiveWorldClockProps) {
       }
     >
       <span className="inline-flex flex-wrap items-center gap-1.5 min-w-0 text-[#8993A6]">
-        <Globe className="w-3 h-3 text-[#E5484D] shrink-0" />
+        <Globe className="w-3 h-3 text-[#00D4FF] shrink-0" />
         <span className="font-semibold text-[#BFC6D4] break-words">{localCity}</span>
         <span aria-hidden="true" className="text-[#4B5568]">
           ·
@@ -152,14 +152,14 @@ export function LiveWorldClock({ variant = 'inline' }: LiveWorldClockProps) {
       <span className="inline-flex items-baseline tabular-nums font-bold tracking-[0.06em] shrink-0">
         <span className="text-[#E4E8F0] text-[12px] sm:text-[13px]">{localParts.h}</span>
         <span
-          className={`px-[1px] transition-opacity duration-300 text-[#E5484D] ${
+          className={`px-[1px] transition-opacity duration-300 text-[#00D4FF] ${
             colonVisible ? 'opacity-100' : 'opacity-30'
           }`}
         >
           :
         </span>
         <span className="text-[#E4E8F0] text-[12px] sm:text-[13px]">{localParts.m}</span>
-        <span className="ml-1 text-[10px] font-bold text-[#E5484D]">{localParts.s}</span>
+        <span className="ml-1 text-[10px] font-bold text-[#00D4FF]">{localParts.s}</span>
       </span>
     </div>
   );

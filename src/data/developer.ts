@@ -1,7 +1,7 @@
 import mangaComicCoverCoder from '../assets/images/manga_comic_cover_coder_1797765531639.jpg';
 import mangaCreatorDesk from '../assets/images/manga_creator_desk_1797762498314.jpg';
 import mangaChannelBanner from '../assets/images/manga_channel_banner_1797884402898.jpg';
-import brandLogo from '../assets/images/wahyudev_emblem_atelier_1798620537002.jpg';
+import brandLogo from '../assets/images/wahyudev_manga_blue_logo_1798621717034.jpg';
 
 export const ASSETS = {
   mangaComicCoverCoder,

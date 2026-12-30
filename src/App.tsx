@@ -1567,14 +1567,14 @@ export default function App() {
           onSignOut={handleSignOut}
         />
       ) : (
-        <div className="min-h-screen flex flex-col relative text-[#0A0A0A] dark:text-[#E6E9EF] overflow-x-clip">
+        <div className="min-h-screen flex flex-col relative text-[#0A0A0A] dark:text-[#E6E9EF] overflow-x-clip manga-page-bg">
           <VideoBackground />
 
           {/* Top Scroll Progress Bar */}
           <motion.div
             aria-hidden="true"
             style={{ scaleX: scrollBarScale }}
-            className="fixed top-0 inset-x-0 h-[3px] bg-[#D61F26] origin-left z-50 pointer-events-none"
+            className="fixed top-0 inset-x-0 h-[3px] bg-[#0077FF] origin-left z-50 pointer-events-none"
           />
 
           {/* Compact Ink Status Bar with Real-Time Online Counter */}
@@ -1618,7 +1618,7 @@ export default function App() {
                       className="w-5 h-5 object-cover border border-white/25 shrink-0"
                     />
                   ) : (
-                    <span className="w-5 h-5 bg-[#D61F26] text-white font-display text-[10px] flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 bg-[#0077FF] text-white font-display text-[10px] flex items-center justify-center shrink-0">
                       {userInitial}
                     </span>
                   )}
@@ -1630,7 +1630,7 @@ export default function App() {
                   )}
                 </div>
                 {isAdmin ? (
-                  <span className="hidden sm:inline px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold">
+                  <span className="hidden sm:inline px-1.5 py-0.5 bg-[#0077FF] text-white text-[9px] font-bold">
                     ADMIN
                   </span>
                 ) : sessionUser.isVip ? (
@@ -1646,7 +1646,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vip')}
-                    className="manga-tap hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold cursor-pointer"
+                    className="manga-tap hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#0077FF] text-white text-[9px] font-bold cursor-pointer"
                   >
                     <Crown className="w-2.5 h-2.5" />
                     <span>AKSES VIP</span>
@@ -1666,13 +1666,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateTo('home')}
-                className="font-display text-[11px] min-[375px]:text-[12.5px] min-[410px]:text-[14px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform inline-flex items-center gap-1.5 sm:gap-2.5"
+                className="font-display text-[11px] min-[375px]:text-[12.5px] min-[410px]:text-[14px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform inline-flex items-center gap-1.5 sm:gap-2.5"
               >
                 <img
                   src={ASSETS.brandLogo}
                   alt=""
                   aria-hidden="true"
-                  className="w-5 h-5 sm:w-7 sm:h-7 object-cover border border-[#E5484D]/40 shrink-0"
+                  className="w-5 h-5 sm:w-7 sm:h-7 object-cover border border-[#00D4FF]/65 shadow-[0_0_8px_rgba(0,212,255,0.4)] shrink-0"
                 />
                 <span>WAHYUDEV TOOLS</span>
               </button>
@@ -1688,7 +1688,7 @@ export default function App() {
                       onClick={() => navigateTo(item.id)}
                       className={`manga-tap px-3.5 py-2 text-xs font-bold border-2 whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26]'
+                          ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF]'
                           : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] hover:bg-white dark:hover:bg-[#12151B]'
                       }`}
                     >
@@ -1739,7 +1739,7 @@ export default function App() {
                               className="w-9 h-9 object-cover border border-[#2B3444] shrink-0"
                             />
                           ) : (
-                            <span className="w-9 h-9 bg-[#D61F26] text-white font-display text-sm flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 bg-[#0077FF] text-white font-display text-sm flex items-center justify-center shrink-0">
                               {userInitial}
                             </span>
                           )}
@@ -1803,7 +1803,7 @@ export default function App() {
                                 setDotsMenuOpen(false);
                                 setDeleteModalOpen(true);
                               }}
-                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#D61F26] dark:text-[#F87171] hover:bg-[#D61F26] hover:text-white border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5 cursor-pointer transition-colors"
+                              className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0077FF] dark:text-[#38BDF8] hover:bg-[#0077FF] hover:text-white border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5 cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-4 h-4 shrink-0" />
                               <span>Hapus Akun Permanen</span>
@@ -1848,7 +1848,7 @@ export default function App() {
                           onClick={() => navigateTo(item.id)}
                           className={`px-3 py-2.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer text-left ${
                             active
-                              ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#D61F26]'
+                              ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#0077FF]'
                               : 'bg-[#FAF8F3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF]'
                           }`}
                         >
@@ -1876,10 +1876,10 @@ export default function App() {
                 >
                   {/* Editorial Manga Hero */}
                   <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch min-w-0">
-                    <div className="order-2 lg:order-1 lg:col-span-7 manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
+                    <div className="order-2 lg:order-1 lg:col-span-7 manga-panel manga-crop-panel manga-speedlines bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
                       <div className="space-y-3.5 sm:space-y-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
-                          <span className="text-[#D61F26] dark:text-[#F87171]">Langsung di browser</span>
+                          <span className="text-[#0077FF] dark:text-[#38BDF8]">Langsung di browser</span>
                           <span aria-hidden="true">·</span>
                           <span className="text-[#0A0A0A] dark:text-[#E6E9EF]">
                             {TOOLS.length} tools · {TOOL_CATEGORIES.length} kategori
@@ -1913,7 +1913,7 @@ export default function App() {
                           }}
                           className="manga-btn-ink px-5 py-3 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
                         >
-                          <BookMarked className="w-4 h-4 text-[#FF6B6B]" />
+                          <BookMarked className="w-4 h-4 text-[#38BDF8]" />
                           <span>Komiku Reader</span>
                         </button>
                         <button
@@ -1931,7 +1931,7 @@ export default function App() {
                     </div>
 
                     {/* Featured Tankōbon Manga Panel */}
-                    <div className="order-1 lg:order-2 lg:col-span-5 manga-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[260px] sm:min-h-[320px] flex flex-col justify-end group mr-[5px] sm:mr-0">
+                    <div className="order-1 lg:order-2 lg:col-span-5 manga-panel manga-crop-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[260px] sm:min-h-[320px] flex flex-col justify-end group mr-[5px] sm:mr-0">
                       <img
                         src={ASSETS.mangaComicCoverCoder}
                         alt="Ilustrasi Manga WahyuDev Tools"
@@ -1962,7 +1962,7 @@ export default function App() {
                             const botStiker = TOOLS.find((t) => t.id === 'bot-stiker');
                             if (botStiker) openTool(botStiker);
                           }}
-                          className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#D61F26] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#e32c33]"
+                          className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#0077FF] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#005CE6] transition-colors"
                         >
                           <span>Coba Bot Stiker WA</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1975,9 +1975,9 @@ export default function App() {
                   <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     {[
                       { id: 'islami-quran', label: 'Al-Quran Audio', sub: '114 Surah + Murottal', color: '#0F7B53' },
-                      { id: 'komiku-reader', label: 'Komiku Reader', sub: 'Baca Manga & Manhwa', color: '#D61F26' },
+                      { id: 'komiku-reader', label: 'Komiku Reader', sub: 'Baca Manga & Manhwa', color: '#0077FF' },
                       { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Kirim ke WA & Saluran', color: '#0A0A0A' },
-                      { id: 'dl-tiktok', label: 'TikTok Downloader', sub: 'Tanpa Watermark', color: '#D61F26' },
+                      { id: 'dl-tiktok', label: 'TikTok Downloader', sub: 'Tanpa Watermark', color: '#0077FF' },
                     ].map((quick) => {
                       const target = TOOLS.find((t) => t.id === quick.id);
                       if (!target) return null;
@@ -1995,7 +1995,7 @@ export default function App() {
                             <ToolIcon name={target.icon} className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] break-words">
+                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] break-words">
                               {quick.label}
                             </div>
                             <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] break-words">
@@ -2018,7 +2018,7 @@ export default function App() {
                           setSearchQuery('');
                           navigateTo('tools');
                         }}
-                        className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#F87171] hover:underline cursor-pointer"
+                        className="font-mono text-xs font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline cursor-pointer"
                       >
                         Lihat semua →
                       </button>
@@ -2040,9 +2040,9 @@ export default function App() {
                               <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
                                 {cat.chapterCode}.
                               </span>
-                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#D61F26] dark:text-[#F87171]" />
+                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
                             </div>
-                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] transition-colors">
+                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] transition-colors">
                               {cat.shortLabel}
                             </div>
                             <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
@@ -2068,7 +2068,7 @@ export default function App() {
                           setToolCategoryFilter('all');
                           navigateTo('tools');
                         }}
-                        className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                        className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                       >
                         Semua ({TOOLS.length}) →
                       </button>
@@ -2118,7 +2118,7 @@ export default function App() {
                 >
                   <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div>
-                      <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171]">
+                      <span className="font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8]">
                         Katalog lengkap · Langsung di browser
                       </span>
                       <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2144,7 +2144,7 @@ export default function App() {
                       onClick={() => selectToolCategory('all')}
                       className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors ${
                         toolCategoryFilter === 'all'
-                          ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
+                          ? 'bg-[#0077FF] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
                           : 'bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
                       }`}
                     >
@@ -2160,7 +2160,7 @@ export default function App() {
                           onClick={() => selectToolCategory(cat.id)}
                           className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                             active
-                              ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#D61F26]'
+                              ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#0077FF]'
                               : 'bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
                           }`}
                         >
@@ -2198,7 +2198,7 @@ export default function App() {
                           <section key={cat.id} className="space-y-4">
                             <div className="flex items-end justify-between gap-3 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-2">
                               <div className="flex items-baseline gap-2">
-                                <span className="font-mono text-sm font-bold text-[#D61F26] dark:text-[#F87171] tabular-nums">
+                                <span className="font-mono text-sm font-bold text-[#0077FF] dark:text-[#38BDF8] tabular-nums">
                                   {cat.chapterCode}.
                                 </span>
                                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2250,7 +2250,7 @@ export default function App() {
                   className="space-y-6"
                 >
                   <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-4 space-y-1">
-                    <span className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171]">
+                    <span className="font-mono text-[10px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
                       KOLEKSI PRIBADI
                     </span>
                     <h1 className="font-display text-3xl sm:text-4xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2260,7 +2260,7 @@ export default function App() {
 
                   {savedTools.length === 0 ? (
                     <div className="manga-panel bg-white dark:bg-[#12151B] p-10 text-center space-y-3">
-                      <Bookmark className="w-8 h-8 text-[#D61F26] dark:text-[#F87171] mx-auto" />
+                      <Bookmark className="w-8 h-8 text-[#0077FF] dark:text-[#38BDF8] mx-auto" />
                       <div className="font-display text-lg text-[#0A0A0A] dark:text-[#E6E9EF]">
                         Belum ada tool tersimpan
                       </div>
@@ -2389,7 +2389,7 @@ export default function App() {
                     href={link.href}
                     target={link.id === 'email' ? undefined : '_blank'}
                     rel={link.id === 'email' ? undefined : 'noopener noreferrer'}
-                    className="manga-tap hover:text-[#FF6B6B] underline-offset-4 hover:underline transition-colors whitespace-nowrap"
+                    className="manga-tap hover:text-[#38BDF8] underline-offset-4 hover:underline transition-colors whitespace-nowrap"
                   >
                     {link.label}
                   </a>
@@ -2431,7 +2431,7 @@ export default function App() {
               <MessageSquare className="w-4 h-4 text-[#19C37D]" />
               <span className="hidden sm:inline">{isAdmin ? 'Inbox Chat' : 'Live Chat'}</span>
               {unreadChatCount > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 bg-[#D61F26] text-white border border-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
+                <span className="min-w-[18px] h-[18px] px-1 bg-[#0077FF] text-white border border-white font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {unreadChatCount > 99 ? '99+' : unreadChatCount}
                 </span>
               )}
@@ -2490,14 +2490,21 @@ const ToolCard = memo(function ToolCard({
           onSelect(tool);
         }
       }}
-      className="manga-card cv-auto p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
+      className="manga-card manga-crop-panel screentone-light cv-auto p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
     >
       <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#25344D]/80 font-mono text-[9px] font-bold tracking-wider uppercase text-[#8499B8]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-1.5 h-1.5 bg-[#00D4FF]" />
+            <span>CH.{cat?.chapterCode || '01'}</span>
+          </span>
+          <span className="text-[#38BDF8]">{cat?.shortLabel || 'Tool'}</span>
+        </div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-11 h-11 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] group-hover:rotate-[-3deg] transition-transform"
-              style={{ backgroundColor: cat?.accent || '#0A0A0A' }}
+              className="w-11 h-11 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[3px_3px_0px_#0077FF] group-hover:rotate-[-3deg] transition-transform"
+              style={{ backgroundColor: cat?.accent || '#0077FF' }}
             >
               <ToolIcon name={tool.icon} className="w-5 h-5" />
             </div>
@@ -2507,11 +2514,11 @@ const ToolCard = memo(function ToolCard({
                 {tool.badge && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-[#D61F26] dark:text-[#F87171]">{tool.badge}</span>
+                    <span className="text-[#0077FF] dark:text-[#38BDF8]">{tool.badge}</span>
                   </>
                 )}
               </div>
-              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] leading-snug mt-0.5 group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] transition-colors">
+              <h3 className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] leading-snug mt-0.5 group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] transition-colors">
                 {tool.title}
               </h3>
             </div>
@@ -2525,7 +2532,7 @@ const ToolCard = memo(function ToolCard({
             }}
             aria-label={isSaved ? 'Hapus dari tersimpan' : 'Simpan tool'}
             className={`p-1.5 border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer shrink-0 ${
-              isSaved ? 'bg-[#D61F26] text-white' : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
+              isSaved ? 'bg-[#0077FF] text-white' : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
             }`}
           >
             <Heart className={`w-3.5 h-3.5 ${isSaved ? 'fill-white' : ''}`} />
@@ -2554,9 +2561,9 @@ const ToolCard = memo(function ToolCard({
             <span>Gratis</span>
           )}
         </span>
-        <span className="font-display text-[#D61F26] dark:text-[#F87171] inline-flex items-center gap-1 shrink-0">
+        <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">
           <span>Buka</span>
-          <Play className="w-3 h-3 fill-[#D61F26]" />
+          <Play className="w-3 h-3 fill-[#0077FF]" />
         </span>
       </div>
     </div>

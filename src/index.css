@@ -13,68 +13,71 @@
   --color-tone: #eceae3;
   --color-tone-deep: #d6d3c9;
   --color-muted: #52504a;
-  --color-crimson: #d61f26;
-  --color-verified: #1d9bf0;
+  --color-crimson: #0077ff;
+  --color-azure: #0088ff;
+  --color-verified: #38bdf8;
 }
 
 :root {
   color-scheme: dark;
-  --wd-paper: #0c0f14;
-  --wd-sheet: #131720;
-  --wd-sheet-hover: #1a202c;
-  --wd-tone: #191f2a;
-  --wd-panel-tone: #161b25;
-  --wd-tone-deep: #222a38;
-  --wd-ink: #e4e8f0;
-  --wd-ink-hover: #283142;
-  --wd-ink-fg: #0c0f14;
-  --wd-btn-ink-bg: #1e2533;
-  --wd-btn-ink-hover: #283244;
-  --wd-btn-ink-fg: #e4e8f0;
-  --wd-body: #bfc6d4;
-  --wd-muted: #8993a6;
-  --wd-placeholder: #626e83;
-  --wd-border: #2b3444;
-  --wd-shadow: #05070a;
-  --wd-crimson: #e5484d;
-  --wd-crimson-hover: #ec5e63;
-  --wd-dot-rgb: 214, 222, 235;
-  --wd-dot-alpha: 0.048;
-  --wd-dot-med-alpha: 0.085;
-  --wd-hatch-alpha: 0.04;
-  --wd-speed-alpha: 0.028;
-  --wd-scroll-track: #0c0f14;
-  --wd-scroll-thumb: #2b3444;
+  --wd-paper: #080c15;
+  --wd-sheet: #0f1522;
+  --wd-sheet-hover: #151e30;
+  --wd-tone: #141c2c;
+  --wd-panel-tone: #111827;
+  --wd-tone-deep: #1d283d;
+  --wd-ink: #e8eef7;
+  --wd-ink-hover: #213049;
+  --wd-ink-fg: #080c15;
+  --wd-btn-ink-bg: #182336;
+  --wd-btn-ink-hover: #22314a;
+  --wd-btn-ink-fg: #e8eef7;
+  --wd-body: #bfd0e6;
+  --wd-muted: #8499b8;
+  --wd-placeholder: #5c708f;
+  --wd-border: #25344d;
+  --wd-shadow: #03060d;
+  --wd-crimson: #0077ff;
+  --wd-crimson-hover: #0095ff;
+  --wd-azure-glow: #00d4ff;
+  --wd-dot-rgb: 148, 210, 255;
+  --wd-dot-alpha: 0.055;
+  --wd-dot-med-alpha: 0.095;
+  --wd-hatch-alpha: 0.045;
+  --wd-speed-alpha: 0.032;
+  --wd-scroll-track: #080c15;
+  --wd-scroll-thumb: #25344d;
 }
 
 .dark {
   color-scheme: dark;
-  --wd-paper: #0c0f14;
-  --wd-sheet: #131720;
-  --wd-sheet-hover: #1a202c;
-  --wd-tone: #191f2a;
-  --wd-panel-tone: #161b25;
-  --wd-tone-deep: #222a38;
-  --wd-ink: #e4e8f0;
-  --wd-ink-hover: #283142;
-  --wd-ink-fg: #0c0f14;
-  --wd-btn-ink-bg: #1e2533;
-  --wd-btn-ink-hover: #283244;
-  --wd-btn-ink-fg: #e4e8f0;
-  --wd-body: #bfc6d4;
-  --wd-muted: #8993a6;
-  --wd-placeholder: #626e83;
-  --wd-border: #2b3444;
-  --wd-shadow: #05070a;
-  --wd-crimson: #e5484d;
-  --wd-crimson-hover: #ec5e63;
-  --wd-dot-rgb: 214, 222, 235;
-  --wd-dot-alpha: 0.048;
-  --wd-dot-med-alpha: 0.085;
-  --wd-hatch-alpha: 0.04;
-  --wd-speed-alpha: 0.028;
-  --wd-scroll-track: #0f1217;
-  --wd-scroll-thumb: #3a4354;
+  --wd-paper: #080c15;
+  --wd-sheet: #0f1522;
+  --wd-sheet-hover: #151e30;
+  --wd-tone: #141c2c;
+  --wd-panel-tone: #111827;
+  --wd-tone-deep: #1d283d;
+  --wd-ink: #e8eef7;
+  --wd-ink-hover: #213049;
+  --wd-ink-fg: #080c15;
+  --wd-btn-ink-bg: #182336;
+  --wd-btn-ink-hover: #22314a;
+  --wd-btn-ink-fg: #e8eef7;
+  --wd-body: #bfd0e6;
+  --wd-muted: #8499b8;
+  --wd-placeholder: #5c708f;
+  --wd-border: #25344d;
+  --wd-shadow: #03060d;
+  --wd-crimson: #0077ff;
+  --wd-crimson-hover: #0095ff;
+  --wd-azure-glow: #00d4ff;
+  --wd-dot-rgb: 148, 210, 255;
+  --wd-dot-alpha: 0.055;
+  --wd-dot-med-alpha: 0.095;
+  --wd-hatch-alpha: 0.045;
+  --wd-speed-alpha: 0.032;
+  --wd-scroll-track: #0a0f1a;
+  --wd-scroll-thumb: #2e405e;
 }
 
 @layer base {
@@ -131,7 +134,7 @@
     border: 2px solid var(--wd-scroll-track);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--wd-crimson);
+    background: #00a3ff;
   }
 }
 
@@ -172,8 +175,79 @@
   background-size: 8px 8px;
 }
 .halftone-gold {
-  background-image: radial-gradient(rgba(214, 31, 38, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(0, 149, 255, 0.16) 1px, transparent 1px);
   background-size: 8px 8px;
+}
+
+/* Full Manga Tankōbon Page Spread Background */
+.manga-page-bg {
+  background-color: var(--wd-paper);
+  background-image:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(0, 136, 255, 0.12) 0%, transparent 70%),
+    radial-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 8px 8px;
+}
+
+/* Authentic Manga Printing Crop Marks / Corner Registration Ticks */
+.manga-crop-panel {
+  position: relative;
+}
+.manga-crop-panel::before,
+.manga-crop-panel::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+.manga-crop-panel::before {
+  top: 6px;
+  left: 6px;
+  border-top: 2px solid #00a3ff;
+  border-left: 2px solid #00a3ff;
+}
+.manga-crop-panel::after {
+  bottom: 6px;
+  right: 6px;
+  border-bottom: 2px solid #00a3ff;
+  border-right: 2px solid #00a3ff;
+}
+
+/* Manga Comic Speech Bubble with Crisp Tail */
+.manga-bubble {
+  position: relative;
+  border: 2px solid var(--wd-border);
+  box-shadow: 3px 3px 0px var(--wd-shadow);
+}
+.manga-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border-right: 2px solid var(--wd-border);
+  border-bottom: 2px solid var(--wd-border);
+  transform: rotate(45deg);
+}
+.manga-bubble-right {
+  position: relative;
+  border: 2px solid #0088ff;
+  box-shadow: 3px 3px 0px var(--wd-shadow);
+}
+.manga-bubble-right::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  right: 14px;
+  width: 11px;
+  height: 11px;
+  background: inherit;
+  border-right: 2px solid #0088ff;
+  border-bottom: 2px solid #0088ff;
+  transform: rotate(45deg);
 }
 
 /* Core Manga Tankōbon Panels — razor sharp gutters, pure ink drop shadows */
@@ -185,16 +259,17 @@
   transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 120ms ease,
     border-color 120ms ease,
+    box-shadow 120ms ease,
     color 120ms ease;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
 }
 
 .manga-panel-ink {
-  background: #0a0a0a;
-  color: #faf8f3;
+  background: #060a14;
+  color: #f0f6ff;
   border: 2.5px solid var(--wd-border);
-  box-shadow: 6px 6px 0px var(--wd-crimson);
+  box-shadow: 6px 6px 0px #0088ff;
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate3d(0, 0, 0);
 }
@@ -216,12 +291,14 @@
   backface-visibility: hidden;
   transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 110ms ease,
-    border-color 110ms ease;
+    border-color 110ms ease,
+    box-shadow 110ms ease;
 }
 
 .manga-card:hover {
   background: var(--wd-sheet-hover);
-  border-color: var(--wd-border);
+  border-color: #0095ff;
+  box-shadow: 6px 6px 0px #0077ff;
   transform: translate3d(-3px, -3px, 0);
 }
 
@@ -331,7 +408,7 @@ a,
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #d61f26;
+  outline: 2px solid #00a3ff;
   outline-offset: 2px;
 }
 
@@ -462,14 +539,14 @@ a:focus-visible {
 .markdown-prose ul, .markdown-prose ol { margin: 0.5rem 0 0.5rem 1.25rem; color: #eceae3; }
 .markdown-prose ul { list-style-type: disc; }
 .markdown-prose ol { list-style-type: decimal; }
-.markdown-prose code { font-family: var(--font-mono); background: #0a0a0a; border: 1px solid #3a3a3a; padding: 0.12rem 0.35rem; font-size: 0.85em; color: #ff6b6b; }
-.markdown-prose pre { background: #0a0a0a; border: 2px solid #3a3a3a; padding: 0.9rem 1rem; overflow-x: auto; margin: 0.65rem 0; }
-.markdown-prose pre code { background: transparent; border: 0; padding: 0; color: #faf8f3; }
-.markdown-prose a { color: #ff6b6b; text-decoration: underline; }
-.markdown-prose blockquote { border-left: 3px solid #d61f26; padding-left: 0.85rem; color: #d6d3c9; margin: 0.6rem 0; }
+.markdown-prose code { font-family: var(--font-mono); background: #070b14; border: 1px solid #25344d; padding: 0.12rem 0.35rem; font-size: 0.85em; color: #38bdf8; }
+.markdown-prose pre { background: #070b14; border: 2px solid #25344d; padding: 0.9rem 1rem; overflow-x: auto; margin: 0.65rem 0; }
+.markdown-prose pre code { background: transparent; border: 0; padding: 0; color: #f0f6ff; }
+.markdown-prose a { color: #38bdf8; text-decoration: underline; }
+.markdown-prose blockquote { border-left: 3px solid #0088ff; padding-left: 0.85rem; color: #bfd0e6; margin: 0.6rem 0; }
 .markdown-prose table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
-.markdown-prose th, .markdown-prose td { border: 1.5px solid #3a3a3a; padding: 0.45rem 0.65rem; text-align: left; }
-.markdown-prose th { background: #1f1f1f; color: #faf8f3; }
+.markdown-prose th, .markdown-prose td { border: 1.5px solid #25344d; padding: 0.45rem 0.65rem; text-align: left; }
+.markdown-prose th { background: #141c2c; color: #f0f6ff; }
 
 /* GPU-Accelerated Manga Keyframes & Live Micro-Motion */
 @keyframes manga-pop {
@@ -521,7 +598,7 @@ a:focus-visible {
 .manga-speedlines {
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(var(--wd-dot-rgb), var(--wd-speed-alpha)) 0deg 2deg,
+    rgba(0, 163, 255, 0.045) 0deg 2deg,
     transparent 2deg 12deg
   );
   animation: manga-speed-spin 70s linear infinite;

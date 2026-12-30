@@ -33,7 +33,7 @@ interface AutoDismissAlertProps {
 
 const VARIANT_CLASSES: Record<AutoDismissAlertVariant, string> = {
   ok: 'bg-[#0F7B53] text-white',
-  err: 'bg-[#D61F26] text-white',
+  err: 'bg-[#0077FF] text-white',
   notice: 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF]',
   softOk: 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0F7B53] dark:text-[#34D399]',
 };

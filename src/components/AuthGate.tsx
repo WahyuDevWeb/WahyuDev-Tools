@@ -954,7 +954,7 @@ export function AuthGate({
   const adminClaimAvailable = serverStatus && !serverStatus.adminPasswordConfigured;
 
   return (
-    <div className="min-h-[100svh] w-full bg-[#FAF8F3] dark:bg-[#0B0D10] screentone-light text-[#0A0A0A] dark:text-[#E6E9EF] grid grid-cols-1 lg:grid-cols-12 items-stretch">
+    <div className="min-h-[100svh] w-full bg-[#FAF8F3] dark:bg-[#080C15] manga-page-bg text-[#0A0A0A] dark:text-[#E6E9EF] grid grid-cols-1 lg:grid-cols-12 items-stretch">
       {/* Left Full-Bleed Manga Comic Cover Column (Desktop) — Image untouched! */}
       <aside className="hidden lg:block lg:col-span-6 xl:col-span-7 relative bg-[#0A0A0A] border-r-[4px] border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
         {!artFailed ? (
@@ -978,7 +978,7 @@ export function AuthGate({
 
         {/* Top Tankobon Spine Stamps */}
         <div className="absolute top-7 left-7 right-7 flex items-center justify-between pointer-events-none">
-          <div className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#FAF8F3] shadow-[5px_5px_0px_#D61F26] px-4 py-1.5 font-display text-lg tracking-wider">
+          <div className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#FAF8F3] shadow-[5px_5px_0px_#0077FF] px-4 py-1.5 font-display text-lg tracking-wider">
             WAHYUDEV TOOLS
           </div>
           <div className="bg-[#0A0A0A]/85 text-[#FAF8F3] px-3 py-1 font-mono text-xs font-semibold tabular-nums">
@@ -993,8 +993,8 @@ export function AuthGate({
           transition={{ type: 'spring', stiffness: 280, damping: 24, delay: 0.12 }}
           className="absolute bottom-8 left-7 right-7 max-w-xl pointer-events-none"
         >
-          <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#D61F26] p-5 space-y-2">
-            <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#D61F26] dark:text-[#F87171]">
+          <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0077FF] p-5 space-y-2">
+            <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
               <span className="bg-[#0A0A0A] text-white px-2 py-0.5">SIAP PAKAI</span>
               <span>LANGSUNG DARI BROWSER</span>
             </div>
@@ -1014,13 +1014,13 @@ export function AuthGate({
             whileHover={{ rotate: -1.5, scale: 1.03 }}
             whileTap={{ scale: 0.94 }}
             onClick={() => navigateScreen('intro')}
-            className="font-display text-[12px] min-[390px]:text-[13.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
+            className="font-display text-[12px] min-[390px]:text-[13.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
           >
             <img
               src={ASSETS.brandLogo}
               alt=""
               aria-hidden="true"
-              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#E5484D]/40 shrink-0"
+              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#00D4FF]/65 shadow-[0_0_8px_rgba(0,212,255,0.4)] shrink-0"
             />
             <span>WAHYUDEV TOOLS</span>
           </motion.button>
@@ -1029,7 +1029,7 @@ export function AuthGate({
               href={DEVELOPER.telegram}
               target="_blank"
               rel="noopener noreferrer"
-              className="manga-tap inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] transition-colors whitespace-nowrap min-w-0"
+              className="manga-tap inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] transition-colors whitespace-nowrap min-w-0"
             >
               <span className="break-all">{DEVELOPER.telegramHandle}</span>
               <BadgeCheck className="w-4 h-4 text-[#1D9BF0] shrink-0" />
@@ -1043,7 +1043,7 @@ export function AuthGate({
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-            className="lg:hidden mt-5 aspect-[4/3] w-full overflow-hidden border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#D61F26] bg-[#0A0A0A] relative"
+            className="lg:hidden mt-5 aspect-[4/3] w-full overflow-hidden border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#0077FF] bg-[#0A0A0A] relative"
           >
             <img
               src={ASSETS.mangaComicCoverCoder}
@@ -1072,7 +1072,7 @@ export function AuthGate({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.18 }}
-                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#D61F26]"
+                className="manga-panel manga-crop-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#0077FF]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -1083,7 +1083,7 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Batalkan</span>
                   </button>
-                  <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171]">
+                  <span className="font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8]">
                     Verifikasi Google
                   </span>
                 </div>
@@ -1176,11 +1176,11 @@ export function AuthGate({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.98 }}
                 transition={{ type: 'spring', stiffness: 340, damping: 26 }}
-                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-6 max-w-md w-full mx-auto relative shadow-[8px_8px_0px_#0A0A0A] dark:shadow-[8px_8px_0px_#05070A]"
+                className="manga-panel manga-crop-panel manga-speedlines bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-6 max-w-md w-full mx-auto relative shadow-[8px_8px_0px_#0077FF]"
               >
                 <div className="space-y-2.5">
                   <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
-                    <span className="text-[#D61F26] dark:text-[#F87171]">WahyuDev Tools</span>
+                    <span className="text-[#0077FF] dark:text-[#38BDF8]">WahyuDev Tools</span>
                     <span aria-hidden="true" className="mx-1.5">·</span>
                     <span>Langsung di web</span>
                   </div>
@@ -1232,7 +1232,7 @@ export function AuthGate({
                   <button
                     type="button"
                     onClick={() => navigateScreen('reset')}
-                    className="w-full text-center font-mono text-xs font-bold text-[#F87171] hover:text-[#FCA5A5] hover:underline py-1 cursor-pointer"
+                    className="w-full text-center font-mono text-xs font-bold text-[#38BDF8] hover:text-[#7DD3FC] hover:underline py-1 cursor-pointer"
                   >
                     Lupa Password? Reset via OTP Email
                   </button>
@@ -1244,7 +1244,7 @@ export function AuthGate({
                     onClick={() => navigateScreen('admin-login')}
                     className="w-full bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] hover:bg-[#0A0A0A] hover:text-[#FAF8F3] transition-colors font-display text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#D61F26] dark:text-[#F87171] shrink-0" />
+                    <ShieldCheck className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
                     <span>Login Khusus Admin / Pemilik</span>
                   </motion.button>
 
@@ -1278,9 +1278,9 @@ export function AuthGate({
                   <motion.div
                     whileHover={{ y: -3 }}
                     whileTap={{ scale: 0.95 }}
-                    className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-2.5 text-center shadow-[2px_2px_0px_#D61F26] min-w-0"
+                    className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-2.5 text-center shadow-[2px_2px_0px_#0077FF] min-w-0"
                   >
-                    <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#D61F26] dark:text-[#F87171]">
+                    <div className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0077FF] dark:text-[#38BDF8]">
                       24/7
                     </div>
                     <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7] leading-tight">
@@ -1382,7 +1382,7 @@ export function AuthGate({
                       <button
                         type="button"
                         onClick={() => navigateScreen('reset')}
-                        className="font-mono text-[11px] font-bold text-[#D61F26] dark:text-[#F87171] hover:underline cursor-pointer"
+                        className="font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline cursor-pointer"
                       >
                         Lupa password?
                       </button>
@@ -1402,7 +1402,7 @@ export function AuthGate({
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1425,7 +1425,7 @@ export function AuthGate({
                     <button
                       type="button"
                       onClick={() => navigateScreen('admin-claim')}
-                      className="inline-flex items-center gap-1 font-mono font-bold text-[#D61F26] dark:text-[#F87171] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-mono font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline cursor-pointer"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>Aktivasi Admin</span>
@@ -1438,7 +1438,7 @@ export function AuthGate({
                   <button
                     type="button"
                     onClick={() => navigateScreen('register')}
-                    className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF] underline underline-offset-4 hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                    className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF] underline underline-offset-4 hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                   >
                     Daftar Akun Baru
                   </button>
@@ -1453,7 +1453,7 @@ export function AuthGate({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.18 }}
-                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#D61F26]"
+                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#0077FF]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -1464,7 +1464,7 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Kembali</span>
                   </button>
-                  <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171] inline-flex items-center gap-1">
+                  <span className="font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Khusus owner</span>
                   </span>
@@ -1531,7 +1531,7 @@ export function AuthGate({
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1564,7 +1564,7 @@ export function AuthGate({
                     <button
                       type="button"
                       onClick={() => navigateScreen('admin-claim')}
-                      className="inline-flex items-center gap-1 font-mono font-bold text-[#D61F26] dark:text-[#F87171] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-mono font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       <span>Aktivasi Pertama Kali</span>
@@ -1581,7 +1581,7 @@ export function AuthGate({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.18 }}
-                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#D61F26]"
+                className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-6 sm:p-7 space-y-5 max-w-md w-full mx-auto shadow-[8px_8px_0px_#0077FF]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -1592,7 +1592,7 @@ export function AuthGate({
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Login</span>
                   </button>
-                  <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171]">Owner setup</span>
+                  <span className="font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8]">Owner setup</span>
                 </div>
 
                 <div className="space-y-1 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-3">
@@ -1648,7 +1648,7 @@ export function AuthGate({
                         type="button"
                         onClick={() => setShowPassword((s) => !s)}
                         aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1746,7 +1746,7 @@ export function AuthGate({
                       <>
                         <div className="space-y-1.5">
                           <label htmlFor="otp-name" className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase">
-                            Nama Lengkap <span className="text-[#E5484D]">*</span>
+                            Nama Lengkap <span className="text-[#00D4FF]">*</span>
                           </label>
                           <input
                             id="otp-name"
@@ -1763,7 +1763,7 @@ export function AuthGate({
 
                         <div className="space-y-1.5">
                           <label htmlFor="otp-username" className="font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block uppercase">
-                            Username <span className="text-[#E5484D]">*</span>
+                            Username <span className="text-[#00D4FF]">*</span>
                           </label>
                           <div className="relative">
                             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-[#8B95A7]">
@@ -1883,7 +1883,7 @@ export function AuthGate({
                           type="button"
                           onClick={() => setShowPassword((s) => !s)}
                           aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -1920,7 +1920,7 @@ export function AuthGate({
                     <button
                       type="button"
                       onClick={() => navigateScreen('login')}
-                      className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF] underline underline-offset-4 hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                      className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF] underline underline-offset-4 hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                     >
                       Masuk Akun
                     </button>
@@ -1934,9 +1934,9 @@ export function AuthGate({
         </div>
 
         {/* Bold Manga Footer Strip */}
-        <footer className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-[11px] font-bold">
+        <footer className="bg-[#0A0A0A] text-[#FAF8F3] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0077FF] px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-[11px] font-bold">
           <span>© 2026 {DEVELOPER.name}</span>
-          <span className="text-[#FF6B6B]">WAHYUDEV TOOLS</span>
+          <span className="text-[#38BDF8]">WAHYUDEV TOOLS</span>
         </footer>
       </div>
 
@@ -1957,15 +1957,15 @@ export function AuthGate({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 8 }}
               transition={{ duration: 0.18 }}
-              className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#D61F26] p-5 sm:p-6 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF]"
+              className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0077FF] p-5 sm:p-6 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF]"
             >
               <div className="flex items-start justify-between gap-3 border-b-2 border-[#0A0A0A]/15 dark:border-[#2E3646] pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 bg-[#D61F26] text-white border-2 border-[#0A0A0A] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 bg-[#0077FF] text-white border-2 border-[#0A0A0A] flex items-center justify-center shrink-0">
                     <AlertTriangle className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-mono text-[10px] font-bold uppercase text-[#D61F26] dark:text-[#F87171]">
+                    <div className="font-mono text-[10px] font-bold uppercase text-[#0077FF] dark:text-[#38BDF8]">
                       Kuota Penuh
                     </div>
                     <h2 id="reg-limit-popup-title" className="font-display text-lg sm:text-xl leading-tight">
@@ -1977,7 +1977,7 @@ export function AuthGate({
                   type="button"
                   onClick={dismissLimitPopup}
                   aria-label="Tutup pemberitahuan"
-                  className="p-1.5 border border-[#0A0A0A]/20 dark:border-[#2E3646] text-[#52504A] dark:text-[#8B95A7] hover:text-[#D61F26] cursor-pointer"
+                  className="p-1.5 border border-[#0A0A0A]/20 dark:border-[#2E3646] text-[#52504A] dark:text-[#8B95A7] hover:text-[#38BDF8] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1988,7 +1988,7 @@ export function AuthGate({
                 {typeof activeLimitPopup.maxUsers === 'number' && activeLimitPopup.maxUsers > 0 && (
                   <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-3.5 py-2.5 font-mono text-xs flex items-center justify-between gap-2">
                     <span className="text-[#52504A] dark:text-[#8B95A7] font-bold">KUOTA TERDAFTAR</span>
-                    <span className="font-bold text-[#D61F26] dark:text-[#F87171] tabular-nums">
+                    <span className="font-bold text-[#0077FF] dark:text-[#38BDF8] tabular-nums">
                       {(activeLimitPopup.currentUsers ?? activeLimitPopup.maxUsers).toLocaleString('id-ID')} / {activeLimitPopup.maxUsers.toLocaleString('id-ID')} User
                     </span>
                   </div>

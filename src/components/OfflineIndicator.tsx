@@ -10,9 +10,9 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-[95] flex items-center gap-2 bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[2.5px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] px-3 py-2 font-mono text-[11px] font-bold"
+      className="fixed bottom-4 left-4 z-[95] flex items-center gap-2 bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[2.5px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0077FF] px-3 py-2 font-mono text-[11px] font-bold"
     >
-      <WifiOff className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#F87171] shrink-0" />
+      <WifiOff className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
       <span>Koneksi Terputus · Mode Offline</span>
     </div>
   );

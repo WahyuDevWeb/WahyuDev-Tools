@@ -115,7 +115,7 @@ export function ChannelJoinGate({
               <span className="font-mono text-[10px] font-bold tracking-wide text-[#FAF8F3] bg-[#0A0A0A]/80 border border-white/30 px-2 py-0.5">
                 WahyuDev Tools
               </span>
-              <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-[#D61F26] text-white border border-white/25 shrink-0">
+              <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-[#0077FF] text-white border border-white/25 shrink-0">
                 WAJIB
               </span>
             </div>
@@ -275,7 +275,7 @@ export function ChannelJoinGate({
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={onSignOut}
-              className="manga-tap inline-flex items-center gap-1.5 text-[11px] font-bold text-[#52504A] dark:text-[#8B95A7] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer py-0.5"
+              className="manga-tap inline-flex items-center gap-1.5 text-[11px] font-bold text-[#52504A] dark:text-[#8B95A7] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer py-0.5"
             >
               <LogOut className="w-3 h-3" />
               <span>Keluar akun</span>

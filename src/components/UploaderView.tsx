@@ -104,7 +104,7 @@ export function UploaderView() {
     <div className="space-y-6">
       <div className="manga-panel p-6 sm:p-8 bg-[#FFFFFF] dark:bg-[#12151B] space-y-5">
         <div className="text-center space-y-2 max-w-xl mx-auto">
-          <div className="w-14 h-14 mx-auto bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] flex items-center justify-center">
+          <div className="w-14 h-14 mx-auto bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] flex items-center justify-center">
             <CloudUpload className="w-7 h-7" />
           </div>
           <h3 className="font-display text-2xl sm:text-3xl text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -138,8 +138,8 @@ export function UploaderView() {
           onClick={() => inputRef.current?.click()}
           className={`border-[3px] border-dashed p-8 sm:p-10 text-center cursor-pointer transition-colors ${
             dragOver
-              ? 'border-[#D61F26] bg-[#D61F26]/10'
-              : 'border-[#0A0A0A]/40 dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] hover:border-[#D61F26]'
+              ? 'border-[#0077FF] bg-[#0077FF]/10'
+              : 'border-[#0A0A0A]/40 dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] hover:border-[#0077FF]'
           }`}
         >
           <input
@@ -153,10 +153,10 @@ export function UploaderView() {
             }}
             className="hidden"
           />
-          <CloudUpload className="w-10 h-10 mx-auto text-[#D61F26] mb-3" />
+          <CloudUpload className="w-10 h-10 mx-auto text-[#38BDF8] mb-3" />
           <p className="text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
             Seret &amp; lepas berkas di sini, atau{' '}
-            <span className="underline text-[#D61F26]">pilih file</span>
+            <span className="underline text-[#38BDF8]">pilih file</span>
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
             <span className="px-2.5 py-1 text-[11px] font-mono font-bold border border-[#0A0A0A]/30 dark:border-[#2E3646] inline-flex items-center gap-1">
@@ -202,9 +202,9 @@ export function UploaderView() {
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 shrink-0">
                     {item.status === 'uploading' ? (
-                      <Loader2 className="w-5 h-5 animate-spin text-[#D61F26]" />
+                      <Loader2 className="w-5 h-5 animate-spin text-[#38BDF8]" />
                     ) : item.status === 'error' ? (
-                      <AlertTriangle className="w-5 h-5 text-[#D61F26]" />
+                      <AlertTriangle className="w-5 h-5 text-[#38BDF8]" />
                     ) : (
                       <Check className="w-5 h-5 text-[#0F7B53]" />
                     )}
@@ -219,13 +219,13 @@ export function UploaderView() {
                       </p>
                     )}
                     {item.status === 'error' && (
-                      <p className="font-mono text-xs font-bold text-[#D61F26]">
+                      <p className="font-mono text-xs font-bold text-[#38BDF8]">
                         {item.error}
                       </p>
                     )}
                     {item.status === 'done' && m && (
                       <>
-                        <p className="font-mono text-xs text-[#D61F26] dark:text-[#F87171] break-all">
+                        <p className="font-mono text-xs text-[#0077FF] dark:text-[#38BDF8] break-all">
                           {url}
                         </p>
                         {(m.sizeHuman || m.extension || m.expiresIn) && (
@@ -247,7 +247,7 @@ export function UploaderView() {
                         ) : leftSeconds != null ? (
                           <p
                             className={`inline-flex items-center gap-1 font-mono text-[11px] font-bold ${
-                              expired ? 'text-[#D61F26]' : 'text-[#0F7B53]'
+                              expired ? 'text-[#38BDF8]' : 'text-[#0F7B53]'
                             }`}
                           >
                             <Clock className="w-3.5 h-3.5" />

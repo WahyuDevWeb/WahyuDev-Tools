@@ -166,7 +166,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       ctx.clearRect(0, 0, width, height);
 
       // Pure seamless full-bleed backdrop
-      ctx.fillStyle = dark ? '#0B0D10' : '#FAF8F3';
+      ctx.fillStyle = dark ? '#070B14' : '#FAF8F3';
       ctx.fillRect(0, 0, width, height);
 
       let cx = width * 0.5;
@@ -182,23 +182,45 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       const baseUnit = Math.min(width, height);
       const mainR = Math.max(70, Math.min(126, baseUnit * 0.195));
 
-      // 1. Soft breathing lunar-crimson eclipse wash behind the emblem
+      // 1. Soft breathing electric-azure cyber-manga aura behind the emblem
       const breath = 0.5 + 0.5 * Math.sin(elapsedSec * 1.15);
-      const haloRadius = mainR * (2.3 + progress * 0.95 + breath * 0.12);
+      const haloRadius = mainR * (2.35 + progress * 0.95 + breath * 0.12);
       const halo = ctx.createRadialGradient(cx, cy, mainR * 0.1, cx, cy, haloRadius);
       if (dark) {
-        halo.addColorStop(0, `rgba(229, 72, 77, ${0.14 + progress * 0.08 + breath * 0.03})`);
-        halo.addColorStop(0.45, `rgba(229, 72, 77, ${0.045 + progress * 0.03})`);
-        halo.addColorStop(1, 'rgba(11, 13, 16, 0)');
+        halo.addColorStop(0, `rgba(0, 180, 255, ${0.18 + progress * 0.08 + breath * 0.03})`);
+        halo.addColorStop(0.45, `rgba(0, 119, 255, ${0.065 + progress * 0.035})`);
+        halo.addColorStop(1, 'rgba(7, 11, 20, 0)');
       } else {
-        halo.addColorStop(0, `rgba(214, 31, 38, ${0.1 + progress * 0.055 + breath * 0.025})`);
-        halo.addColorStop(0.5, `rgba(214, 31, 38, ${0.03 + progress * 0.02})`);
+        halo.addColorStop(0, `rgba(0, 119, 255, ${0.12 + progress * 0.06 + breath * 0.025})`);
+        halo.addColorStop(0.5, `rgba(0, 168, 255, ${0.04 + progress * 0.02})`);
         halo.addColorStop(1, 'rgba(250, 248, 243, 0)');
       }
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(cx, cy, haloRadius, 0, Math.PI * 2);
       ctx.fill();
+
+      // 1b. Subtle rotating Manga Shonen radial speed-lines (120fps)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(elapsedSec * 0.04);
+      const rayCount = 36;
+      for (let i = 0; i < rayCount; i++) {
+        const ang = (i / rayCount) * Math.PI * 2;
+        const rInner = mainR * (1.52 + (i % 3) * 0.12);
+        const rOuter = Math.max(width, height) * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * rInner, Math.sin(ang) * rInner);
+        ctx.lineTo(Math.cos(ang) * rOuter, Math.sin(ang) * rOuter);
+        ctx.strokeStyle = dark
+          ? i % 4 === 0
+            ? 'rgba(0, 212, 255, 0.075)'
+            : 'rgba(214, 232, 255, 0.03)'
+          : 'rgba(0, 102, 204, 0.045)';
+        ctx.lineWidth = i % 4 === 0 ? 1.15 : 0.7;
+        ctx.stroke();
+      }
+      ctx.restore();
 
       // 2. Subtle counter-rotating atmospheric hairline rings
       const outerR = mainR * 1.42;
@@ -208,7 +230,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       ctx.beginPath();
       ctx.setLineDash([4, 18]);
       ctx.arc(0, 0, outerR, 0, Math.PI * 2);
-      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.12)' : 'rgba(10, 10, 10, 0.10)';
+      ctx.strokeStyle = dark ? 'rgba(125, 211, 252, 0.18)' : 'rgba(10, 10, 10, 0.12)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -216,7 +238,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       // Fine inner ghost circle
       ctx.beginPath();
       ctx.arc(cx, cy, mainR, 0, Math.PI * 2);
-      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.11)' : 'rgba(10, 10, 10, 0.09)';
+      ctx.strokeStyle = dark ? 'rgba(125, 211, 252, 0.14)' : 'rgba(10, 10, 10, 0.09)';
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
@@ -226,7 +248,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       ctx.rotate(elapsedSec * 0.34);
       ctx.beginPath();
       ctx.arc(0, 0, mainR * 1.16, 0, Math.PI * 0.55);
-      ctx.strokeStyle = dark ? 'rgba(230, 233, 239, 0.18)' : 'rgba(10, 10, 10, 0.16)';
+      ctx.strokeStyle = dark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(0, 119, 255, 0.18)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.beginPath();
@@ -234,18 +256,18 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       ctx.stroke();
       ctx.restore();
 
-      // 4. Primary precision crimson progress arc (0° -> 360°)
+      // 4. Primary precision electric azure progress arc (0° -> 360°)
       const startAngle = -Math.PI / 2;
       const endAngle = startAngle + progress * Math.PI * 2;
       if (progress > 0.002) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, mainR, startAngle, endAngle);
-        ctx.strokeStyle = dark ? '#E5484D' : '#D61F26';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = dark ? '#00D4FF' : '#0077FF';
+        ctx.lineWidth = 2.6;
         ctx.lineCap = 'round';
-        ctx.shadowColor = dark ? 'rgba(229, 72, 77, 0.65)' : 'rgba(214, 31, 38, 0.4)';
-        ctx.shadowBlur = dark ? 14 : 8;
+        ctx.shadowColor = dark ? 'rgba(0, 212, 255, 0.72)' : 'rgba(0, 119, 255, 0.42)';
+        ctx.shadowBlur = dark ? 16 : 8;
         ctx.stroke();
         ctx.restore();
 
@@ -255,9 +277,9 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? '#FAF8F3' : '#D61F26';
-        ctx.shadowColor = dark ? 'rgba(229, 72, 77, 0.9)' : 'rgba(214, 31, 38, 0.6)';
-        ctx.shadowBlur = 12;
+        ctx.fillStyle = dark ? '#F0FBFF' : '#0077FF';
+        ctx.shadowColor = dark ? 'rgba(0, 212, 255, 0.95)' : 'rgba(0, 119, 255, 0.65)';
+        ctx.shadowBlur = 14;
         ctx.fill();
         ctx.restore();
       }
@@ -268,8 +290,8 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         ctx.beginPath();
         ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
         ctx.strokeStyle = dark
-          ? `rgba(229, 72, 77, ${(1 - completionPulse) * 0.42})`
-          : `rgba(214, 31, 38, ${(1 - completionPulse) * 0.34})`;
+          ? `rgba(0, 212, 255, ${(1 - completionPulse) * 0.46})`
+          : `rgba(0, 119, 255, ${(1 - completionPulse) * 0.36})`;
         ctx.lineWidth = 1.6 * (1 - completionPulse * 0.5);
         ctx.stroke();
       }
@@ -294,11 +316,11 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
         ctx.arc(x, y, m.size, 0, Math.PI * 2);
         if (m.crimson) {
           ctx.fillStyle = dark
-            ? `rgba(229, 72, 77, ${aVal * 1.1})`
-            : `rgba(214, 31, 38, ${aVal * 0.9})`;
+            ? `rgba(0, 212, 255, ${aVal * 1.2})`
+            : `rgba(0, 119, 255, ${aVal * 0.95})`;
         } else {
           ctx.fillStyle = dark
-            ? `rgba(230, 233, 239, ${aVal * 0.72})`
+            ? `rgba(214, 236, 255, ${aVal * 0.72})`
             : `rgba(10, 10, 10, ${aVal * 0.42})`;
         }
         ctx.fill();
@@ -395,73 +417,68 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
         {/* Center Hero Lockup — Floating Serene Inside the Orbital Ring */}
         <div className="flex flex-col items-center text-center">
-          {/* Bespoke Platinum & Crimson Slash W Crest Centered Inside the Orbital Arc */}
+          {/* Electric Cyan-Azure Cyber-Manga Kinetic W Crest Centered Inside the Orbital Arc */}
           <div
             ref={emblemRef}
             className="flex items-center justify-center mb-20 sm:mb-24 gh-splash-emblem-float"
           >
             <svg
-              viewBox="0 0 128 96"
-              className="w-[78px] h-[58px] sm:w-[96px] sm:h-[72px] overflow-visible drop-shadow-[0_0_20px_rgba(229,72,77,0.35)]"
+              viewBox="0 0 160 100"
+              className="w-[104px] h-[64px] sm:w-[128px] sm:h-[78px] overflow-visible drop-shadow-[0_0_22px_rgba(0,212,255,0.48)]"
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="atelierCrimson" x1="50%" y1="0%" x2="50%" y2="100%">
-                  <stop offset="0%" stopColor="#FF3B53" />
-                  <stop offset="50%" stopColor="#FF7A88" />
-                  <stop offset="100%" stopColor="#D61F26" />
+                <linearGradient id="splashCyanMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#94FAFF" />
+                  <stop offset="48%" stopColor="#00D4FF" />
+                  <stop offset="100%" stopColor="#0077FF" />
+                </linearGradient>
+                <linearGradient id="splashCyanCore" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#0066FF" />
+                  <stop offset="50%" stopColor="#38BDF8" />
+                  <stop offset="100%" stopColor="#E0FCFF" />
                 </linearGradient>
               </defs>
 
-              {/* Left Wing (adaptive crisp ink in light mode, bright platinum in dark mode) */}
-              <g className="text-[#0A0A0A] dark:text-[#F4F6F9]">
-                <polyline
-                  points="10,16 44,78 65,18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="6.5"
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                  className="gh-splash-monogram-draw"
-                />
-                <polyline
-                  points="22,24 44,62 56,28"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3.5"
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                  opacity="0.72"
-                  className="gh-splash-monogram-draw"
-                />
-
-                {/* Right Wing */}
-                <polyline
-                  points="70,50 84,80 118,16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="6.5"
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                  className="gh-splash-monogram-draw"
-                />
-                <polyline
-                  points="78,40 85,62 106,24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3.5"
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                  opacity="0.72"
-                  className="gh-splash-monogram-draw"
-                />
+              {/* Kinetic Horizontal Speed-Lines */}
+              <g stroke="#00D4FF" strokeLinecap="round" className="gh-splash-seal-pop">
+                <line x1="2" y1="22" x2="34" y2="22" strokeWidth="2.2" opacity="0.85" />
+                <line x1="12" y1="42" x2="36" y2="42" strokeWidth="1.6" opacity="0.55" />
+                <line x1="6" y1="62" x2="40" y2="62" strokeWidth="2.4" opacity="0.8" />
+                <line x1="126" y1="22" x2="158" y2="22" strokeWidth="2.2" opacity="0.85" />
+                <line x1="124" y1="42" x2="148" y2="42" strokeWidth="1.6" opacity="0.55" />
+                <line x1="120" y1="62" x2="154" y2="62" strokeWidth="2.4" opacity="0.8" />
               </g>
 
-              {/* Luminous Crimson Center Slash */}
-              <polygon
-                points="80,10 42,88 50,76 76,22"
-                fill="url(#atelierCrimson)"
-                className="gh-splash-seal-pop"
+              {/* Outer Kinetic Blue W Ribbon */}
+              <polyline
+                points="28,22 58,80 82,30 104,80 132,22"
+                fill="none"
+                stroke="url(#splashCyanMain)"
+                strokeWidth="12"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="gh-splash-monogram-draw"
+              />
+              {/* Negative-Space Channel */}
+              <polyline
+                points="28,22 58,80 82,30 104,80 132,22"
+                fill="none"
+                stroke="#070B14"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="gh-splash-monogram-draw"
+              />
+              {/* Luminous Filament Core */}
+              <polyline
+                points="28,22 58,80 82,30 104,80 132,22"
+                fill="none"
+                stroke="url(#splashCyanCore)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="gh-splash-monogram-draw"
               />
             </svg>
           </div>
@@ -472,7 +489,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
               WAHYUDEV
             </h1>
             <div className="font-display text-[clamp(1.75rem,8.2vw,3.6rem)] leading-[1.08] text-[#0A0A0A] dark:text-[#E6E9EF] gh-splash-title-line-2">
-              TOOLS<span className="text-[#D61F26] dark:text-[#E5484D]">.</span>
+              TOOLS<span className="text-[#0077FF] dark:text-[#00D4FF]">.</span>
             </div>
           </div>
 
@@ -498,14 +515,14 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
           <div className="relative w-44 sm:w-52 h-[2px] bg-[#0A0A0A]/14 dark:bg-[#E6E9EF]/16 overflow-hidden">
             <div
               ref={hairlineFillRef}
-              className="absolute inset-0 bg-[#D61F26] dark:bg-[#E5484D] origin-left will-change-transform"
+              className="absolute inset-0 bg-[#0077FF] dark:bg-[#00D4FF] origin-left will-change-transform"
               style={{ transform: 'scale3d(0.002, 1, 1)' }}
             />
           </div>
 
           <div className="flex items-baseline gap-0.5 font-mono text-xs font-bold tabular-nums text-[#0A0A0A] dark:text-[#E6E9EF]">
             <span ref={pctRef}>00</span>
-            <span className="text-[#D61F26] dark:text-[#E5484D]">%</span>
+            <span className="text-[#0077FF] dark:text-[#00D4FF]">%</span>
           </div>
         </div>
       </div>

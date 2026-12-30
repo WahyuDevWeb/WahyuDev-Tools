@@ -9,7 +9,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '01',
     icon: 'Wand2',
     description: 'Fake lobby FF/ML, Music Card, WMP 1 & 2, Nokia, IQC, TTQC, QC WA, IG Story, Fake Call, dan QR.',
-    accent: '#D61F26',
+    accent: '#0077FF',
   },
   {
     id: 'downloader',
@@ -18,7 +18,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '02',
     icon: 'Download',
     description: 'Unduh video dan audio dari TikTok, Instagram, CapCut, Spotify, Apple Music, SoundCloud, MediaFire, dan Pinterest.',
-    accent: '#0A0A0A',
+    accent: '#0284C7',
   },
   {
     id: 'stalker',
@@ -27,7 +27,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '03',
     icon: 'Search',
     description: 'Cek akun dan profil publik Free Fire, Roblox, Instagram, serta Clan Clash of Clans.',
-    accent: '#D61F26',
+    accent: '#0077FF',
   },
   {
     id: 'islami',
@@ -45,7 +45,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '05',
     icon: 'Sticker',
     description: 'Kirim stiker teks/gambar/video ke WhatsApp dan kirim MP3 sebagai audio atau voice note ke Saluran WA.',
-    accent: '#D61F26',
+    accent: '#0077FF',
   },
   {
     id: 'komik',
@@ -54,7 +54,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '06',
     icon: 'BookMarked',
     description: 'Baca manga, manhwa, dan manhua langsung dari Komiku lengkap pencarian dan navigasi chapter.',
-    accent: '#0A0A0A',
+    accent: '#0284C7',
   },
   {
     id: 'ai',
@@ -63,7 +63,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '07',
     icon: 'Bot',
     description: 'Asisten tanya jawab cepat ChatGPT Pro dengan dukungan format kode dan salin otomatis.',
-    accent: '#0A0A0A',
+    accent: '#0077FF',
   },
   {
     id: 'tools',
@@ -72,7 +72,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '08',
     icon: 'Wrench',
     description: 'Remove Background v1/v2, Auto Trace XML, PNG to JPG, ASCII Art/Video, Foto Live, AM Preset, Wink HD, NGL, & Uploader.',
-    accent: '#D61F26',
+    accent: '#0077FF',
   },
   {
     id: 'anime',
@@ -81,7 +81,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '09',
     icon: 'Tv',
     description: 'Streaming anime sub Indo per episode serta generator gambar Random Anime.',
-    accent: '#D61F26',
+    accent: '#0284C7',
   },
   {
     id: 'info',
@@ -90,7 +90,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '10',
     icon: 'Newspaper',
     description: 'Info Gempa terkini BMKG, berita Detik News, pencarian artikel Detik, dan kabar terbaru Free Fire.',
-    accent: '#0A0A0A',
+    accent: '#0077FF',
   },
   {
     id: 'hiburan',
@@ -99,7 +99,7 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
     chapterCode: '11',
     icon: 'Smile',
     description: 'Jelajahi meme Lahelu, efek suara Sound Effect siap putar, serta gambar acak Random Pap.',
-    accent: '#D61F26',
+    accent: '#0284C7',
   },
 ];
 

@@ -30,7 +30,7 @@ export function PWAInstallButton({
           }}
           className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4B566C] flex items-center gap-2.5 cursor-pointer"
         >
-          <Download className="w-4 h-4 text-[#D61F26] dark:text-[#F87171] shrink-0" />
+          <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
           <div>
             <div>Instal Aplikasi (APK)</div>
             <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] font-normal">
@@ -51,7 +51,7 @@ export function PWAInstallButton({
         }}
         className="w-full manga-btn-paper text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
       >
-        <Download className="w-4 h-4 text-[#D61F26] dark:text-[#F87171]" />
+        <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
         <span>Instal Aplikasi WahyuDev Tools</span>
       </motion.button>
     );
@@ -66,7 +66,7 @@ export function PWAInstallButton({
             onClick={() => setShowIOSGuide(true)}
             className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4B566C] flex items-center gap-2.5 cursor-pointer"
           >
-            <Smartphone className="w-4 h-4 text-[#D61F26] dark:text-[#F87171] shrink-0" />
+            <Smartphone className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
             <span>Pasang Aplikasi (iOS)</span>
           </button>
         ) : (
@@ -76,7 +76,7 @@ export function PWAInstallButton({
             onClick={() => setShowIOSGuide(true)}
             className="w-full manga-btn-paper text-xs py-2.5 px-4 inline-flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Smartphone className="w-4 h-4 text-[#D61F26] dark:text-[#F87171]" />
+            <Smartphone className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
             <span>Pasang di Layar Utama iPhone</span>
           </motion.button>
         )}
@@ -88,7 +88,7 @@ export function PWAInstallButton({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] p-5 space-y-3 shadow-[8px_8px_0px_#D61F26]"
+              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] p-5 space-y-3 shadow-[8px_8px_0px_#0077FF]"
             >
               <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-2.5">
                 <h3 className="font-display text-base text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -97,7 +97,7 @@ export function PWAInstallButton({
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#D61F26] dark:hover:text-[#F87171] cursor-pointer"
+                  className="p-1 text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

@@ -1030,7 +1030,7 @@ export function ToolRunnerView({
   return (
     <div className="space-y-6">
       {/* Tool Header Bar */}
-      <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4">
+      <div className="manga-panel manga-crop-panel screentone-light p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4">
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444]">
           <button
             type="button"
@@ -1045,10 +1045,10 @@ export function ToolRunnerView({
             type="button"
             onClick={onToggleFavorite}
             className={`manga-btn-paper px-4 py-2 text-xs inline-flex items-center gap-2 cursor-pointer shrink-0 ${
-              isFavorite ? 'bg-[#ECEAE3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171]' : ''
+              isFavorite ? 'bg-[#ECEAE3] dark:bg-[#191F2A] text-[#0077FF] dark:text-[#38BDF8]' : ''
             }`}
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#D61F26] text-[#D61F26] dark:text-[#F87171]' : ''}`} />
+            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#0077FF] text-[#0077FF] dark:text-[#38BDF8]' : ''}`} />
             <span>{isFavorite ? 'Tersimpan' : 'Simpan'}</span>
           </button>
         </div>
@@ -1071,7 +1071,7 @@ export function ToolRunnerView({
               {tool.badge && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#D61F26] dark:text-[#F87171]">{tool.badge}</span>
+                  <span className="text-[#0077FF] dark:text-[#38BDF8]">{tool.badge}</span>
                 </>
               )}
               <span aria-hidden="true">·</span>
@@ -1116,7 +1116,7 @@ export function ToolRunnerView({
               e.preventDefault();
               void runTool(undefined, true, 1);
             }}
-            className="lg:col-span-5 manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
+            className="lg:col-span-5 manga-panel manga-crop-panel screentone-light p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
           >
             <div className="flex items-center gap-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3">
               <div
@@ -1163,7 +1163,7 @@ export function ToolRunnerView({
                       >
                         <span>{field.label}</span>
                         {field.required ? (
-                          <span className="font-mono text-[10px] text-[#D61F26] dark:text-[#F87171]">
+                          <span className="font-mono text-[10px] text-[#0077FF] dark:text-[#38BDF8]">
                             WAJIB
                           </span>
                         ) : (
@@ -1282,7 +1282,7 @@ export function ToolRunnerView({
                           </div>
 
                           {fieldUploadErr && (
-                            <p className="text-[11px] font-semibold text-[#F87171]">
+                            <p className="text-[11px] font-semibold text-[#38BDF8]">
                               {fieldUploadErr}
                             </p>
                           )}
@@ -1322,7 +1322,7 @@ export function ToolRunnerView({
                                 type="button"
                                 onClick={() => clearUploadedMedia(field.key)}
                                 aria-label="Hapus berkas"
-                                className="p-1.5 text-[#8993A6] hover:text-[#F87171] cursor-pointer"
+                                className="p-1.5 text-[#8993A6] hover:text-[#38BDF8] cursor-pointer"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -1378,11 +1378,12 @@ export function ToolRunnerView({
           {/* Right Panel: Output Stage */}
           <div
             ref={outputPanelRef}
-            className="lg:col-span-7 manga-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px] scroll-mt-24"
+            className="lg:col-span-7 manga-panel manga-crop-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px] scroll-mt-24"
           >
             <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3 bg-[#FFFFFF] dark:bg-[#131720] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
-              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
-                Hasil Output
+              <span className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E4E8F0] inline-flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-[#0077FF] text-white">PANEL 02</span>
+                <span>Hasil Output</span>
               </span>
               <div className="flex items-center gap-2">
                 {jsonResult !== null && (
@@ -1398,7 +1399,7 @@ export function ToolRunnerView({
             </div>
 
             {error && (
-              <div className="border-2 border-[#0A0A0A] dark:border-[#E5484D]/60 bg-[#FAF8F3] dark:bg-[#191F2A] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-between gap-3">
+              <div className="border-2 border-[#0A0A0A] dark:border-[#00D4FF]/60 bg-[#FAF8F3] dark:bg-[#191F2A] text-[#0077FF] dark:text-[#38BDF8] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-between gap-3">
                 <span>{error}</span>
                 <button
                   type="button"
@@ -1412,7 +1413,7 @@ export function ToolRunnerView({
 
             {loading && (
               <div className="py-16 text-center space-y-3">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#D61F26] dark:text-[#E5484D]" />
+                <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#0077FF] dark:text-[#00D4FF]" />
                 <p className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8993A6]">
                   {isLocalConverter
                     ? 'Merender hasil HD di browser...'
@@ -1428,7 +1429,7 @@ export function ToolRunnerView({
               !asciiText &&
               jsonResult === null && (
                 <div className="py-16 text-center space-y-2">
-                  <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#E5484D] flex items-center justify-center">
+                  <div className="w-12 h-12 mx-auto bg-[#0A0A0A] text-[#E4E8F0] border-2 border-[#0A0A0A] dark:border-[#2B3444] shadow-[3px_3px_0px_#00D4FF] flex items-center justify-center">
                     <ToolIcon name={tool.icon} className="w-5 h-5" />
                   </div>
                   <p className="font-display text-base text-[#0A0A0A] dark:text-[#E4E8F0]">
@@ -1458,7 +1459,7 @@ export function ToolRunnerView({
                         onClick={() => setBgTheme(k)}
                         className={`px-3 py-1 text-[11px] font-bold border-2 cursor-pointer ${
                           bgTheme === k
-                            ? 'bg-[#D61F26] text-white border-[#0A0A0A]'
+                            ? 'bg-[#0077FF] text-white border-[#0A0A0A]'
                             : 'manga-btn-paper'
                         }`}
                       >
@@ -1506,7 +1507,7 @@ export function ToolRunnerView({
                       <button
                         type="button"
                         onClick={() => openLightbox(mediaResult.blobUrl, mediaResult.filename)}
-                        className="absolute top-2.5 right-2.5 px-2.5 py-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:border-[#E5484D]"
+                        className="absolute top-2.5 right-2.5 px-2.5 py-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] font-mono text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer hover:border-[#00D4FF]"
                       >
                         <Maximize2 className="w-3 h-3" />
                         <span>Perbesar HD</span>
@@ -1576,7 +1577,7 @@ export function ToolRunnerView({
                         onClick={() => setBgTheme(k)}
                         className={`px-3 py-1 text-[11px] font-bold border-2 cursor-pointer ${
                           bgTheme === k
-                            ? 'bg-[#D61F26] text-white border-[#0A0A0A]'
+                            ? 'bg-[#0077FF] text-white border-[#0A0A0A]'
                             : 'manga-btn-paper'
                         }`}
                       >
@@ -1702,7 +1703,7 @@ export function ToolRunnerView({
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'news' && (
               <div className="space-y-3">
                 {listItems.length === 0 ? (
-                  <p className="text-xs font-bold text-[#D61F26]">Tidak ada berita ditemukan.</p>
+                  <p className="text-xs font-bold text-[#38BDF8]">Tidak ada berita ditemukan.</p>
                 ) : (
                   listItems.slice(0, 20).map((item, idx) => {
                     const link = safeUrl(item.url || item.link);
@@ -1754,7 +1755,7 @@ export function ToolRunnerView({
                             {title}
                           </h4>
                           {meta && (
-                            <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171]">
+                            <p className="font-mono text-[10px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
                               {meta}
                             </p>
                           )}
@@ -1768,7 +1769,7 @@ export function ToolRunnerView({
                               href={link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D61F26] dark:text-[#F87171] hover:underline pt-1"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline pt-1"
                             >
                               <span>Baca Selengkapnya</span>
                               <ExternalLink className="w-3 h-3" />
@@ -1818,7 +1819,7 @@ export function ToolRunnerView({
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'lahelu' && (
               <div className="space-y-4">
                 {laheluItems.length === 0 ? (
-                  <p className="text-xs font-bold text-[#D61F26]">
+                  <p className="text-xs font-bold text-[#38BDF8]">
                     Tidak ada meme ditemukan untuk kata kunci ini.
                   </p>
                 ) : (
@@ -1920,7 +1921,7 @@ export function ToolRunnerView({
                                 <a
                                   href={buildDownloadUrl(media, dlName)}
                                   download={dlName}
-                                  className="px-2 py-1 bg-[#E5484D] text-white font-bold inline-flex items-center gap-1 hover:bg-[#DC2626]"
+                                  className="px-2 py-1 bg-[#0077FF] text-white font-bold inline-flex items-center gap-1 hover:bg-[#005CE6]"
                                 >
                                   <Download className="w-3 h-3" />
                                   <span>Unduh</span>
@@ -1932,7 +1933,7 @@ export function ToolRunnerView({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   aria-label="Buka di Lahelu"
-                                  className="p-1 border border-white/25 hover:border-[#E5484D]"
+                                  className="p-1 border border-white/25 hover:border-[#00D4FF]"
                                 >
                                   <ExternalLink className="w-3 h-3" />
                                 </a>
@@ -1967,10 +1968,10 @@ export function ToolRunnerView({
             {!loading && jsonResult !== null && !showRaw && tool.kind === 'sfx' && (
               <div className="space-y-3">
                 {sfxAudio && (
-                  <div className="bg-[#0C0F14] p-4 border-2 border-[#2B3444] shadow-[4px_4px_0px_#E5484D] space-y-2.5">
+                  <div className="bg-[#0C0F14] p-4 border-2 border-[#2B3444] shadow-[4px_4px_0px_#00D4FF] space-y-2.5">
                     <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#E4E8F0]">
                       <span className="inline-flex items-center gap-1.5">
-                        <Volume2 className="w-3.5 h-3.5 text-[#E5484D]" />
+                        <Volume2 className="w-3.5 h-3.5 text-[#00D4FF]" />
                         <span>PEMUTAR EFEK SUARA</span>
                       </span>
                       <a
@@ -2066,7 +2067,7 @@ export function ToolRunnerView({
                 {structuredCard.gempa && (
                   <div className="space-y-4">
                     <div className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-4 flex items-center gap-4">
-                      <div className="w-20 h-20 bg-[#D61F26] text-white border-2 border-[#0A0A0A] flex flex-col items-center justify-center shrink-0">
+                      <div className="w-20 h-20 bg-[#0077FF] text-white border-2 border-[#0A0A0A] flex flex-col items-center justify-center shrink-0">
                         <Activity className="w-4 h-4 mb-0.5" />
                         <span className="font-display text-2xl leading-none">
                           {structuredCard.gempa.magnitude}
@@ -2168,7 +2169,7 @@ export function ToolRunnerView({
                         {(structuredCard.tags || []).map((tag) => (
                           <span
                             key={tag}
-                            className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#E5484D] text-white"
+                            className="px-2 py-0.5 text-[10px] font-mono font-bold bg-[#0077FF] text-white"
                           >
                             {tag}
                           </span>
@@ -2219,7 +2220,7 @@ export function ToolRunnerView({
                       k === '#' ? (
                         <div
                           key={`sec-${v}-${idx}`}
-                          className="px-4 py-2 bg-[#0A0A0A] text-[#FF6B6B] font-mono text-[11px] font-bold uppercase tracking-wider"
+                          className="px-4 py-2 bg-[#0A0A0A] text-[#38BDF8] font-mono text-[11px] font-bold uppercase tracking-wider"
                         >
                           {v}
                         </div>
@@ -2267,7 +2268,7 @@ export function ToolRunnerView({
                               <a
                                 href={buildDownloadUrl(imgItem.url, fn)}
                                 download={fn}
-                                className="mt-auto flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] border-t border-[#2B3444]"
+                                className="mt-auto flex items-center justify-center gap-1.5 py-2 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#0077FF] border-t border-[#2B3444]"
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span>{imgItem.label}</span>
@@ -2295,7 +2296,7 @@ export function ToolRunnerView({
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#E5484D] flex items-center justify-center shrink-0">
+                                  <div className="w-8 h-8 bg-[#0C0F14] border border-[#2B3444] text-[#00D4FF] flex items-center justify-center shrink-0">
                                     {item.type === 'video' ? (
                                       <Film className="w-4 h-4" />
                                     ) : item.type === 'audio' ? (
@@ -2369,7 +2370,7 @@ export function ToolRunnerView({
                                     type="button"
                                     onClick={() => void handleCopyMediaUrl(item.url)}
                                     title="Salin Link"
-                                    className="p-2 border border-[#2B3444] bg-[#0C0F14] text-[#BFC6D4] hover:border-[#E5484D] cursor-pointer"
+                                    className="p-2 border border-[#2B3444] bg-[#0C0F14] text-[#BFC6D4] hover:border-[#00D4FF] cursor-pointer"
                                   >
                                     {isCopying ? (
                                       <Check className="w-3.5 h-3.5 text-[#34D399]" />
@@ -2416,10 +2417,10 @@ export function ToolRunnerView({
                           href={g.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3 hover:border-[#D61F26]"
+                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3 hover:border-[#0077FF]"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <Gamepad2 className="w-4 h-4 text-[#D61F26] shrink-0" />
+                            <Gamepad2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
                             <div className="min-w-0">
                               <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                                 {g.name}
@@ -2450,7 +2451,7 @@ export function ToolRunnerView({
                           href={inv.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#D61F26]"
+                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#0077FF]"
                         >
                           <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                             {inv.name}
@@ -2493,7 +2494,7 @@ export function ToolRunnerView({
                               <b className="text-sm text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
                                 {clan.name}
                               </b>
-                              <span className="px-1.5 py-0.5 font-mono text-[10px] font-bold bg-[#D61F26] text-white">
+                              <span className="px-1.5 py-0.5 font-mono text-[10px] font-bold bg-[#0077FF] text-white">
                                 Lv.{clan.level}
                               </span>
                             </div>
@@ -2661,7 +2662,7 @@ export function ToolRunnerView({
                                 >
                                   <div className="px-4 py-3 border-b border-[#2B3444] flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-2.5 min-w-0">
-                                      <div className="w-8 h-8 bg-[#0C0F14] border border-[#E5484D]/60 text-[#E5484D] flex items-center justify-center shrink-0">
+                                      <div className="w-8 h-8 bg-[#0C0F14] border border-[#00D4FF]/60 text-[#00D4FF] flex items-center justify-center shrink-0">
                                         <Film className="w-4 h-4" />
                                       </div>
                                       <div className="min-w-0">
@@ -2681,7 +2682,7 @@ export function ToolRunnerView({
                                         download={dlName}
                                         title="Unduh Video"
                                         aria-label={`Unduh ${item.label}`}
-                                        className="w-9 h-9 bg-[#E5484D] text-[#FFFFFF] hover:bg-[#DC2626] flex items-center justify-center transition-colors"
+                                        className="w-9 h-9 bg-[#0077FF] text-[#FFFFFF] hover:bg-[#005CE6] flex items-center justify-center transition-colors"
                                       >
                                         <Download className="w-4 h-4" />
                                       </a>
@@ -2690,7 +2691,7 @@ export function ToolRunnerView({
                                         onClick={() => void handleCopyMediaUrl(item.url)}
                                         title="Salin Link Video"
                                         aria-label={`Salin link ${item.label}`}
-                                        className="w-9 h-9 bg-[#0C0F14] border border-[#2B3444] text-[#BFC6D4] hover:text-[#E4E8F0] hover:border-[#E5484D] flex items-center justify-center cursor-pointer transition-colors"
+                                        className="w-9 h-9 bg-[#0C0F14] border border-[#2B3444] text-[#BFC6D4] hover:text-[#E4E8F0] hover:border-[#00D4FF] flex items-center justify-center cursor-pointer transition-colors"
                                       >
                                         {isCopied ? (
                                           <Check className="w-4 h-4 text-[#34D399]" />
@@ -2822,7 +2823,7 @@ export function ToolRunnerView({
                                       type="button"
                                       onClick={() => openLightbox(proxyImg, dlName)}
                                       aria-label="Perbesar gambar HD"
-                                      className="absolute top-2 right-2 p-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] hover:border-[#E5484D] cursor-pointer"
+                                      className="absolute top-2 right-2 p-1.5 bg-[#0C0F14]/85 border border-[#2B3444] text-[#E4E8F0] hover:border-[#00D4FF] cursor-pointer"
                                     >
                                       <Maximize2 className="w-3.5 h-3.5" />
                                     </button>
@@ -2830,7 +2831,7 @@ export function ToolRunnerView({
                                   <a
                                     href={buildDownloadUrl(src, dlName)}
                                     download={dlName}
-                                    className="mt-auto flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#E5484D] transition-colors border-t border-[#2B3444]"
+                                    className="mt-auto flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold bg-[#191F2A] text-[#E4E8F0] hover:bg-[#0077FF] transition-colors border-t border-[#2B3444]"
                                   >
                                     <Download className="w-3.5 h-3.5" />
                                     <span>Unduh Gambar HD</span>

@@ -225,7 +225,7 @@ export function QuranView() {
               onClick={() => void loadSurah(s.nomor)}
               className={`manga-tap px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer ${
                 surahNum === s.nomor
-                  ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
+                  ? 'bg-[#0077FF] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
                   : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935]'
               }`}
             >
@@ -236,14 +236,14 @@ export function QuranView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0077FF] dark:text-[#38BDF8] p-4 text-xs font-bold shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A]">
           {error}
         </div>
       )}
 
       {loading && !data ? (
         <div className="manga-panel p-12 text-center screentone-light">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#F87171]" />
+          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#0077FF] dark:text-[#38BDF8]" />
           <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">Memuat surah...</p>
         </div>
       ) : data ? (
@@ -252,7 +252,7 @@ export function QuranView() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#ECEAE3] tabular-nums">
-                  <span className="text-[#FF6B6B]">Surah {data.nomor}</span>
+                  <span className="text-[#38BDF8]">Surah {data.nomor}</span>
                   {data.tempatTurun && (
                     <>
                       <span aria-hidden="true" className="text-white/40">·</span>
@@ -284,7 +284,7 @@ export function QuranView() {
               <div className="pt-4 border-t border-white/15 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-[#ECEAE3]">
-                    <Volume2 className="w-3.5 h-3.5 text-[#FF6B6B]" />
+                    <Volume2 className="w-3.5 h-3.5 text-[#38BDF8]" />
                     <span>MUROTTAL FULL SURAH & QARI AYAT</span>
                   </div>
                   <select
@@ -329,7 +329,7 @@ export function QuranView() {
                   className="manga-panel p-5 bg-[#FFFFFF] dark:bg-[#12151B] space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-[#ECEAE3] dark:border-[#2E3646]/40 pb-2">
-                    <span className="font-mono text-xs font-semibold text-[#D61F26] dark:text-[#F87171] tabular-nums">
+                    <span className="font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8] tabular-nums">
                       Ayat {no}
                     </span>
                     {audioUrl && (
@@ -338,7 +338,7 @@ export function QuranView() {
                         onClick={() => toggleAyatAudio(ayat)}
                         className={`manga-tap inline-flex items-center gap-1.5 px-2.5 py-1 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-[11px] font-bold cursor-pointer ${
                           isPlaying
-                            ? 'bg-[#D61F26] text-white'
+                            ? 'bg-[#0077FF] text-white'
                             : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935]'
                         }`}
                       >
@@ -782,7 +782,7 @@ export function SholatView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold flex items-center justify-between gap-2">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0077FF] dark:text-[#38BDF8] p-4 text-xs font-bold flex items-center justify-between gap-2">
           <span>{error}</span>
           <button
             type="button"
@@ -800,7 +800,7 @@ export function SholatView() {
         <div className="manga-panel-ink p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#FF6B6B]">
+              <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#38BDF8]">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>
                   {metaLoc.kab}, {metaLoc.prov}
@@ -835,7 +835,7 @@ export function SholatView() {
                   key={String(key)}
                   className={`border-2 p-2.5 text-center transition-colors ${
                     isNext
-                      ? 'border-[#FF6B6B] bg-[#D61F26] text-white'
+                      ? 'border-[#38BDF8] bg-[#0077FF] text-white'
                       : isPast
                       ? 'border-white/10 bg-white/5 text-white/50'
                       : 'border-white/20 bg-white/10 text-[#FAF8F3]'
@@ -892,7 +892,7 @@ export function SholatView() {
                     key={`${key}-${idx}`}
                     className={
                       isToday
-                        ? 'bg-[#D61F26] text-white font-bold'
+                        ? 'bg-[#0077FF] text-white font-bold'
                         : isFriday
                         ? 'bg-[#0F7B53]/10 dark:bg-[#0F7B53]/20 text-[#0A0A0A] dark:text-[#E6E9EF]'
                         : idx % 2 === 0
@@ -1007,14 +1007,14 @@ export function DoaView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0077FF] dark:text-[#38BDF8] p-4 text-xs font-bold">
           {error}
         </div>
       )}
 
       {loading ? (
         <div className="manga-panel p-12 text-center screentone-light">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#F87171]" />
+          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#0077FF] dark:text-[#38BDF8]" />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4">

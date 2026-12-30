@@ -119,7 +119,7 @@ export function AboutDeveloperSection({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 22, delay: 0.08 }}
                 whileHover={{ scale: 1.04, rotate: -1.5 }}
-                className="-mt-16 sm:-mt-20 w-28 h-28 sm:w-36 sm:h-36 shrink-0 border-[4px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#D61F26] bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden relative z-10"
+                className="-mt-16 sm:-mt-20 w-28 h-28 sm:w-36 sm:h-36 shrink-0 border-[4px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[6px_6px_0px_#0077FF] bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden relative z-10"
               >
                 {!avatarFailed ? (
                   <img
@@ -195,9 +195,9 @@ export function AboutDeveloperSection({
               transition={{ type: 'spring', stiffness: 460, damping: 34, delay: 0.03 }}
               whileHover={{ y: -3 }}
               whileTap={{ scale: 0.96 }}
-              className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#D61F26] p-3 text-center cursor-default"
+              className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF] p-3 text-center cursor-default"
             >
-              <div className="font-mono text-xl sm:text-2xl font-bold text-[#D61F26] dark:text-[#F87171] tabular-nums">
+              <div className="font-mono text-xl sm:text-2xl font-bold text-[#0077FF] dark:text-[#38BDF8] tabular-nums">
                 24/7
               </div>
               <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">LIVE CHAT</div>
@@ -227,7 +227,7 @@ export function AboutDeveloperSection({
           transition={{ type: 'spring', stiffness: 440, damping: 34 }}
           className="lg:col-span-5 manga-panel-ink p-6 sm:p-7 space-y-4"
         >
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#FF6B6B]">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#38BDF8]">
             <span>CATATAN PEMBUAT</span>
           </div>
           <h2 className="font-display text-2xl sm:text-3xl text-[#FAF8F3] leading-[1.12]">
@@ -249,7 +249,7 @@ export function AboutDeveloperSection({
               key={cap.index}
               className="p-5 sm:p-6 flex items-start gap-4 hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D] transition-colors"
             >
-              <span className="font-mono text-sm font-bold text-[#D61F26] dark:text-[#F87171] tabular-nums shrink-0 pt-0.5">
+              <span className="font-mono text-sm font-bold text-[#0077FF] dark:text-[#38BDF8] tabular-nums shrink-0 pt-0.5">
                 {cap.index}.
               </span>
               <div className="space-y-1 min-w-0">
@@ -272,7 +272,7 @@ export function AboutDeveloperSection({
             <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">Kontak &amp; Kanal Resmi</h2>
             <BlueVerifiedBadge size="sm" />
           </div>
-          <span className="font-mono text-xs font-bold text-[#D61F26] dark:text-[#F87171]">TERVERIFIKASI</span>
+          <span className="font-mono text-xs font-bold text-[#0077FF] dark:text-[#38BDF8]">TERVERIFIKASI</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -285,7 +285,7 @@ export function AboutDeveloperSection({
               className="manga-card p-4 flex items-center justify-between gap-3 group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#D61F26] flex items-center justify-center shrink-0 group-hover:bg-[#D61F26] transition-colors">
+                <div className="w-10 h-10 bg-[#0A0A0A] text-[#FAF8F3] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF] flex items-center justify-center shrink-0 group-hover:bg-[#0077FF] transition-colors">
                   {iconFor(link.id)}
                 </div>
                 <div className="min-w-0">
@@ -297,7 +297,7 @@ export function AboutDeveloperSection({
                   </div>
                 </div>
               </div>
-              <ExternalLink className="w-4 h-4 shrink-0 text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#D61F26] dark:group-hover:text-[#F87171] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <ExternalLink className="w-4 h-4 shrink-0 text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
           ))}
         </div>

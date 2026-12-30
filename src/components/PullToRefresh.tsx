@@ -175,9 +175,9 @@ export function PullToRefresh() {
             opacity: Math.min(1, progress * 1.15),
           }}
         >
-          <div className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[2.5px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] font-mono text-[11px] font-bold">
+          <div className="mt-2 inline-flex items-center gap-2 px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] border-[2.5px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0077FF] font-mono text-[11px] font-bold">
             <RefreshCw
-              className="w-3.5 h-3.5 text-[#D61F26] dark:text-[#F87171] shrink-0"
+              className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8] shrink-0"
               style={{ transform: `rotate(${Math.round(progress * 270)}deg)` }}
             />
             <span>{ready ? 'Lepas untuk konfirmasi refresh' : 'Tarik untuk muat ulang'}</span>
@@ -206,11 +206,11 @@ export function PullToRefresh() {
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.72 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] overflow-hidden shadow-[8px_8px_0px_#D61F26]"
+              className="w-full max-w-sm manga-panel bg-[#FAF8F3] dark:bg-[#0B0D10] overflow-hidden shadow-[8px_8px_0px_#0077FF]"
             >
               <div className="bg-[#0A0A0A] text-[#FAF8F3] px-5 py-3.5 flex items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 font-display text-base">
-                  <RefreshCw className={`w-4 h-4 text-[#FF6B6B] ${refreshing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-[#38BDF8] ${refreshing ? 'animate-spin' : ''}`} />
                   <span>Konfirmasi Refresh</span>
                 </div>
                 {!refreshing && (

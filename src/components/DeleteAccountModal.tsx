@@ -58,7 +58,7 @@ export function DeleteAccountModal({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md manga-panel bg-[#FFFFFF] dark:bg-[#12151B] will-change-transform"
           >
-            <div className="bg-[#D61F26] text-white px-5 py-4 flex items-center justify-between border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646]">
+            <div className="bg-[#0077FF] text-white px-5 py-4 flex items-center justify-between border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646]">
               <div className="flex items-center gap-2 font-display text-base">
                 <AlertTriangle className="w-5 h-5" />
                 <span>Hapus Akun Permanen</span>
@@ -84,7 +84,7 @@ export function DeleteAccountModal({
 
               <div className="space-y-1.5">
                 <label htmlFor="delete-confirm-input" className="block text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  Ketik <span className="font-mono text-[#D61F26] dark:text-[#F87171]">HAPUS</span> untuk konfirmasi:
+                  Ketik <span className="font-mono text-[#0077FF] dark:text-[#38BDF8]">HAPUS</span> untuk konfirmasi:
                 </label>
                 <input
                   id="delete-confirm-input"

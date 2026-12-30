@@ -432,7 +432,7 @@ function ProxyImage({
     if (readerPageNum == null) return null;
     return (
       <div className="p-6 text-center bg-[#12151B] border-b border-white/10 space-y-2">
-        <p className="text-xs font-mono text-[#FF6B6B]">
+        <p className="text-xs font-mono text-[#38BDF8]">
           Halaman {readerPageNum} gagal dimuat
         </p>
         <button
@@ -672,7 +672,7 @@ export function KomikuView() {
                 <span>{mode === 'reader' ? 'Detail' : 'Daftar Komik'}</span>
               </button>
             ) : (
-              <div className="w-11 h-11 bg-[#D61F26] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] flex items-center justify-center shrink-0">
                 <BookMarked className="w-5 h-5" />
               </div>
             )}
@@ -725,7 +725,7 @@ export function KomikuView() {
               onClick={() => void loadCatalog(key, 1)}
               className={`manga-tap px-3.5 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer ${
                 mode === 'list' && tab === key
-                  ? 'bg-[#D61F26] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
+                  ? 'bg-[#0077FF] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
                   : 'bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935]'
               }`}
             >
@@ -741,7 +741,7 @@ export function KomikuView() {
       </div>
 
       {error && (
-        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#D61F26] dark:text-[#F87171] p-4 text-xs font-bold flex items-center justify-between gap-3">
+        <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] text-[#0077FF] dark:text-[#38BDF8] p-4 text-xs font-bold flex items-center justify-between gap-3">
           <span>{error}</span>
           <button
             type="button"
@@ -763,7 +763,7 @@ export function KomikuView() {
 
       {loading && (
         <div className="manga-panel p-14 text-center screentone-light">
-          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#D61F26] dark:text-[#F87171]" />
+          <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#0077FF] dark:text-[#38BDF8]" />
           <p className="mt-3 font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7]">
             Memuat data komik...
           </p>
@@ -809,7 +809,7 @@ export function KomikuView() {
                       </div>
                     )}
                     {item.rating != null && item.rating !== '' && (
-                      <span className="absolute top-2 right-2 bg-[#D61F26] text-white px-2 py-0.5 font-mono text-[10px] font-bold border border-[#0A0A0A]">
+                      <span className="absolute top-2 right-2 bg-[#0077FF] text-white px-2 py-0.5 font-mono text-[10px] font-bold border border-[#0A0A0A]">
                         ★ {String(item.rating)}
                       </span>
                     )}
@@ -824,7 +824,7 @@ export function KomikuView() {
                       {title}
                     </h4>
                     {ch && (
-                      <p className="font-mono text-[10px] font-bold text-[#D61F26] dark:text-[#F87171] break-words">
+                      <p className="font-mono text-[10px] font-bold text-[#0077FF] dark:text-[#38BDF8] break-words">
                         {ch}
                       </p>
                     )}
@@ -867,7 +867,7 @@ export function KomikuView() {
         <div className="space-y-5">
           <div className="manga-panel p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#12151B] grid grid-cols-1 md:grid-cols-12 gap-6">
             <div className="md:col-span-4 lg:col-span-3">
-              <div className="aspect-[3/4] bg-[#0A0A0A] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#D61F26] overflow-hidden">
+              <div className="aspect-[3/4] bg-[#0A0A0A] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0077FF] overflow-hidden">
                 {detail.cover ? (
                   <ProxyImage
                     src={detail.cover}
@@ -981,7 +981,7 @@ export function KomikuView() {
           <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden">
             <div className="bg-[#0A0A0A] text-[#FAF8F3] px-5 py-3 flex items-center justify-between">
               <span className="font-mono text-xs font-bold">DAFTAR CHAPTER (1 → {chapters.length})</span>
-              <span className="font-mono text-xs text-[#FF6B6B] font-bold">
+              <span className="font-mono text-xs text-[#38BDF8] font-bold">
                 {chapters.length} CH
               </span>
             </div>

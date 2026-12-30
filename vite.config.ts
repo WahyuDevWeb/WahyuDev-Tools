@@ -56,8 +56,8 @@ export default defineConfig(({mode}) => {
           short_name: 'WahyuDev Tools',
           description:
             'Koleksi tools web siap pakai: Generator, Downloader, Stalker, AI Chat, Al-Quran Audio, Jadwal Sholat, Komiku Reader, dan utilitas harian.',
-          theme_color: '#0B0D10',
-          background_color: '#0B0D10',
+          theme_color: '#070B14',
+          background_color: '#070B14',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',
