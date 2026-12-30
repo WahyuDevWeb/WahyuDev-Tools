@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -14,6 +14,59 @@ export function PWAInstallButton({
 }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [apkUrl, setApkUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/app/apk-status', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && d?.available && typeof d.downloadUrl === 'string') {
+          setApkUrl(d.downloadUrl);
+        }
+      })
+      .catch(() => {
+        // Ignore if status endpoint unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Genuine signed Android APK download (only shown when real .apk exists on server)
+  if (apkUrl) {
+    if (variant === 'menu-item') {
+      return (
+        <a
+          href={apkUrl}
+          download="wahyudev-tools.apk"
+          onClick={() => onAfterAction?.()}
+          className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4B566C] flex items-center gap-2.5 cursor-pointer"
+        >
+          <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
+          <div>
+            <div>Download APK Android</div>
+            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] font-normal">
+              File .apk resmi WahyuDev Tools
+            </div>
+          </div>
+        </a>
+      );
+    }
+
+    return (
+      <motion.a
+        href={apkUrl}
+        download="wahyudev-tools.apk"
+        whileTap={{ scale: 0.96 }}
+        onClick={() => onAfterAction?.()}
+        className="w-full manga-btn-paper text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
+        <span>Download APK Android Resmi</span>
+      </motion.a>
+    );
+  }
 
   if (isInstalled) {
     return null;
@@ -32,7 +85,7 @@ export function PWAInstallButton({
         >
           <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
           <div>
-            <div>Instal Aplikasi (APK)</div>
+            <div>Instal Web App (PWA)</div>
             <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] font-normal">
               Pasang ke layar utama HP
             </div>
@@ -52,7 +105,7 @@ export function PWAInstallButton({
         className="w-full manga-btn-paper text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer"
       >
         <Download className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
-        <span>Instal Aplikasi WahyuDev Tools</span>
+        <span>Instal Web App WahyuDev Tools</span>
       </motion.button>
     );
   }

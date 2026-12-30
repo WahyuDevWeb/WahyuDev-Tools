@@ -68,7 +68,7 @@ export function LiveChatDrawer({
   const [pendingImageName, setPendingImageName] = useState<string>('');
   const [compressingImg, setCompressingImg] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [aiTyping, setAiTyping] = useState(false);
   const [loading, setLoading] = useState(false);
   const [togglingOnline, setTogglingOnline] = useState(false);
   const [error, setError] = useState('');
@@ -163,7 +163,7 @@ export function LiveChatDrawer({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, open]);
+  }, [messages.length, aiTyping, open]);
 
   // Prevent background page scroll while drawer is open
   useEffect(() => {
@@ -195,13 +195,34 @@ export function LiveChatDrawer({
   const handleSend = async (textToSend?: string, askAi = false) => {
     const clean = (textToSend ?? draft).trim();
     const imgToSend = textToSend ? '' : pendingImage;
+    const imgNameToRestore = textToSend ? '' : pendingImageName;
     if (!clean && !imgToSend) return;
     if (isAdmin && !activeEmail) {
       setError('Pilih user terlebih dahulu untuk membalas chat.');
       return;
     }
-    setSending(true);
+
+    const tempId = `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const optimisticMsg: ChatMessageItem = {
+      id: tempId,
+      threadEmail: isAdmin ? activeEmail : currentUserEmail.toLowerCase(),
+      senderRole: isAdmin ? 'admin' : 'user',
+      senderEmail: currentUserEmail.toLowerCase(),
+      senderName: isAdmin ? 'Admin Wahyudev Tools' : 'Anda',
+      text: clean,
+      imageUrl: imgToSend || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Instant optimistic UI: clear composer & show message immediately (<16ms)
+    if (!textToSend) {
+      setDraft('');
+      setPendingImage('');
+      setPendingImageName('');
+    }
     setError('');
+    setMessages((prev) => [...prev, optimisticMsg]);
+
     try {
       const resp = await fetch('/api/chat/messages', {
         method: 'POST',
@@ -219,27 +240,67 @@ export function LiveChatDrawer({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        if (!textToSend) {
+          setDraft(clean);
+          setPendingImage(imgToSend);
+          setPendingImageName(imgNameToRestore);
+        }
         setError(data.error || 'Gagal mengirim pesan.');
         return;
       }
-      if (!textToSend) {
-        setDraft('');
-        setPendingImage('');
-        setPendingImageName('');
-      }
-      const appended: ChatMessageItem[] = [];
-      if (data.message) appended.push(data.message as ChatMessageItem);
-      if (data.aiReply) appended.push(data.aiReply as ChatMessageItem);
-      if (appended.length > 0) {
-        setMessages((prev) => [...prev, ...appended]);
+
+      if (data.message) {
+        setMessages((prev) => {
+          const replaced = prev.map((m) =>
+            m.id === tempId ? (data.message as ChatMessageItem) : m
+          );
+          if (data.aiReply) replaced.push(data.aiReply as ChatMessageItem);
+          return replaced;
+        });
       } else {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
         await fetchMessages(true);
       }
-      if (isAdmin) fetchThreads();
+
+      if (isAdmin) {
+        void fetchThreads();
+      } else if (data.aiPending) {
+        // Trigger AI reply asynchronously so user's own send finishes instantly
+        setAiTyping(true);
+        void (async () => {
+          try {
+            const aiResp = await fetch('/api/chat/ai-reply', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                ...buildHeaders(),
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ text: clean }),
+            });
+            const aiData = await aiResp.json().catch(() => ({}));
+            if (aiResp.ok && aiData.aiReply) {
+              const replyItem = aiData.aiReply as ChatMessageItem;
+              setMessages((prev) =>
+                prev.some((m) => m.id === replyItem.id) ? prev : [...prev, replyItem]
+              );
+            }
+          } catch {
+            // Silently ignore transient AI reply error; polling will pick up if persisted
+          } finally {
+            setAiTyping(false);
+          }
+        })();
+      }
     } catch {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      if (!textToSend) {
+        setDraft(clean);
+        setPendingImage(imgToSend);
+        setPendingImageName(imgNameToRestore);
+      }
       setError('Gagal menghubungi server chat.');
-    } finally {
-      setSending(false);
     }
   };
 
@@ -526,6 +587,22 @@ export function LiveChatDrawer({
                       );
                     })
                   )}
+                  {aiTyping && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex flex-col items-start"
+                    >
+                      <div className="inline-flex items-center gap-1.5 font-mono text-[9px] font-bold text-[#0F7B53] dark:text-[#34D399] mb-1">
+                        <Bot className="w-3 h-3" />
+                        <span>Assistant WahyuDev Tools</span>
+                      </div>
+                      <div className="px-3.5 py-2.5 bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] text-xs font-mono text-[#52504A] dark:text-[#8B95A7] inline-flex items-center gap-2 shadow-[2px_2px_0px_#0F7B53]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F7B53] dark:text-[#34D399]" />
+                        <span>Sedang mengetik...</span>
+                      </div>
+                    </motion.div>
+                  )}
                   <div ref={endRef} />
                 </div>
 
@@ -607,12 +684,12 @@ export function LiveChatDrawer({
                           : 'Pilih user di atas...'
                         : 'Ketik pesan...'
                     }
-                    disabled={sending || (isAdmin && !activeEmail)}
+                    disabled={isAdmin && !activeEmail}
                     className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"
                   />
                   <button
                     type="button"
-                    disabled={sending || compressingImg || (isAdmin && !activeEmail)}
+                    disabled={compressingImg || (isAdmin && !activeEmail)}
                     onClick={() => fileInputRef.current?.click()}
                     aria-label="Lampirkan gambar"
                     title="Kirim foto / bukti transfer"
@@ -627,7 +704,6 @@ export function LiveChatDrawer({
                   <button
                     type="submit"
                     disabled={
-                      sending ||
                       compressingImg ||
                       (!draft.trim() && !pendingImage) ||
                       (isAdmin && !activeEmail)
@@ -635,11 +711,7 @@ export function LiveChatDrawer({
                     aria-label="Kirim pesan"
                     className="manga-btn-crimson px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                   >
-                    {sending ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send className="w-4 h-4" />
-                    )}
+                    <Send className="w-4 h-4" />
                     <span className="hidden sm:inline">Kirim</span>
                   </button>
                 </form>

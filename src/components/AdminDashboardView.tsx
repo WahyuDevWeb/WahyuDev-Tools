@@ -2239,7 +2239,7 @@ export function AdminDashboardView({
                   Assistant WahyuDev Tools
                 </h2>
                 <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
-                  Memakai 1 AI obrolan gratis, cepat, dan tanpa limit (otomatis aktif tanpa token hanya saat Admin Offline). Seluruh pesan disaring 3 lapis agar privasi website dan data pengguna tidak bocor.
+                  Memakai 1 AI cerdas dan nyambung (<strong>Gemini Flash-Lite</strong>, aktif otomatis hanya saat Admin Offline dengan memori percakapan multi-turn). Seluruh pesan disaring 3 lapis agar privasi website dan data pengguna tidak bocor.
                 </p>
               </div>
               <motion.button

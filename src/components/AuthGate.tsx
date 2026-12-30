@@ -1233,17 +1233,6 @@ export function AuthGate({
                     Lupa Password? Reset via OTP Email
                   </button>
 
-                  <motion.button
-                    type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => navigateScreen('admin-login')}
-                    className="w-full bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] hover:bg-[#0A0A0A] hover:text-[#FAF8F3] transition-colors font-display text-xs sm:text-sm py-3 px-5 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8] shrink-0" />
-                    <span>Login Khusus Admin / Pemilik</span>
-                  </motion.button>
-
                   <div className="flex items-center gap-3 py-1">
                     <span className="h-[2px] flex-1 bg-[#0A0A0A]" />
                     <span className="font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] px-2 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646]">

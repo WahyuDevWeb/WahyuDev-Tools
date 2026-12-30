@@ -3426,7 +3426,7 @@ export function createApp() {
         res.status(403).json({
           code: 'ADMIN_EMAIL_RESERVED',
           error:
-            'Email ini adalah email Admin/Pemilik. Silakan masuk lewat Login Khusus Admin atau Google.',
+            'Email ini adalah email Admin/Pemilik. Silakan masuk lewat tombol Masuk Akun atau Lanjutkan dengan Google.',
         });
         return;
       }
@@ -3554,7 +3554,7 @@ export function createApp() {
       }
       if (expectedPurpose === 'register' && isAdminEmail(normalizedEmail)) {
         res.status(403).json({
-          error: 'Email ini adalah email Admin/Pemilik. Gunakan Login Khusus Admin.',
+          error: 'Email ini adalah email Admin/Pemilik. Silakan masuk lewat Masuk Akun atau Google.',
         });
         return;
       }
@@ -4915,14 +4915,6 @@ export function createApp() {
       return;
     }
 
-    const threadHistory = chatMessages
-      .filter((m) => m.threadEmail === targetEmail)
-      .slice(-14)
-      .map((m) => ({
-        senderRole: m.senderRole,
-        text: decodeChatMessageForClient(m).text,
-      }));
-
     const senderRole: 'admin' | 'user' = req.authedUser.isAdmin ? 'admin' : 'user';
     const msg = addChatMessage(
       targetEmail,
@@ -4934,7 +4926,8 @@ export function createApp() {
     );
 
     const previewText = imageUrl ? (text ? `[Foto] ${text}` : '[Mengirim Foto Bukti]') : text;
-    let aiReply: ChatMessage | null = null;
+    let shouldBotReply = false;
+    let immediateAiReply: ChatMessage | null = null;
     if (senderRole === 'user') {
       addNotification(
         'admin',
@@ -4943,27 +4936,18 @@ export function createApp() {
         'chat'
       );
       // Strictly reply with Assistant bot ONLY when Admin is OFF and auto-reply is enabled
-      const shouldBotReply = !globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled;
-      if (shouldBotReply) {
-        let replyText = '';
+      const botActive = !globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled;
+      if (botActive) {
         if (text) {
-          replyText = await generateDeepSeekBotReply({
-            userMessage: text,
-            userName: req.authedUser.name,
-            adminOnline: false,
-            history: threadHistory,
-          });
+          // Return immediately; client triggers /api/chat/ai-reply in background so sending is instant
+          shouldBotReply = true;
         } else if (imageUrl) {
-          replyText =
-            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin Wahyudev Tools. Admin akan segera mengeceknya saat online.';
-        }
-        if (replyText) {
-          aiReply = addChatMessage(
+          immediateAiReply = addChatMessage(
             targetEmail,
             'ai',
             'assistant@wahyudevtools.local',
             'Assistant WahyuDev Tools',
-            replyText
+            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin Wahyudev Tools. Admin akan segera mengeceknya saat online.'
           );
         }
       }
@@ -4975,12 +4959,111 @@ export function createApp() {
         'chat'
       );
     }
-    flushStoreSync();
+    // Non-blocking persist so chat sending responds in milliseconds (even with base64 images)
+    schedulePersist();
     res.json({
       ok: true,
       message: decodeChatMessageForClient(msg),
-      aiReply: aiReply ? decodeChatMessageForClient(aiReply) : null,
+      aiReply: immediateAiReply ? decodeChatMessageForClient(immediateAiReply) : null,
+      aiPending: shouldBotReply,
     });
+  });
+
+  // Separate async AI reply endpoint so POST /api/chat/messages finishes instantaneously on both Express & Vercel
+  app.post('/api/chat/ai-reply', requireAuth, async (req: AuthedRequest, res: Response) => {
+    if (!req.authedUser) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    if (req.authedUser.isAdmin) {
+      res.json({ ok: true, aiReply: null });
+      return;
+    }
+    if (globalConfig.adminOnline24h || !globalConfig.aiAutoReplyEnabled) {
+      res.json({ ok: true, aiReply: null });
+      return;
+    }
+    const targetEmail = req.authedUser.email.toLowerCase();
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const threadMsgs = chatMessages.filter((m) => m.threadEmail === targetEmail);
+    const lastUserMsg =
+      rawText ||
+      [...threadMsgs].reverse().find((m) => m.senderRole === 'user')?.text ||
+      '';
+    if (!lastUserMsg) {
+      res.json({ ok: true, aiReply: null });
+      return;
+    }
+    // Exclude the very last user message from history so it isn't duplicated
+    const historySource = threadMsgs.slice(-13);
+    if (
+      historySource.length > 0 &&
+      historySource[historySource.length - 1].senderRole === 'user'
+    ) {
+      historySource.pop();
+    }
+    const threadHistory = historySource.map((m) => ({
+      senderRole: m.senderRole,
+      text: decodeChatMessageForClient(m).text,
+    }));
+
+    const replyText = await generateDeepSeekBotReply({
+      userMessage: lastUserMsg,
+      userName: req.authedUser.name,
+      adminOnline: false,
+      history: threadHistory,
+    });
+
+    if (!replyText) {
+      res.json({ ok: true, aiReply: null });
+      return;
+    }
+
+    const aiReply = addChatMessage(
+      targetEmail,
+      'ai',
+      'assistant@wahyudevtools.local',
+      'Assistant WahyuDev Tools',
+      replyText
+    );
+    schedulePersist();
+    res.json({
+      ok: true,
+      aiReply: decodeChatMessageForClient(aiReply),
+    });
+  });
+
+  // Real Android APK status & download (only serves a genuine signed .apk if placed in public/wahyudev-tools.apk)
+  const REAL_APK_PATH = path.resolve(process.cwd(), 'public', 'wahyudev-tools.apk');
+  app.get('/api/app/apk-status', (_req: Request, res: Response) => {
+    const exists = fs.existsSync(REAL_APK_PATH);
+    let sizeBytes = 0;
+    if (exists) {
+      try {
+        sizeBytes = fs.statSync(REAL_APK_PATH).size;
+      } catch {
+        sizeBytes = 0;
+      }
+    }
+    res.json({
+      ok: true,
+      available: exists && sizeBytes > 50_000,
+      downloadUrl: exists && sizeBytes > 50_000 ? '/download/wahyudev-tools.apk' : null,
+      sizeBytes,
+    });
+  });
+
+  app.get('/download/wahyudev-tools.apk', (_req: Request, res: Response) => {
+    if (!fs.existsSync(REAL_APK_PATH)) {
+      res.status(404).json({
+        ok: false,
+        error: 'File APK resmi belum diunggah. Gunakan Instal Web App (PWA) atau build APK via PWABuilder.',
+      });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('Content-Disposition', 'attachment; filename="wahyudev-tools.apk"');
+    res.sendFile(REAL_APK_PATH);
   });
 
   // =========================================================================
