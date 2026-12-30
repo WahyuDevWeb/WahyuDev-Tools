@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
@@ -84,6 +84,7 @@ interface AdminStats {
   databaseConnected?: boolean;
   unreadAdminChats: number;
   unreadAdminNotifs: number;
+  pendingTopUps?: number;
 }
 
 interface AdminUserRow {
@@ -250,8 +251,8 @@ interface NexaAccountStatusView {
 
 interface AiBotConfigView {
   configured: boolean;
-  provider: 'auto' | 'deepseek' | 'openrouter' | 'groq' | 'gemini';
-  detectedProvider: 'deepseek' | 'openrouter' | 'groq' | 'gemini' | null;
+  provider: 'auto' | 'openrouter' | 'groq' | 'gemini';
+  detectedProvider: 'openrouter' | 'groq' | 'gemini' | null;
   model: string;
   defaultModel: string;
   keyMasked: string;
@@ -310,6 +311,130 @@ function getWibResetClock(
 
   return { countdown: `${hh}:${mm}:${ss}`, elapsedPct };
 }
+
+// Shared wall-clock 1s ticker so only tiny timer leaf components re-render (never the full dashboard)
+let sharedTickNow = Date.now();
+let sharedTickTimer: number | null = null;
+const sharedTickListeners = new Set<() => void>();
+
+function startSharedTicker() {
+  if (sharedTickTimer !== null) return;
+  const step = () => {
+    if (sharedTickListeners.size === 0) {
+      sharedTickTimer = null;
+      return;
+    }
+    const now = Date.now();
+    sharedTickNow = now;
+    sharedTickListeners.forEach((fn) => fn());
+    const delay = Math.max(50, 1000 - (now % 1000) + 10);
+    sharedTickTimer = window.setTimeout(step, delay);
+  };
+  const now = Date.now();
+  sharedTickNow = now;
+  const delay = Math.max(50, 1000 - (now % 1000) + 10);
+  sharedTickTimer = window.setTimeout(step, delay);
+}
+
+function useSharedSecondTick(): number {
+  const [now, setNow] = useState(() => sharedTickNow || Date.now());
+  useEffect(() => {
+    const onTick = () => {
+      if (document.visibilityState === 'visible') {
+        setNow(sharedTickNow);
+      }
+    };
+    sharedTickListeners.add(onTick);
+    startSharedTicker();
+    return () => {
+      sharedTickListeners.delete(onTick);
+      if (sharedTickListeners.size === 0 && sharedTickTimer !== null) {
+        window.clearTimeout(sharedTickTimer);
+        sharedTickTimer = null;
+      }
+    };
+  }, []);
+  return now;
+}
+
+const LiveResetTimerCard = memo(function LiveResetTimerCard({
+  resetTargetMs,
+  resetElapsedPercent,
+}: {
+  resetTargetMs: number | null;
+  resetElapsedPercent: number | null;
+}) {
+  const nowMs = useSharedSecondTick();
+  const { countdown, elapsedPct } = getWibResetClock(
+    nowMs,
+    resetTargetMs,
+    resetElapsedPercent
+  );
+  return (
+    <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
+          <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
+          Reset Timer
+        </span>
+        <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
+          {elapsedPct}%
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
+        <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+          {countdown}
+        </span>
+        <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] shrink-0">
+          00:00 WIB
+        </span>
+      </div>
+      <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
+        <div
+          className="h-full bg-[#B45309] transition-all duration-300"
+          style={{ width: `${elapsedPct}%` }}
+        />
+      </div>
+    </div>
+  );
+});
+
+const LiveVipDurationText = memo(function LiveVipDurationText({
+  startedAt,
+  expiresAt,
+  isPerm,
+  compact = false,
+}: {
+  startedAt?: number | null;
+  expiresAt?: number | null;
+  isPerm?: boolean;
+  compact?: boolean;
+}) {
+  const nowMs = useSharedSecondTick();
+  const dur = formatLiveVipDuration(nowMs, startedAt, expiresAt, Boolean(isPerm));
+  if (compact) {
+    return (
+      <div className="font-mono text-[9px] leading-snug space-y-0.5 tabular-nums">
+        <div className="text-[#0F7B53] dark:text-[#34D399] font-bold">
+          {dur.elapsed}
+        </div>
+        <div className={dur.expired ? 'text-rose-500 font-bold' : 'text-[#52504A] dark:text-[#8B95A7]'}>
+          {dur.remaining}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-0.5">
+      <div className="font-bold text-[#0F7B53] dark:text-[#34D399]">
+        {dur.elapsed}
+      </div>
+      <div className={dur.expired ? 'text-rose-500 font-bold' : 'text-[#52504A] dark:text-[#C2C8D4]'}>
+        {dur.remaining}
+      </div>
+    </div>
+  );
+});
 
 interface AdminDashboardViewProps {
   authHeader: string;
@@ -392,13 +517,13 @@ export function AdminDashboardView({
   const [nexaRevealedApiKey, setNexaRevealedApiKey] = useState('');
   const [nexaRevealingKey, setNexaRevealingKey] = useState(false);
   const [nexaCopiedApiKey, setNexaCopiedApiKey] = useState(false);
-  const [wibNowMs, setWibNowMs] = useState(() => Date.now());
   const nexaAccountInFlightRef = useRef(false);
+  const prevPendingTopUpsRef = useRef<number | null>(null);
   const [updatingVipEmail, setUpdatingVipEmail] = useState<string | null>(null);
 
-  // Assistant WahyuDev Tools — Conversational AI API Key / Token Config
+  // Assistant WahyuDev Tools — Optional Free-Tier Conversational AI API Key / Token Config
   const [aiBotConfig, setAiBotConfig] = useState<AiBotConfigView | null>(null);
-  const [aiBotProvider, setAiBotProvider] = useState<'auto' | 'deepseek' | 'openrouter' | 'groq' | 'gemini'>('auto');
+  const [aiBotProvider, setAiBotProvider] = useState<'auto' | 'openrouter' | 'groq' | 'gemini'>('auto');
   const [aiBotModel, setAiBotModel] = useState('');
   const [aiBotApiKey, setAiBotApiKey] = useState('');
   const [aiBotShowKey, setAiBotShowKey] = useState(false);
@@ -456,10 +581,11 @@ export function AdminDashboardView({
   const loadVipOrders = useCallback(async () => {
     try {
       const resp = await fetch('/api/topup/orders', {
-        cache: 'no-store',
+        cache: 'no-cache',
         credentials: 'same-origin',
         headers: buildHeaders(),
       });
+      if (resp.status === 304) return;
       const data = await resp.json().catch(() => ({}));
       if (resp.ok && Array.isArray(data.orders)) {
         setVipOrders(data.orders as TopUpOrderItem[]);
@@ -525,6 +651,20 @@ export function AdminDashboardView({
   const handleVipOrderAction = async (orderId: string, action: 'approve' | 'reject') => {
     setProcessingOrderId(orderId);
     setBanner(null);
+    const prevOrders = vipOrders;
+    const prevStats = stats;
+    // Optimistic instant update so Admin clicks feel immediate
+    const nowIso = new Date().toISOString();
+    setVipOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? { ...o, status: action === 'approve' ? 'approved' : 'rejected', processedAt: nowIso }
+          : o
+      )
+    );
+    setStats((prev) =>
+      prev ? { ...prev, pendingTopUps: Math.max(0, (prev.pendingTopUps || 0) - 1) } : prev
+    );
     try {
       const resp = await fetch(`/api/admin/topup/${encodeURIComponent(orderId)}/${action}`, {
         method: 'POST',
@@ -537,6 +677,8 @@ export function AdminDashboardView({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
+        setVipOrders(prevOrders);
+        setStats(prevStats);
         setBanner({ type: 'err', text: data.error || 'Gagal memproses pesanan VIP.' });
         return;
       }
@@ -547,9 +689,11 @@ export function AdminDashboardView({
             ? 'Pesanan VIP disetujui dan langsung aktif pada akun user!'
             : 'Pesanan VIP ditolak. User diberi pesan untuk konfirmasi pembelian ulang tanpa batas tunggu.',
       });
-      await Promise.all([loadVipOrders(), loadOverview(true, true)]);
+      void Promise.all([loadVipOrders(), loadOverview(true, true)]);
       onNotificationsChanged?.();
     } catch {
+      setVipOrders(prevOrders);
+      setStats(prevStats);
       setBanner({ type: 'err', text: 'Gagal terhubung ke server.' });
     } finally {
       setProcessingOrderId(null);
@@ -599,6 +743,17 @@ export function AdminDashboardView({
             aiAutoReplyEnabled: !nextStats.adminOnline24h,
           });
         }
+        // Refresh full HD orders only when pending order count actually changes
+        if (
+          typeof nextStats?.pendingTopUps === 'number' &&
+          prevPendingTopUpsRef.current !== null &&
+          prevPendingTopUpsRef.current !== nextStats.pendingTopUps
+        ) {
+          void loadVipOrders();
+        }
+        if (typeof nextStats?.pendingTopUps === 'number') {
+          prevPendingTopUpsRef.current = nextStats.pendingTopUps;
+        }
         return true;
       } catch {
         if (reqSeq === overviewSeqRef.current) {
@@ -612,7 +767,7 @@ export function AdminDashboardView({
         }
       }
     },
-    [buildHeaders]
+    [buildHeaders, loadVipOrders]
   );
 
   const handleCheckNexaUpdates = useCallback(
@@ -983,32 +1138,24 @@ export function AdminDashboardView({
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadOverview(true);
-        loadVipOrders();
       }
     }, 10_000);
     const nexaAccountTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadNexaAccountStatus(true, true);
       }
-    }, 5_000);
-    // Wall-clock aligned ticker so seconds count down smoothly (05 -> 04 -> 03...) without skipping
-    let wibTimer = 0;
-    let clockActive = true;
-    const scheduleNextTick = () => {
-      if (!clockActive) return;
-      const now = Date.now();
-      setWibNowMs(now);
-      const delay = Math.max(50, 1000 - (now % 1000) + 10);
-      wibTimer = window.setTimeout(scheduleNextTick, delay);
-    };
-    scheduleNextTick();
+    }, 8_000);
     return () => {
-      clockActive = false;
       window.clearInterval(timer);
       window.clearInterval(nexaAccountTimer);
-      window.clearTimeout(wibTimer);
     };
   }, [loadOverview, loadVipOrders, loadNexaAccountStatus, loadAiBotConfig]);
+
+  useEffect(() => {
+    if (adminTab === 'vip') {
+      void loadVipOrders();
+    }
+  }, [adminTab, loadVipOrders]);
 
   const handleToggleAdminOnline = async (nextAdminOnline: boolean) => {
     setTogglingStatus(true);
@@ -1106,6 +1253,12 @@ export function AdminDashboardView({
   const handleDeleteNotificationGlobal = async (id: string) => {
     setDeletingNotifId(id);
     setBanner(null);
+    const prevNotifs = recentNotifications;
+    const bcMatch = id.match(/^(ntf_bc_[a-f0-9]+)_/);
+    // Optimistic instant removal so deleting feels immediate
+    setRecentNotifications((prev) =>
+      prev.filter((n) => n.id !== id && !(bcMatch && n.id.startsWith(`${bcMatch[1]}_`)))
+    );
     try {
       const resp = await fetch(`/api/admin/notifications/${encodeURIComponent(id)}`, {
         method: 'DELETE',
@@ -1114,6 +1267,7 @@ export function AdminDashboardView({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
+        setRecentNotifications(prevNotifs);
         setBanner({ type: 'err', text: data.error || 'Gagal menghapus notifikasi.' });
         return;
       }
@@ -1121,9 +1275,9 @@ export function AdminDashboardView({
         type: 'ok',
         text: `Notifikasi berhasil dihapus (${data.deletedCount ?? 1} item dibersihkan).`,
       });
-      await loadOverview(true, true);
       onNotificationsChanged?.();
     } catch {
+      setRecentNotifications(prevNotifs);
       setBanner({ type: 'err', text: 'Koneksi gagal saat menghapus notifikasi.' });
     } finally {
       setDeletingNotifId(null);
@@ -1133,6 +1287,8 @@ export function AdminDashboardView({
   const handleClearAllNotificationsGlobal = async () => {
     setClearingAllNotifs(true);
     setBanner(null);
+    const prevNotifs = recentNotifications;
+    setRecentNotifications([]);
     try {
       const resp = await fetch('/api/admin/notifications', {
         method: 'DELETE',
@@ -1141,6 +1297,7 @@ export function AdminDashboardView({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
+        setRecentNotifications(prevNotifs);
         setBanner({ type: 'err', text: data.error || 'Gagal membersihkan notifikasi.' });
         return;
       }
@@ -1148,9 +1305,9 @@ export function AdminDashboardView({
         type: 'ok',
         text: `Seluruh notifikasi dibersihkan dari semua akun (${data.deletedCount ?? 0} dihapus).`,
       });
-      await loadOverview(true, true);
       onNotificationsChanged?.();
     } catch {
+      setRecentNotifications(prevNotifs);
       setBanner({ type: 'err', text: 'Koneksi gagal saat membersihkan notifikasi.' });
     } finally {
       setClearingAllNotifs(false);
@@ -1567,12 +1724,6 @@ export function AdminDashboardView({
           const hasToday = Number.isFinite(todayNum);
           const hasTotal = Number.isFinite(totalNum);
 
-          const { countdown, elapsedPct } = getWibResetClock(
-            wibNowMs,
-            p?.resetTargetMs ?? null,
-            p?.resetElapsedPercent ?? null
-          );
-
           return (
             <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               {/* LIMIT TERSISA */}
@@ -1638,32 +1789,11 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              {/* RESET TIMER */}
-              <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] px-4 py-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                    <Timer className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
-                    Reset Timer
-                  </span>
-                  <span className="font-mono text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24] tabular-nums">
-                    {elapsedPct}%
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                  <span className="text-xl leading-none font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                    {countdown}
-                  </span>
-                  <span className="text-[11px] text-[#52504A] dark:text-[#8B95A7] shrink-0">
-                    00:00 WIB
-                  </span>
-                </div>
-                <div className="w-full h-1.5 bg-[#ECEAE3] dark:bg-[#181C24] border border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
-                  <div
-                    className="h-full bg-[#B45309] transition-all duration-300"
-                    style={{ width: `${elapsedPct}%` }}
-                  />
-                </div>
-              </div>
+              {/* RESET TIMER (isolated 1s memoized component) */}
+              <LiveResetTimerCard
+                resetTargetMs={p?.resetTargetMs ?? null}
+                resetElapsedPercent={p?.resetElapsedPercent ?? null}
+              />
             </section>
           );
         })()}
@@ -2230,9 +2360,11 @@ export function AdminDashboardView({
                   Token / API Key Assistant WahyuDev Tools
                 </h2>
                 <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
-                  Pasang API Key / Token asli (DeepSeek Official, OpenRouter Gratis, Groq Gratis, atau Google Gemini Gratis) agar{' '}
+                  Bot obrolan{' '}
                   <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">Assistant WahyuDev Tools</strong>{' '}
-                  bisa diajak ngobrol santai, cerdas, dan mengingat riwayat obrolan secara real-time.
+                  otomatis aktif gratis tanpa batas memakai{' '}
+                  <strong className="text-[#0F7B53] dark:text-[#34D399]">Pollinations AI (tanpa token)</strong>{' '}
+                  serta dilindungi penjaga privasi website ketat. Opsional: pasang API Key gratis (OpenRouter, Groq, atau Google Gemini) di bawah bila ingin kecepatan ekstra.
                 </p>
               </div>
               <button
@@ -2262,37 +2394,7 @@ export function AdminDashboardView({
               </div>
             )}
 
-            {/* Current Token Status Strip */}
-            <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] divide-y-2 divide-[#0A0A0A]/15 dark:divide-[#2E3646] font-mono text-[11px]">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-bold ${
-                      aiBotConfig?.configured
-                        ? 'bg-[#0F7B53] text-white'
-                        : 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#B45309] dark:text-[#FBBF24]'
-                    }`}
-                  >
-                    {aiBotConfig?.configured ? 'TOKEN AKTIF' : 'BELUM ADA TOKEN (MODE CADANGAN)'}
-                  </span>
-                  {aiBotConfig?.detectedProvider && (
-                    <span className="px-2 py-0.5 bg-[#FFFFFF] dark:bg-[#12151B] border border-[#0A0A0A] dark:border-[#2E3646] text-[10px] font-bold uppercase text-[#0A0A0A] dark:text-[#E6E9EF]">
-                      {aiBotConfig.detectedProvider} · {aiBotConfig.model || aiBotConfig.defaultModel}
-                    </span>
-                  )}
-                  {aiBotConfig?.source && aiBotConfig.source !== 'none' && (
-                    <span className="px-2 py-0.5 bg-[#FFFFFF] dark:bg-[#12151B] border border-[#0A0A0A] dark:border-[#2E3646] text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                      {aiBotConfig.source === 'admin-panel' ? 'Terenkripsi Admin Panel' : 'Env Server'}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                  {aiBotConfig?.keyMasked ? `Token: ${aiBotConfig.keyMasked}` : 'Isi token di form bawah'}
-                </div>
-              </div>
-            </div>
-
-            {/* Expandable Guide with Official Free & Paid Links */}
+            {/* Expandable Guide with Free Official Links */}
             {aiBotGuideOpen && (
               <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4 space-y-3 text-xs">
                 <div className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
@@ -2358,21 +2460,12 @@ export function AdminDashboardView({
 
                   <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">4. DeepSeek Official API</span>
-                      <span className="px-1.5 py-0.5 bg-[#0077FF] text-white font-mono text-[9px] font-bold">RESMI</span>
+                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">4. Pollinations AI (Bawaan Aktif)</span>
+                      <span className="px-1.5 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold">GRATIS</span>
                     </div>
                     <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Daftar di platform resmi DeepSeek → isi saldo → Create new API key (awalan <code className="font-mono">sk-...</code>).
+                      Sudah otomatis aktif di website tanpa perlu daftar, tanpa token, dan tanpa limit. Bot juga otomatis menjaga privasi data internal website.
                     </p>
-                    <a
-                      href="https://platform.deepseek.com/api_keys"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
-                    >
-                      <span>https://platform.deepseek.com/api_keys</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
                   </div>
                 </div>
               </div>
@@ -2388,7 +2481,7 @@ export function AdminDashboardView({
                   value={aiBotProvider}
                   onChange={(e) =>
                     setAiBotProvider(
-                      e.target.value as 'auto' | 'deepseek' | 'openrouter' | 'groq' | 'gemini'
+                      e.target.value as 'auto' | 'openrouter' | 'groq' | 'gemini'
                     )
                   }
                   className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
@@ -2397,7 +2490,6 @@ export function AdminDashboardView({
                   <option value="openrouter">OpenRouter (Gratis DeepSeek/Llama)</option>
                   <option value="groq">Groq (Gratis Cepat)</option>
                   <option value="gemini">Google Gemini (Gratis)</option>
-                  <option value="deepseek">DeepSeek Official</option>
                 </select>
               </div>
 
@@ -2416,7 +2508,7 @@ export function AdminDashboardView({
                     placeholder={
                       aiBotConfig?.source === 'admin-panel'
                         ? '•••••••• (kosongkan jika tidak ganti token)'
-                        : 'Tempel API Key: sk-or-v1-... / gsk_... / AIza... / sk-...'
+                        : 'Tempel API Key gratis: sk-or-v1-... / gsk_... / AIza...'
                     }
                     autoComplete="off"
                     className="manga-input w-full pr-9 pl-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
@@ -2443,7 +2535,7 @@ export function AdminDashboardView({
                   type="text"
                   value={aiBotModel}
                   onChange={(e) => setAiBotModel(e.target.value)}
-                  placeholder="Kosongkan untuk otomatis, atau isi misal: deepseek-chat / gemini-2.5-flash"
+                  placeholder="Kosongkan untuk otomatis, atau isi misal: llama-3.3-70b-versatile / gemini-2.5-flash"
                   autoComplete="off"
                   className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
                 />
@@ -2712,16 +2804,13 @@ export function AdminDashboardView({
                                 u.vipTier === 'both' ||
                                 u.vipTier === 'max';
                               const expTs = u.vipAlightMotionExpiresAt ?? u.vipCapcutExpiresAt ?? u.vipExpiresAt ?? null;
-                              const dur = formatLiveVipDuration(wibNowMs, u.vipStartedAt, expTs, isPerm);
                               return (
-                                <div className="font-mono text-[9px] leading-snug space-y-0.5 tabular-nums">
-                                  <div className="text-[#0F7B53] dark:text-[#34D399] font-bold">
-                                    {dur.elapsed}
-                                  </div>
-                                  <div className={dur.expired ? 'text-rose-500 font-bold' : 'text-[#52504A] dark:text-[#8B95A7]'}>
-                                    {dur.remaining}
-                                  </div>
-                                </div>
+                                <LiveVipDurationText
+                                  startedAt={u.vipStartedAt}
+                                  expiresAt={expTs}
+                                  isPerm={isPerm}
+                                  compact
+                                />
                               );
                             })()}
                           </div>
@@ -2835,7 +2924,7 @@ export function AdminDashboardView({
                 <div className="px-4 py-3 bg-[#0A0A0A] text-[#FAF8F3] border-b-2 border-[#0077FF] flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 font-display text-sm sm:text-base">
                     <Clock className="w-4 h-4 text-[#38BDF8]" />
-                    <span>Konfirmasi Pembelian Akses Vip User ({pendingOrders.length})</span>
+                    <span>Konfirmasi Pembelian Akses Vip User</span>
                   </div>
                 </div>
                 {pendingOrders.length === 0 ? (
@@ -2960,7 +3049,7 @@ export function AdminDashboardView({
                       <thead className="bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono border-b-2 border-[#0A0A0A] dark:border-[#2E3646]">
                         <tr>
                           <th className="py-2.5 px-4 text-left">USER &amp; PAKET</th>
-                          <th className="py-2.5 px-4 text-left">BUKTI HD</th>
+                          <th className="py-2.5 px-4 text-left whitespace-nowrap min-w-[132px]">BUKTI HD</th>
                           <th className="py-2.5 px-4 text-left">TGL KONFIRMASI</th>
                           <th className="py-2.5 px-4 text-left">DURASI REAL-TIME</th>
                           <th className="py-2.5 px-4 text-right">STATUS</th>
@@ -2984,13 +3073,9 @@ export function AdminDashboardView({
                           const liveExpAt = liveUser
                             ? liveUser.vipAlightMotionExpiresAt ?? liveUser.vipCapcutExpiresAt ?? liveUser.vipExpiresAt ?? null
                             : null;
-                          const dur = formatLiveVipDuration(
-                            wibNowMs,
-                            liveStartedAt,
-                            liveExpAt,
-                            isPermOrder
-                          );
-                          const stillActiveVip = Boolean(liveUser?.isVip) && !dur.expired;
+                          const stillActiveVip =
+                            Boolean(liveUser?.isVip) &&
+                            (isPermOrder || !liveExpAt || liveExpAt > Date.now());
                           return (
                             <tr key={o.id} className="hover:bg-[#FAF8F3] dark:hover:bg-[#1E232D]">
                               <td className="py-3 px-4 whitespace-nowrap">
@@ -3007,20 +3092,20 @@ export function AdminDashboardView({
                                 </div>
                                 <div className="font-mono text-[10px] text-[#8B95A7]">{o.email}</div>
                               </td>
-                              <td className="py-3 px-4 whitespace-nowrap">
+                              <td className="py-3 px-4 whitespace-nowrap min-w-[132px]">
                                 {o.proofImage ? (
                                   <button
                                     type="button"
                                     onClick={() => setProofLightbox(o.proofImage || null)}
-                                    className="inline-flex items-center gap-1.5 px-2 py-1 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] font-mono text-[10px] font-bold cursor-pointer hover:border-[#0077FF]"
+                                    className="inline-flex items-center justify-center gap-2 px-2.5 py-1.5 min-w-[104px] whitespace-nowrap shrink-0 border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] font-mono text-[10px] font-bold cursor-pointer hover:border-[#0077FF]"
                                     title="Lihat bukti HD"
                                   >
                                     <img
                                       src={o.proofImage}
                                       alt="Bukti VIP"
-                                      className="w-8 h-8 object-cover border border-[#0A0A0A]/40"
+                                      className="w-8 h-8 shrink-0 object-cover border border-[#0A0A0A]/40"
                                     />
-                                    <span>Lihat HD</span>
+                                    <span className="whitespace-nowrap shrink-0">Lihat HD</span>
                                   </button>
                                 ) : (
                                   '—'
@@ -3042,14 +3127,11 @@ export function AdminDashboardView({
                               </td>
                               <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] tabular-nums">
                                 {stillActiveVip ? (
-                                  <div className="space-y-0.5">
-                                    <div className="font-bold text-[#0F7B53] dark:text-[#34D399]">
-                                      {dur.elapsed}
-                                    </div>
-                                    <div className="text-[#52504A] dark:text-[#C2C8D4]">
-                                      {dur.remaining}
-                                    </div>
-                                  </div>
+                                  <LiveVipDurationText
+                                    startedAt={liveStartedAt}
+                                    expiresAt={liveExpAt}
+                                    isPerm={isPermOrder}
+                                  />
                                 ) : (
                                   <span className="font-bold text-rose-500">
                                     Berakhir / Non-VIP

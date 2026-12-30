@@ -661,7 +661,9 @@ export interface ComputedVipInfo {
   vipLabel: string;
 }
 
+const VIP_MAP_CACHE_TTL_MS = 5000;
 let memoryVipMap: Record<string, VipRecord> = {};
+let vipMapCacheAt = 0;
 
 function normalizeRawVipEntry(raw: unknown, now: number): { rec: VipRecord | null; changed: boolean } {
   if (!raw || typeof raw !== 'object') return { rec: null, changed: true };
@@ -720,6 +722,23 @@ function normalizeRawVipEntry(raw: unknown, now: number): { rec: VipRecord | nul
 
 async function readVipMap(): Promise<Record<string, VipRecord>> {
   const now = Date.now();
+  // Serve fresh in-memory cache within TTL to keep tool API requests fast
+  if (vipMapCacheAt > 0 && now - vipMapCacheAt < VIP_MAP_CACHE_TTL_MS) {
+    let anyExpired = false;
+    for (const rec of Object.values(memoryVipMap)) {
+      if (
+        (typeof rec.alightMotionExpiresAt === 'number' && rec.alightMotionExpiresAt <= now) ||
+        (typeof rec.capcutExpiresAt === 'number' && rec.capcutExpiresAt <= now)
+      ) {
+        anyExpired = true;
+        break;
+      }
+    }
+    if (!anyExpired) {
+      return memoryVipMap;
+    }
+  }
+
   let sourceMap: Record<string, unknown> = memoryVipMap;
 
   if (isSqlConfigured()) {
@@ -752,6 +771,7 @@ async function readVipMap(): Promise<Record<string, VipRecord>> {
   }
 
   memoryVipMap = clean;
+  vipMapCacheAt = now;
   if (dirty) {
     await writeVipMap(clean).catch(() => {});
   }
@@ -760,6 +780,7 @@ async function readVipMap(): Promise<Record<string, VipRecord>> {
 
 async function writeVipMap(nextMap: Record<string, VipRecord>): Promise<void> {
   memoryVipMap = nextMap;
+  vipMapCacheAt = Date.now();
   if (isSqlConfigured()) {
     await setAppSetting(VIP_MEMBERSHIPS_SETTING_KEY, JSON.stringify(nextMap));
   }
@@ -1870,7 +1891,7 @@ async function ensureDbHydrated(): Promise<void> {
 }
 
 // Keep global API key, Admin Online/AI status, limit tracker, and catalog synced across ALL serverless instances
-const SHARED_CONFIG_SYNC_TTL_MS = 3000;
+const SHARED_CONFIG_SYNC_TTL_MS = 8000;
 const USER_ROSTER_SYNC_TTL_MS = 10_000;
 let lastSharedConfigSyncMs = 0;
 let lastUserRosterSyncMs = 0;
@@ -5006,7 +5027,7 @@ export function createApp() {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
-    await refreshSharedServerConfigIfStale(true);
+    await refreshSharedServerConfigIfStale(false);
     const list = req.authedUser.isAdmin
       ? topupOrders.slice().reverse().slice(0, 150)
       : topupOrders
@@ -5017,6 +5038,16 @@ export function createApp() {
     const cd = req.authedUser.isAdmin
       ? { blocked: false, cooldownUntil: null, remainingMs: 0 }
       : getUserTopUpCooldown(req.authedUser.email);
+    const etagRaw = list
+      .map((o) => `${o.id}:${o.status}:${o.processedAt || ''}:${o.proofImage ? o.proofImage.length : 0}`)
+      .join('|') + `|cd:${cd.cooldownUntil || ''}`;
+    const etag = `"orders-${crypto.createHash('sha1').update(etagRaw).digest('hex').slice(0, 16)}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
     res.json({
       ok: true,
       orders: list,
@@ -5393,9 +5424,12 @@ export function createApp() {
   // ADMIN OWNER FULL CONTROL PANEL ROUTES
   // =========================================================================
   app.get('/api/admin/overview', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
-    await Promise.all([refreshSharedServerConfigIfStale(true), refreshChatsAndNotifsIfStale(true)]);
+    await Promise.all([
+      refreshSharedServerConfigIfStale(false),
+      refreshChatsAndNotifsIfStale(false),
+      refreshUserRosterIfStale(false),
+    ]);
     setNoStoreHeaders(res);
-    await refreshUserRosterIfStale(true);
     const dedupedByCanonical = new Map<string, StoredAccount>();
     for (const u of accountsByEmail.values()) {
       const key = canonicalizeEmail(u.email);
@@ -5501,7 +5535,12 @@ export function createApp() {
         updatedAt: globalConfig.updatedAt,
       },
       users,
-      topupOrders: topupOrders.slice().reverse().slice(0, 150),
+      // Omit heavy base64 proofImage blobs from periodic overview polling; full HD proofs load via /api/topup/orders with ETag
+      topupOrders: topupOrders
+        .slice()
+        .reverse()
+        .slice(0, 150)
+        .map(({ proofImage: _proofImage, ...meta }) => meta),
       recentNotifications: Array.from(notifGroups.values()),
     });
   });

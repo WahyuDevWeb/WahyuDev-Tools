@@ -1307,6 +1307,15 @@ export default function App() {
         'X-Requested-With': 'GalaxyHub',
       };
       if (authHeader) headers.Authorization = authHeader;
+      let prevList: AppNotificationItem[] | null = null;
+      let prevUnread = 0;
+      setNotifications((prev) => {
+        prevList = prev;
+        prevUnread = prev.filter((n) => !n.read).length;
+        const next = prev.map((n) => (all || n.id === id ? { ...n, read: true } : n));
+        setUnreadNotifCount(all ? 0 : next.filter((n) => !n.read).length);
+        return next;
+      });
       try {
         const resp = await fetch('/api/notifications/read', {
           method: 'POST',
@@ -1314,20 +1323,18 @@ export default function App() {
           headers,
           body: JSON.stringify({ id, all }),
         });
-        if (resp.ok) {
-          setNotifications((prev) =>
-            prev.map((n) => (all || n.id === id ? { ...n, read: true } : n))
-          );
-          if (all) {
-            setUnreadNotifCount(0);
-          } else if (id) {
-            setUnreadNotifCount((prev) => Math.max(0, prev - 1));
-          }
+        if (!resp.ok && prevList) {
+          setNotifications(prevList);
+          setUnreadNotifCount(prevUnread);
+          void fetchNotifications();
         }
       } catch {
-        // Ignore transient mark-read errors and sync below
+        if (prevList) {
+          setNotifications(prevList);
+          setUnreadNotifCount(prevUnread);
+        }
+        void fetchNotifications();
       }
-      await fetchNotifications();
     },
     [authHeader, fetchNotifications]
   );
@@ -1336,26 +1343,36 @@ export default function App() {
     async (id: string) => {
       const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
       if (authHeader) headers.Authorization = authHeader;
+      const bcMatch = id.match(/^(ntf_bc_[a-f0-9]+)_/);
+      let prevList: AppNotificationItem[] | null = null;
+      let prevUnread = 0;
+      setNotifications((prev) => {
+        prevList = prev;
+        prevUnread = prev.filter((n) => !n.read).length;
+        const next = prev.filter(
+          (n) => n.id !== id && !(bcMatch && n.id.startsWith(`${bcMatch[1]}_`))
+        );
+        setUnreadNotifCount(next.filter((n) => !n.read).length);
+        return next;
+      });
       try {
         const resp = await fetch(`/api/admin/notifications/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           credentials: 'same-origin',
           headers,
         });
-        if (resp.ok) {
-          const bcMatch = id.match(/^(ntf_bc_[a-f0-9]+)_/);
-          setNotifications((prev) => {
-            const next = prev.filter(
-              (n) => n.id !== id && !(bcMatch && n.id.startsWith(`${bcMatch[1]}_`))
-            );
-            setUnreadNotifCount(next.filter((n) => !n.read).length);
-            return next;
-          });
+        if (!resp.ok && prevList) {
+          setNotifications(prevList);
+          setUnreadNotifCount(prevUnread);
+          void fetchNotifications();
         }
       } catch {
-        // Ignore transient delete errors and sync below
+        if (prevList) {
+          setNotifications(prevList);
+          setUnreadNotifCount(prevUnread);
+        }
+        void fetchNotifications();
       }
-      await fetchNotifications();
     },
     [authHeader, fetchNotifications]
   );
@@ -1363,20 +1380,32 @@ export default function App() {
   const handleClearAllNotifications = useCallback(async () => {
     const headers: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
     if (authHeader) headers.Authorization = authHeader;
+    let prevList: AppNotificationItem[] | null = null;
+    let prevUnread = 0;
+    setNotifications((prev) => {
+      prevList = prev;
+      prevUnread = prev.filter((n) => !n.read).length;
+      return [];
+    });
+    setUnreadNotifCount(0);
     try {
       const resp = await fetch('/api/admin/notifications', {
         method: 'DELETE',
         credentials: 'same-origin',
         headers,
       });
-      if (resp.ok) {
-        setNotifications([]);
-        setUnreadNotifCount(0);
+      if (!resp.ok && prevList) {
+        setNotifications(prevList);
+        setUnreadNotifCount(prevUnread);
+        void fetchNotifications();
       }
     } catch {
-      // Ignore transient clear-all errors and sync below
+      if (prevList) {
+        setNotifications(prevList);
+        setUnreadNotifCount(prevUnread);
+      }
+      void fetchNotifications();
     }
-    await fetchNotifications();
   }, [authHeader, fetchNotifications]);
 
   const handleToggleAdminOnline = useCallback(

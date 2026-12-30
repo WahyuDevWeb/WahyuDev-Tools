@@ -2,8 +2,8 @@ import crypto from 'crypto';
 
 export const AI_BOT_SETTING_KEY = 'ai_bot_config_v1';
 
-export type AiBotProviderOption = 'auto' | 'deepseek' | 'openrouter' | 'groq' | 'gemini';
-export type AiBotConcreteProvider = 'deepseek' | 'openrouter' | 'groq' | 'gemini';
+export type AiBotProviderOption = 'auto' | 'openrouter' | 'groq' | 'gemini';
+export type AiBotConcreteProvider = 'openrouter' | 'groq' | 'gemini';
 
 export interface AiBotStoredState {
   version: 1;
@@ -49,7 +49,6 @@ export interface AiEncryptedEnvelope {
 }
 
 export const AI_BOT_DEFAULT_MODELS: Record<AiBotConcreteProvider, string> = {
-  deepseek: 'deepseek-chat',
   openrouter: 'deepseek/deepseek-chat-v3-0324:free',
   groq: 'llama-3.3-70b-versatile',
   gemini: 'gemini-2.5-flash',
@@ -57,7 +56,6 @@ export const AI_BOT_DEFAULT_MODELS: Record<AiBotConcreteProvider, string> = {
 
 const VALID_PROVIDER_OPTIONS = new Set<string>([
   'auto',
-  'deepseek',
   'openrouter',
   'groq',
   'gemini',
@@ -65,6 +63,7 @@ const VALID_PROVIDER_OPTIONS = new Set<string>([
 
 export function sanitizeProviderOption(raw: unknown): AiBotProviderOption {
   const val = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (val === 'deepseek') return 'openrouter';
   return VALID_PROVIDER_OPTIONS.has(val) ? (val as AiBotProviderOption) : 'auto';
 }
 
@@ -85,7 +84,6 @@ export function detectConcreteProvider(
   if (key.startsWith('sk-or-')) return 'openrouter';
   if (key.startsWith('gsk_')) return 'groq';
   if (key.startsWith('AIza')) return 'gemini';
-  if (key.startsWith('sk-')) return 'deepseek';
   return 'openrouter';
 }
 
@@ -180,16 +178,6 @@ export function resolveAiBotFromEnv(): ResolvedAiBotCredentials | null {
       provider: detected,
       model: explicitModel || AI_BOT_DEFAULT_MODELS[detected],
       apiKey: explicitKey,
-      source: 'env',
-    };
-  }
-
-  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
-  if (deepseekKey) {
-    return {
-      provider: 'deepseek',
-      model: explicitModel || AI_BOT_DEFAULT_MODELS.deepseek,
-      apiKey: deepseekKey,
       source: 'env',
     };
   }
