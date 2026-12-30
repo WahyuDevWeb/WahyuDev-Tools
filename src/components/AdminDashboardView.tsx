@@ -31,7 +31,6 @@ import {
   Trash2,
   Users,
   X,
-  XCircle,
   ZoomIn,
 } from 'lucide-react';
 import { TOOL_CATEGORIES, TOOLS } from '../data/toolsCatalog';
@@ -373,7 +372,6 @@ export function AdminDashboardView({
   const [vipOrders, setVipOrders] = useState<TopUpOrderItem[]>([]);
   const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
   const [proofLightbox, setProofLightbox] = useState<string | null>(null);
-  const [confirmedBoxTab, setConfirmedBoxTab] = useState<'approved' | 'rejected'>('approved');
 
   const [nexaScan, setNexaScan] = useState<NexaUpdateScanResult | null>(null);
   const [nexaScanning, setNexaScanning] = useState(false);
@@ -547,7 +545,7 @@ export function AdminDashboardView({
         text:
           action === 'approve'
             ? 'Pesanan VIP disetujui dan langsung aktif pada akun user!'
-            : 'Pesanan VIP berhasil ditolak.',
+            : 'Pesanan VIP ditolak. User diberi pesan untuk konfirmasi pembelian ulang tanpa batas tunggu.',
       });
       await Promise.all([loadVipOrders(), loadOverview(true, true)]);
       onNotificationsChanged?.();
@@ -987,7 +985,7 @@ export function AdminDashboardView({
         loadOverview(true);
         loadVipOrders();
       }
-    }, 25_000);
+    }, 10_000);
     const nexaAccountTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadNexaAccountStatus(true, true);
@@ -1404,7 +1402,7 @@ export function AdminDashboardView({
       id: 'vip',
       label: 'Order VIP',
       icon: Crown,
-      meta: pendingVipCount > 0 ? String(pendingVipCount) : String(vipOrders.length),
+      meta: String(pendingVipCount),
       metaHighlight: pendingVipCount > 0,
     },
     {
@@ -2822,8 +2820,6 @@ export function AdminDashboardView({
         {adminTab === 'vip' && (() => {
           const pendingOrders = vipOrders.filter((o) => o.status === 'pending');
           const approvedOrders = vipOrders.filter((o) => o.status === 'approved');
-          const rejectedOrders = vipOrders.filter((o) => o.status === 'rejected');
-          const historyOrders = confirmedBoxTab === 'approved' ? approvedOrders : rejectedOrders;
           const userByEmail = new Map(users.map((u) => [u.email.toLowerCase(), u]));
           return (
             <section className="space-y-6">
@@ -2832,29 +2828,15 @@ export function AdminDashboardView({
                   <Crown className="w-5 h-5 text-[#0077FF] dark:text-[#38BDF8]" />
                   <span>Verifikasi Upgrade VIP ({pendingOrders.length} Menunggu)</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void loadVipOrders();
-                    void loadOverview(true, true);
-                  }}
-                  className="manga-btn-paper px-3 py-1.5 text-[11px] font-mono inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Refresh Real-Time</span>
-                </button>
               </div>
 
-              {/* Kotak 1 (Atas): Verifikasi Konfirmasi Pembelian VIP (Pending) */}
+              {/* Kotak 1 (Atas): Konfirmasi Pembelian Akses Vip User */}
               <div className="manga-panel overflow-hidden">
                 <div className="px-4 py-3 bg-[#0A0A0A] text-[#FAF8F3] border-b-2 border-[#0077FF] flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 font-display text-sm sm:text-base">
                     <Clock className="w-4 h-4 text-[#38BDF8]" />
-                    <span>Kotak 1 · Verifikasi Konfirmasi Pembelian VIP ({pendingOrders.length})</span>
+                    <span>Konfirmasi Pembelian Akses Vip User ({pendingOrders.length})</span>
                   </div>
-                  <span className="font-mono text-[10px] text-[#38BDF8] font-bold">
-                    BUKTI HD ASLI (TANPA KOMPRESI)
-                  </span>
                 </div>
                 {pendingOrders.length === 0 ? (
                   <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
@@ -2960,43 +2942,17 @@ export function AdminDashboardView({
                 )}
               </div>
 
-              {/* Kotak 2 (Bawah): User VIP Sudah Dikonfirmasi (Real-Time Duration) */}
+              {/* Kotak 2 (Bawah): Data User Vip Berhasil Di Konfirmasi */}
               <div className="manga-panel overflow-hidden">
                 <div className="px-4 py-3 bg-[#0A0A0A] text-[#FAF8F3] border-b-2 border-[#0F7B53] flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 font-display text-sm sm:text-base">
                     <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
-                    <span>Kotak 2 · User VIP Sudah Dikonfirmasi ({approvedOrders.length})</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmedBoxTab('approved')}
-                      className={`px-2.5 py-1 border cursor-pointer ${
-                        confirmedBoxTab === 'approved'
-                          ? 'bg-[#0F7B53] text-white border-white'
-                          : 'bg-[#12151B] text-[#C2C8D4] border-[#2E3646]'
-                      }`}
-                    >
-                      Dikonfirmasi ({approvedOrders.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmedBoxTab('rejected')}
-                      className={`px-2.5 py-1 border cursor-pointer ${
-                        confirmedBoxTab === 'rejected'
-                          ? 'bg-[#0077FF] text-white border-white'
-                          : 'bg-[#12151B] text-[#C2C8D4] border-[#2E3646]'
-                      }`}
-                    >
-                      Ditolak ({rejectedOrders.length})
-                    </button>
+                    <span>Data User Vip Berhasil Di Konfirmasi ({approvedOrders.length})</span>
                   </div>
                 </div>
-                {historyOrders.length === 0 ? (
+                {approvedOrders.length === 0 ? (
                   <div className="p-6 text-center text-xs font-mono text-[#52504A] dark:text-[#8B95A7] bg-white dark:bg-[#12151B]">
-                    {confirmedBoxTab === 'approved'
-                      ? 'Belum ada pembelian VIP yang dikonfirmasi.'
-                      : 'Tidak ada pesanan VIP yang ditolak.'}
+                    Belum ada pembelian VIP yang dikonfirmasi.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -3011,7 +2967,7 @@ export function AdminDashboardView({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 bg-white dark:bg-[#12151B]">
-                        {historyOrders.map((o) => {
+                        {approvedOrders.map((o) => {
                           const liveUser = userByEmail.get(o.email.toLowerCase());
                           const isPermOrder =
                             o.packageId === 'combo-weekly' ||
@@ -3085,9 +3041,7 @@ export function AdminDashboardView({
                                 </div>
                               </td>
                               <td className="py-3 px-4 whitespace-nowrap font-mono text-[10px] tabular-nums">
-                                {o.status === 'rejected' ? (
-                                  <span className="text-[#8B95A7]">—</span>
-                                ) : stillActiveVip ? (
+                                {stillActiveVip ? (
                                   <div className="space-y-0.5">
                                     <div className="font-bold text-[#0F7B53] dark:text-[#34D399]">
                                       {dur.elapsed}
@@ -3103,12 +3057,7 @@ export function AdminDashboardView({
                                 )}
                               </td>
                               <td className="py-3 px-4 text-right whitespace-nowrap">
-                                {o.status === 'rejected' ? (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold">
-                                    <XCircle className="w-3 h-3" />
-                                    <span>DITOLAK</span>
-                                  </span>
-                                ) : stillActiveVip ? (
+                                {stillActiveVip ? (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[10px] font-bold">
                                     <CheckCircle2 className="w-3 h-3" />
                                     <span>{isPermOrder ? 'PERMANEN' : 'AKTIF'}</span>

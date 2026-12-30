@@ -1108,10 +1108,15 @@ export function TopUpView({
                             <span>DISETUJUI</span>
                           </span>
                         ) : o.status === 'rejected' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
-                            <XCircle className="w-3 h-3" />
-                            <span>DITOLAK</span>
-                          </span>
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
+                              <XCircle className="w-3 h-3" />
+                              <span>DITOLAK</span>
+                            </span>
+                            <div className="font-mono text-[9px] text-[#38BDF8]">
+                              Silakan konfirmasi ulang
+                            </div>
+                          </div>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
                             <Clock className="w-3 h-3 text-[#0077FF] dark:text-[#38BDF8]" />

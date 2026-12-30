@@ -4979,6 +4979,7 @@ export function createApp() {
     let latestMs = 0;
     for (const o of topupOrders) {
       if (String(o.email || '').trim().toLowerCase() !== cleanEmail) continue;
+      if (o.status === 'rejected') continue;
       const ts = new Date(o.createdAt).getTime();
       if (Number.isFinite(ts) && ts > latestMs) latestMs = ts;
     }
@@ -5231,8 +5232,9 @@ export function createApp() {
     await persistOrdersToDb(order);
     addNotification(
       order.email,
-      `Upgrade ${order.packageName} Ditolak`,
-      reason || 'Bukti transfer SeaBank belum sesuai. Silakan hubungi Admin via Live Chat atau Telegram @WahyuDevWeb.',
+      `Konfirmasi ${order.packageName} Ditolak`,
+      reason ||
+        'Bukti pembayaran Anda belum sesuai. Silakan lakukan konfirmasi pembelian ulang sekarang (tidak kena batas tunggu 24 jam). Jika butuh bantuan, hubungi Admin via Live Chat atau Telegram @WahyuDevWeb.',
       'system'
     );
     flushStoreSync();
