@@ -437,7 +437,7 @@ export function ProfileView({
       </div>
 
       {/* Editorial Profile Summary Card */}
-      <div className="manga-panel bg-[#131720] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
+      <div className="manga-panel manga-crop-panel screentone-light bg-[#131720] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-7">
         <div className="relative shrink-0 self-start sm:self-center">
           <div className="w-24 h-24 sm:w-28 sm:h-28 border-[3px] border-[#2B3444] shadow-[4px_4px_0px_#00D4FF] bg-[#0C0F14] overflow-hidden flex items-center justify-center">
             {avatarUrl ? (

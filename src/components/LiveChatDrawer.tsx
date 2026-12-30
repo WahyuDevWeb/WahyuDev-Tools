@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { compressImageFileToDataUrl } from '../utils/imageUpload';
 import { AutoDismissAlert } from './AutoDismissAlert';
+import { BrandLogoMark } from './BrandLogoMark';
 
 export interface ChatMessageItem {
   id: string;
@@ -307,12 +308,16 @@ export function LiveChatDrawer({
             {/* Header */}
             <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  aria-hidden="true"
-                  className="w-8 h-8 bg-[#0077FF] border-2 border-[#FAF8F3] flex items-center justify-center shrink-0 font-display text-sm sm:text-base font-black text-white select-none"
-                >
-                  {headerInitial}
-                </div>
+                {isAdmin ? (
+                  <div
+                    aria-hidden="true"
+                    className="w-8 h-8 bg-[#0077FF] border-2 border-[#FAF8F3] flex items-center justify-center shrink-0 font-display text-sm sm:text-base font-black text-white select-none"
+                  >
+                    {headerInitial}
+                  </div>
+                ) : (
+                  <BrandLogoMark className="w-8 h-8" />
+                )}
                 <div className="min-w-0">
                   <div className="font-display text-sm sm:text-base leading-tight break-words">
                     {chatHeaderTitle}
@@ -326,11 +331,11 @@ export function LiveChatDrawer({
                       {isAdmin
                         ? activeEmail ||
                           (adminOnline24h
-                            ? 'Admin ON · AI Auto-Reply OFF'
-                            : 'Admin OFF · AI Auto-Reply ON')
+                            ? 'Admin ON · Bot DeepSeek Siaga'
+                            : 'Admin OFF · Bot DeepSeek Auto ON')
                         : adminOnline24h
-                        ? 'Admin Online 24 Jam · AI OFF · Bisa Kirim Foto'
-                        : 'Admin Offline · AI Auto-Reply ON'}
+                        ? 'Admin Online · Bot DeepSeek Siaga'
+                        : 'Admin Offline · Bot DeepSeek Auto ON'}
                     </span>
                   </div>
                 </div>
@@ -490,7 +495,7 @@ export function LiveChatDrawer({
                               {isAi && <Bot className="w-3 h-3 shrink-0" />}
                               <span>
                                 {isAi
-                                  ? 'AI WAHYUDEV TOOLS (AUTO-REPLY)'
+                                  ? 'BOT DEEPSEEK WAHYUDEV'
                                   : m.senderRole === 'admin'
                                   ? 'ADMIN WAHYUDEV TOOLS'
                                   : m.senderName}
@@ -530,22 +535,20 @@ export function LiveChatDrawer({
                 {/* Quick Chips (User only — includes instant zero-key AI WahyuDev Tools) */}
                 {!isAdmin && (
                   <div className="px-3 py-2 border-t-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#181C24] flex items-center gap-2 overflow-x-auto shrink-0">
-                    {!adminOnline24h && aiAutoReplyEnabled && (
-                      <button
-                        type="button"
-                        disabled={sending}
-                        onClick={() =>
-                          handleSend(
-                            'Halo AI, bagaimana cara pakai WahyuDev Tools?',
-                            true
-                          )
-                        }
-                        className="px-3 py-1 bg-[#1D9BF0] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0"
-                      >
-                        <Bot className="w-3 h-3" />
-                        <span>Tanya AI Web</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() =>
+                        handleSend(
+                          'Halo Bot DeepSeek, bantu jelaskan fitur utama WahyuDev Tools.',
+                          true
+                        )
+                      }
+                      className="px-3 py-1 bg-[#0077FF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] text-[11px] font-bold text-white whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0 hover:bg-[#005CE6] transition-colors"
+                    >
+                      <Bot className="w-3 h-3" />
+                      <span>Tanya Bot DeepSeek</span>
+                    </button>
                     <button
                       type="button"
                       disabled={sending}
@@ -656,7 +659,7 @@ export function LiveChatDrawer({
                         ? activeEmail
                           ? 'Ketik balasan untuk user...'
                           : 'Pilih user di atas...'
-                        : 'Ketik pesan atau kirim foto bukti...'
+                        : 'Ketik pesan, @bot tanya DeepSeek, atau kirim foto bukti...'
                     }
                     disabled={sending || (isAdmin && !activeEmail)}
                     className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"

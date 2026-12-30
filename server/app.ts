@@ -32,7 +32,7 @@ import {
   upsertDbTopUpOrder,
   upsertDbUser,
 } from '../src/db/users.ts';
-import { generateWebsiteAiReply } from './aiReply.ts';
+import { generateDeepSeekBotReply } from './aiReply.ts';
 import {
   NEXA_BASELINE_SETTING_KEY,
   compareNexaSnapshot,
@@ -4723,12 +4723,13 @@ export function createApp() {
     res.json({ ok: true, threadEmail, messages: items.map(decodeChatMessageForClient) });
   });
 
-  app.post('/api/chat/messages', requireAuth, (req: AuthedRequest, res: Response) => {
+  app.post('/api/chat/messages', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.authedUser) {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    const askAi = req.body?.askAi === true;
     const imageUrl = sanitizeImageDataUrl(req.body?.imageUrl);
     if (!text && !imageUrl) {
       res.status(400).json({ error: 'Pesan atau foto lampiran tidak boleh kosong.' });
@@ -4753,6 +4754,14 @@ export function createApp() {
       return;
     }
 
+    const threadHistory = chatMessages
+      .filter((m) => m.threadEmail === targetEmail)
+      .slice(-6)
+      .map((m) => ({
+        senderRole: m.senderRole,
+        text: decodeChatMessageForClient(m).text,
+      }));
+
     const senderRole: 'admin' | 'user' = req.authedUser.isAdmin ? 'admin' : 'user';
     const msg = addChatMessage(
       targetEmail,
@@ -4772,15 +4781,37 @@ export function createApp() {
         previewText.slice(0, 180),
         'chat'
       );
-      if (text && !globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled) {
-        const replyText = generateWebsiteAiReply(text, globalConfig.adminOnline24h);
-        aiReply = addChatMessage(
-          targetEmail,
-          'ai',
-          'ai@wahyudevtools.local',
-          'AI WahyuDev Tools',
-          replyText
-        );
+      const botCommandMatch = /^(@?bot|\/bot)\b[\s:,-]*/i.exec(text);
+      const shouldBotReply =
+        askAi ||
+        Boolean(botCommandMatch) ||
+        (!globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled);
+      if (shouldBotReply) {
+        let replyText = '';
+        const cleanedBotText = botCommandMatch
+          ? text.slice(botCommandMatch[0].length).trim() ||
+            'Halo Bot DeepSeek, bantu jelaskan fitur utama WahyuDev Tools.'
+          : text;
+        if (cleanedBotText) {
+          replyText = await generateDeepSeekBotReply({
+            userMessage: cleanedBotText,
+            userName: req.authedUser.name,
+            adminOnline: globalConfig.adminOnline24h,
+            history: threadHistory,
+          });
+        } else if (imageUrl) {
+          replyText =
+            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin WahyuDev Tools. Admin akan segera mengeceknya saat online atau hubungi Telegram @WahyuDevWeb.';
+        }
+        if (replyText) {
+          aiReply = addChatMessage(
+            targetEmail,
+            'ai',
+            'deepseek@wahyudevtools.local',
+            'Bot DeepSeek WahyuDev',
+            replyText
+          );
+        }
       }
     } else {
       addNotification(
@@ -7937,8 +7968,10 @@ export function createApp() {
     '/komiku/search',
     '/komiku/details',
     '/komiku/chapter',
-    // AI (1)
+    // AI (1+)
     '/ai/chatgptpro',
+    '/ai/deepsek',
+    '/ai/gpt4',
     // Tools (11)
     '/tools/remove/',
     '/api/removebgv2/',

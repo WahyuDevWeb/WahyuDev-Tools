@@ -22,6 +22,7 @@ import {
 } from '../firebase';
 import { AutoDismissAlert } from './AutoDismissAlert';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BrandLogoMark } from './BrandLogoMark';
 import { formatFetchError, safeFetch } from '../lib/safeFetch';
 
 const OTP_COOLDOWN_STORAGE = 'gh_otp_cooldowns_v1';
@@ -1016,12 +1017,7 @@ export function AuthGate({
             onClick={() => navigateScreen('intro')}
             className="font-display text-[12px] min-[390px]:text-[13.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
           >
-            <img
-              src={ASSETS.brandLogo}
-              alt=""
-              aria-hidden="true"
-              className="w-5 h-5 sm:w-6 sm:h-6 object-cover border border-[#00D4FF]/65 shadow-[0_0_8px_rgba(0,212,255,0.4)] shrink-0"
-            />
+            <BrandLogoMark className="w-5 h-5 sm:w-6 sm:h-6" />
             <span>WAHYUDEV TOOLS</span>
           </motion.button>
           <div className="flex items-center gap-2 min-w-0 shrink">

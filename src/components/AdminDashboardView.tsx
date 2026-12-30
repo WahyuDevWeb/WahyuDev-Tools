@@ -1392,26 +1392,26 @@ export function AdminDashboardView({
           <div className="space-y-6">
         {/* Unified Admin Online + AI Auto-Reply Single Toggle Panel */}
         <section>
-          <div className="manga-panel p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] dark:bg-[#12151B]">
+          <div className="manga-panel manga-crop-panel screentone-light p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#FFFFFF] dark:bg-[#12151B]">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]">
                 <Radio className={`w-3.5 h-3.5 ${adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}`} />
-                <span>STATUS ADMIN ONLINE &amp; AI AUTO-REPLY (1 KONTROL)</span>
+                <span>BOT DEEPSEEK AI GRATIS TANPA LIMIT (ADMIN ON / OFF)</span>
               </div>
               <div className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                 {adminOnline
-                  ? 'ADMIN ONLINE 24 JAM · AI AUTO-REPLY OFF'
-                  : 'ADMIN SEDANG OFF · AI AUTO-REPLY ON'}
+                  ? 'ADMIN ONLINE · BOT DEEPSEEK SIAGA'
+                  : 'ADMIN OFFLINE · BOT DEEPSEEK AUTO-REPLY ON'}
               </div>
               <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
                 {adminOnline
-                  ? 'Admin aktif di Live Chat semua user dan AI Auto-Reply otomatis nonaktif. Klik tombol ke OFF jika Admin sedang istirahat agar AI otomatis membalas chat user.'
-                  : 'Admin sedang offline — AI Auto-Reply otomatis aktif membalas pertanyaan seputar WahyuDev Tools (dan mengarahkan ke Telegram @WahyuDevWeb). Klik ke ON saat Admin kembali online.'}
+                  ? 'Admin sedang aktif di Live Chat — user tetap bisa memanggil Bot DeepSeek kapan saja lewat tombol Tanya Bot DeepSeek. Matikan ke OFF agar Bot DeepSeek otomatis membalas semua pesan user.'
+                  : 'Admin sedang offline — Bot DeepSeek AI (gratis tanpa limit) otomatis menjawab pertanyaan user secara real-time 24 jam.'}
               </p>
               <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
-                Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>{adminOnline ? 'Aktif' : 'Offline'}</strong>
+                Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>{adminOnline ? 'Online' : 'Offline'}</strong>
                 <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#8B95A7]/60">·</span>
-                AI Auto-Reply: <strong className={aiAutoReply ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#52504A] dark:text-[#8B95A7]'}>{aiAutoReply ? 'Aktif' : 'Nonaktif'}</strong>
+                Bot DeepSeek: <strong className="text-[#0F7B53] dark:text-[#34D399]">{aiAutoReply ? 'Auto-Reply Aktif' : 'Mode Siaga'}</strong>
               </div>
             </div>
 

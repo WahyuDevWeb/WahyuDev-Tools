@@ -83,7 +83,7 @@ export function AboutDeveloperSection({
         initial={{ opacity: 0, y: 18, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-        className="border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0A0A0A] dark:shadow-[8px_8px_0px_#05070A] bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden"
+        className="manga-crop-panel border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#0A0A0A] dark:shadow-[8px_8px_0px_#05070A] bg-[#FFFFFF] dark:bg-[#12151B] overflow-hidden"
       >
         {/* Studio Illustration Banner — Image untouched! */}
         <div className="relative aspect-[16/9] sm:aspect-[21/8] w-full bg-[#0A0A0A] overflow-hidden border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646]">

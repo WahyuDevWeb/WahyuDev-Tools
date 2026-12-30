@@ -196,20 +196,20 @@
 .manga-crop-panel::after {
   content: "";
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   pointer-events: none;
   z-index: 2;
 }
 .manga-crop-panel::before {
-  top: 6px;
-  left: 6px;
+  top: 3px;
+  left: 3px;
   border-top: 2px solid #00a3ff;
   border-left: 2px solid #00a3ff;
 }
 .manga-crop-panel::after {
-  bottom: 6px;
-  right: 6px;
+  bottom: 3px;
+  right: 3px;
   border-bottom: 2px solid #00a3ff;
   border-right: 2px solid #00a3ff;
 }
@@ -220,17 +220,24 @@
   border: 2px solid var(--wd-border);
   box-shadow: 3px 3px 0px var(--wd-shadow);
 }
+.manga-bubble > *,
+.manga-bubble-right > * {
+  position: relative;
+  z-index: 1;
+}
 .manga-bubble::after {
   content: "";
   position: absolute;
-  bottom: -9px;
+  bottom: -8px;
   left: 14px;
-  width: 12px;
-  height: 12px;
-  background: inherit;
+  width: 11px;
+  height: 11px;
+  background-color: inherit;
   border-right: 2px solid var(--wd-border);
   border-bottom: 2px solid var(--wd-border);
   transform: rotate(45deg);
+  z-index: 0;
+  pointer-events: none;
 }
 .manga-bubble-right {
   position: relative;
@@ -244,10 +251,12 @@
   right: 14px;
   width: 11px;
   height: 11px;
-  background: inherit;
+  background-color: inherit;
   border-right: 2px solid #0088ff;
   border-bottom: 2px solid #0088ff;
   transform: rotate(45deg);
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* Core Manga Tankōbon Panels — razor sharp gutters, pure ink drop shadows */
@@ -594,17 +603,13 @@ a:focus-visible {
   animation: manga-shake 380ms ease-in-out;
 }
 
-/* Crisp radial Manga ink speedlines drifting strictly on GPU compositor behind hero content */
+/* Crisp radial Manga ink speedlines strictly as background texture (never collapses/rotates children) */
 .manga-speedlines {
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(0, 163, 255, 0.045) 0deg 2deg,
-    transparent 2deg 12deg
+  background-image: repeating-conic-gradient(
+    from 0deg at 88% 12%,
+    rgba(0, 163, 255, 0.055) 0deg 1.6deg,
+    transparent 1.6deg 9deg
   );
-  animation: manga-speed-spin 70s linear infinite;
-  will-change: transform;
-  contain: strict;
-  backface-visibility: hidden;
 }
 
 /* Crisp static halftone pattern — zero continuous background-position repaints during scroll */

@@ -44,6 +44,7 @@ import {
 import type { NexaHealth, ToolCategoryId, ToolDefinition } from './types/tools';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandSplash } from './components/BrandSplash';
+import { BrandLogoMark } from './components/BrandLogoMark';
 import {
   AuthGate,
   type AuthSessionUser,
@@ -1668,12 +1669,7 @@ export default function App() {
                 onClick={() => navigateTo('home')}
                 className="font-display text-[11px] min-[375px]:text-[12.5px] min-[410px]:text-[14px] sm:text-[1.45rem] lg:text-[1.6rem] leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer hover:-translate-y-0.5 transition-transform inline-flex items-center gap-1.5 sm:gap-2.5"
               >
-                <img
-                  src={ASSETS.brandLogo}
-                  alt=""
-                  aria-hidden="true"
-                  className="w-5 h-5 sm:w-7 sm:h-7 object-cover border border-[#00D4FF]/65 shadow-[0_0_8px_rgba(0,212,255,0.4)] shrink-0"
-                />
+                <BrandLogoMark className="w-5 h-5 sm:w-7 sm:h-7" />
                 <span>WAHYUDEV TOOLS</span>
               </button>
 
