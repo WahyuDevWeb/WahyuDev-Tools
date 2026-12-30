@@ -8102,7 +8102,7 @@ export function createApp() {
     const upRes = await fetch('https://clooud.my.id/uploder/', {
       method: 'POST',
       body: fd,
-      signal: AbortSignal.timeout(120000),
+      signal: AbortSignal.timeout(9000),
       headers: {
         'User-Agent': 'WahyuDevTools/1.0 (+https://clooud.my.id/uploder/)',
       },
@@ -8120,7 +8120,7 @@ export function createApp() {
     return fileObj;
   };
 
-  const uploadImageBufferToTmpfiles = async (
+  const uploadBufferToTmpfiles = async (
     buffer: Buffer,
     mime: string,
     filename: string
@@ -8133,12 +8133,12 @@ export function createApp() {
       signal: AbortSignal.timeout(25000),
     });
     if (!uploadRes.ok) {
-      throw new Error(`Server upload sementara sibuk (${uploadRes.status}).`);
+      throw new Error(`Upload tmpfiles gagal (${uploadRes.status}).`);
     }
     const payload = (await uploadRes.json().catch(() => null)) as { status?: string; data?: { url?: string } } | null;
     const pageUrl = typeof payload?.data?.url === 'string' ? payload.data.url.trim() : '';
     if (!pageUrl) {
-      throw new Error('Gagal mendapatkan tautan hasil upload.');
+      throw new Error('Gagal mendapatkan tautan tmpfiles.');
     }
     const directUrl = pageUrl.replace(/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i, 'https://tmpfiles.org/dl/');
     return {
@@ -8146,6 +8146,82 @@ export function createApp() {
       name: filename,
       mime,
     };
+  };
+
+  const uploadBufferToUguu = async (
+    buffer: Buffer,
+    mime: string,
+    filename: string
+  ): Promise<ClooudFileInfo> => {
+    const fd = new FormData();
+    fd.append('files[]', new Blob([new Uint8Array(buffer)], { type: mime }), filename);
+    const uploadRes = await fetch('https://uguu.se/upload?output=json', {
+      method: 'POST',
+      body: fd,
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!uploadRes.ok) {
+      throw new Error(`Upload uguu gagal (${uploadRes.status}).`);
+    }
+    const payload = (await uploadRes.json().catch(() => null)) as {
+      success?: boolean;
+      files?: Array<{ url?: string; name?: string }>;
+    } | null;
+    const url = typeof payload?.files?.[0]?.url === 'string' ? payload.files[0].url.trim() : '';
+    if (!url) {
+      throw new Error('Gagal mendapatkan tautan uguu.');
+    }
+    return {
+      url,
+      name: payload?.files?.[0]?.name || filename,
+      mime,
+    };
+  };
+
+  const uploadBufferToCatbox = async (
+    buffer: Buffer,
+    mime: string,
+    filename: string
+  ): Promise<ClooudFileInfo> => {
+    const fd = new FormData();
+    fd.append('reqtype', 'fileupload');
+    fd.append('fileToUpload', new Blob([new Uint8Array(buffer)], { type: mime }), filename);
+    const uploadRes = await fetch('https://catbox.moe/user/api.php', {
+      method: 'POST',
+      body: fd,
+      signal: AbortSignal.timeout(20000),
+    });
+    const text = (await uploadRes.text().catch(() => '')).trim();
+    if (!uploadRes.ok || !/^https?:\/\//i.test(text)) {
+      throw new Error(`Upload catbox gagal (${uploadRes.status}).`);
+    }
+    return {
+      url: text,
+      name: filename,
+      mime,
+    };
+  };
+
+  const uploadMediaBufferWithFallback = async (
+    buffer: Buffer,
+    mime: string,
+    finalName: string
+  ): Promise<ClooudFileInfo> => {
+    const uploaders = [
+      () => uploadBufferToClooud(buffer, mime, finalName),
+      () => uploadBufferToTmpfiles(buffer, mime, finalName),
+      () => uploadBufferToUguu(buffer, mime, finalName),
+      () => uploadBufferToCatbox(buffer, mime, finalName),
+    ];
+    let lastErr: unknown = null;
+    for (const attempt of uploaders) {
+      try {
+        return await attempt();
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr instanceof Error ? lastErr : new Error('Semua server upload sedang sibuk.');
   };
 
   app.post(
@@ -8225,16 +8301,7 @@ export function createApp() {
             .slice(0, 40) || 'berkas';
         const finalName = `${safeBase}.${ext}`;
 
-        let fileInfo: ClooudFileInfo | null = null;
-        try {
-          fileInfo = await uploadBufferToClooud(buffer, mime, finalName);
-        } catch (clooudErr) {
-          if (mime.startsWith('image/') && buffer.length <= 6 * 1024 * 1024) {
-            fileInfo = await uploadImageBufferToTmpfiles(buffer, mime, finalName);
-          } else {
-            throw clooudErr;
-          }
-        }
+        const fileInfo = await uploadMediaBufferWithFallback(buffer, mime, finalName);
 
         res.setHeader('Cache-Control', 'no-store');
         res.json({
@@ -8288,12 +8355,7 @@ export function createApp() {
           .slice(0, 32) || 'foto';
       const finalName = `${safeBase}.${ext}`;
 
-      let fileInfo: ClooudFileInfo;
-      try {
-        fileInfo = await uploadBufferToClooud(buffer, mime, finalName);
-      } catch {
-        fileInfo = await uploadImageBufferToTmpfiles(buffer, mime, finalName);
-      }
+      const fileInfo = await uploadMediaBufferWithFallback(buffer, mime, finalName);
 
       res.setHeader('Cache-Control', 'no-store');
       res.json({

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity,
   ArrowLeft,
@@ -118,18 +119,6 @@ function buildInitialValues(tool: ToolDefinition): Record<string, string> {
     vals[f.key] = f.defaultValue ?? '';
   }
   return vals;
-}
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') resolve(reader.result);
-      else reject(new Error('Gagal membaca berkas.'));
-    };
-    reader.onerror = () => reject(new Error('Gagal membaca berkas.'));
-    reader.readAsDataURL(file);
-  });
 }
 
 function scoreMediaQuality(url: string, keyName: string): number {
@@ -537,6 +526,27 @@ export function ToolRunnerView({
   const [searchPage, setSearchPage] = useState<number>(1);
   const outputPanelRef = useRef<HTMLDivElement | null>(null);
   const shouldScrollOutputRef = useRef(false);
+  const localPreviewsRef = useRef<Record<string, { url: string; type: 'image' | 'video' }>>({});
+
+  const revokePreviewUrl = (url?: string) => {
+    if (url && url.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore revoke errors
+      }
+    }
+  };
+
+  useEffect(() => {
+    localPreviewsRef.current = localPreviews;
+  }, [localPreviews]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(localPreviewsRef.current).forEach((item) => revokePreviewUrl(item.url));
+    };
+  }, []);
 
   const isSpecialView =
     tool.kind === 'quran' ||
@@ -565,7 +575,10 @@ export function ToolRunnerView({
     setHlsProgress({});
     setUploadingField(null);
     setUploadError({});
-    setLocalPreviews({});
+    setLocalPreviews((prev) => {
+      Object.values(prev).forEach((item) => revokePreviewUrl(item.url));
+      return {};
+    });
     setLocalFileNames({});
     setLightboxSrc(null);
     setMediaResult((prev) => {
@@ -622,21 +635,31 @@ export function ToolRunnerView({
     file: File | null
   ) => {
     if (!file) return;
-    if (expectedType === 'video' && !file.type.startsWith('video/')) {
+    const isVideoFile =
+      file.type.startsWith('video/') ||
+      (!file.type && /\.(mp4|webm|mov|m4v|3gp|mkv)$/i.test(file.name));
+    const isImageFile =
+      file.type.startsWith('image/') ||
+      (!file.type && /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(file.name));
+
+    if (expectedType === 'video' && !isVideoFile) {
       setUploadError((prev) => ({
         ...prev,
         [field.key]: 'Pilih file video (MP4, WEBM, MOV).',
       }));
       return;
     }
-    if (expectedType === 'image' && !file.type.startsWith('image/')) {
+    if (expectedType === 'image' && !isImageFile) {
       setUploadError((prev) => ({
         ...prev,
         [field.key]: 'Format harus gambar (PNG, JPG, WebP, atau GIF).',
       }));
       return;
     }
-    if (field.accept === 'image/png' && file.type && file.type !== 'image/png') {
+    if (
+      field.accept === 'image/png' &&
+      ((file.type && file.type !== 'image/png') || (!file.type && !/\.png$/i.test(file.name)))
+    ) {
       setUploadError((prev) => ({
         ...prev,
         [field.key]: 'Harap pilih file gambar berformat PNG.',
@@ -659,24 +682,18 @@ export function ToolRunnerView({
     setError('');
 
     try {
-      if (expectedType === 'image') {
-        const dataUrl = await readFileAsDataUrl(file);
-        setLocalPreviews((prev) => ({
+      const previewUrl = URL.createObjectURL(file);
+      setLocalPreviews((prev) => {
+        revokePreviewUrl(prev[field.key]?.url);
+        return {
           ...prev,
-          [field.key]: { url: dataUrl, type: 'image' },
-        }));
-      } else {
-        const objUrl = URL.createObjectURL(file);
-        setLocalPreviews((prev) => ({
-          ...prev,
-          [field.key]: { url: objUrl, type: 'video' },
-        }));
-      }
+          [field.key]: { url: previewUrl, type: expectedType },
+        };
+      });
       setLocalFileNames((prev) => ({ ...prev, [field.key]: file.name }));
 
       if (isLocalConverter && expectedType === 'image') {
-        // Local HD Canvas converters can operate directly without uploading,
-        // unless fallback is needed.
+        // Local HD Canvas converters operate directly on the local blob URL
         return;
       }
 
@@ -694,6 +711,7 @@ export function ToolRunnerView({
   const clearUploadedMedia = (fieldKey: string) => {
     setLocalPreviews((prev) => {
       const next = { ...prev };
+      revokePreviewUrl(next[fieldKey]?.url);
       delete next[fieldKey];
       return next;
     });
@@ -1030,7 +1048,12 @@ export function ToolRunnerView({
   return (
     <div className="space-y-6">
       {/* Tool Header Bar */}
-      <div className="manga-panel manga-crop-panel screentone-light p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.65 }}
+        className="manga-panel manga-crop-panel screentone-light p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#131720] space-y-4"
+      >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#0A0A0A]/15 dark:border-[#2B3444]">
           <button
             type="button"
@@ -1097,7 +1120,7 @@ export function ToolRunnerView({
             </p>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Specialized Full-Width Interactive Views */}
       {tool.kind === 'quran' && <QuranView key={tool.id} />}
@@ -1111,7 +1134,10 @@ export function ToolRunnerView({
       {!isSpecialView && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Panel: Inputs */}
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 30, mass: 0.68, delay: 0.03 }}
             onSubmit={(e) => {
               e.preventDefault();
               void runTool(undefined, true, 1);
@@ -1153,7 +1179,8 @@ export function ToolRunnerView({
                   const localPreview = localPreviews[field.key];
                   const localName = localFileNames[field.key];
                   const fieldUploadErr = uploadError[field.key];
-                  const isPasteable = field.type === 'url' && !field.uploadRequired;
+                  const isPasteable =
+                    (field.type === 'url' || field.mediaType === 'image') && !field.uploadRequired;
 
                   return (
                     <div key={field.key} className="space-y-1.5">
@@ -1282,52 +1309,68 @@ export function ToolRunnerView({
                           </div>
 
                           {fieldUploadErr && (
-                            <p className="text-[11px] font-semibold text-[#38BDF8]">
+                            <motion.p
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="text-[11px] font-semibold text-[#38BDF8]"
+                            >
                               {fieldUploadErr}
-                            </p>
+                            </motion.p>
                           )}
 
-                          {localPreview && (
-                            <div className="flex items-center gap-3 p-2 border border-[#2B3444] bg-[#0C0F14]">
-                              {localPreview.type === 'video' ? (
-                                <video
-                                  src={localPreview.url}
-                                  muted
-                                  playsInline
-                                  preload="metadata"
-                                  className="w-16 h-12 object-cover border border-[#2B3444] shrink-0 bg-black"
-                                />
-                              ) : (
-                                <img
-                                  src={localPreview.url}
-                                  alt={localName || 'Preview foto'}
-                                  className="w-12 h-12 object-cover border border-[#2B3444] shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-bold text-[#E4E8F0] break-all">
-                                  {localName || 'Berkas terpilih'}
-                                </p>
-                                <p className="font-mono text-[10px] text-[#34D399]">
-                                  {isUploading
-                                    ? 'Menyiapkan tautan upload...'
-                                    : isLocalConverter
-                                    ? 'Siap diproses HD'
-                                    : fieldUploadErr
-                                    ? 'Gagal unggah'
-                                    : 'Siap digunakan'}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => clearUploadedMedia(field.key)}
-                                aria-label="Hapus berkas"
-                                className="p-1.5 text-[#8993A6] hover:text-[#38BDF8] cursor-pointer"
+                          <AnimatePresence>
+                            {localPreview && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.97 }}
+                                transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                                className="flex items-center gap-3 p-2 border border-[#2B3444] bg-[#0C0F14]"
                               >
-                                <X className="w-4 h-4" />
-                              </button>
-                            </div>
-                          )}
+                                {localPreview.type === 'video' ? (
+                                  <video
+                                    src={localPreview.url}
+                                    muted
+                                    playsInline
+                                    preload="metadata"
+                                    className="w-16 h-12 object-cover border border-[#2B3444] shrink-0 bg-black"
+                                  />
+                                ) : (
+                                  <img
+                                    src={localPreview.url}
+                                    alt={localName || 'Preview foto'}
+                                    className="w-12 h-12 object-cover border border-[#2B3444] shrink-0"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[11px] font-bold text-[#E4E8F0] break-all">
+                                    {localName || 'Berkas terpilih'}
+                                  </p>
+                                  <p
+                                    className={`font-mono text-[10px] ${
+                                      fieldUploadErr ? 'text-[#FBBF24]' : 'text-[#34D399]'
+                                    }`}
+                                  >
+                                    {isUploading
+                                      ? 'Mengompres & mengunggah...'
+                                      : isLocalConverter
+                                      ? 'Siap diproses HD'
+                                      : fieldUploadErr
+                                      ? 'Gagal unggah — coba pilih ulang atau tempel URL'
+                                      : 'Siap digunakan'}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => clearUploadedMedia(field.key)}
+                                  aria-label="Hapus berkas"
+                                  className="p-1.5 text-[#8993A6] hover:text-[#38BDF8] cursor-pointer"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                       )}
 
@@ -1373,11 +1416,14 @@ export function ToolRunnerView({
                 </>
               )}
             </button>
-          </form>
+          </motion.form>
 
           {/* Right Panel: Output Stage */}
-          <div
+          <motion.div
             ref={outputPanelRef}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 30, mass: 0.68, delay: 0.06 }}
             className="lg:col-span-7 manga-panel manga-crop-panel p-5 sm:p-6 bg-[#FAF8F3] dark:bg-[#0C0F14] screentone-light space-y-4 min-h-[300px] scroll-mt-24"
           >
             <div className="flex items-center justify-between gap-2 border-b-2 border-[#0A0A0A] dark:border-[#2B3444] pb-3 bg-[#FFFFFF] dark:bg-[#131720] -mx-5 -mt-5 sm:-mx-6 sm:-mt-6 px-5 py-3.5 sm:px-6">
@@ -1443,7 +1489,12 @@ export function ToolRunnerView({
 
             {/* Binary Media Result (and Local HD Converters) */}
             {!loading && mediaResult && (
-              <div className="space-y-4">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 30 }}
+                className="space-y-4"
+              >
                 {tool.transparentChecker && !mediaResult.mime.startsWith('video/') && (
                   <div className="flex items-center gap-2">
                     {(
@@ -1556,12 +1607,17 @@ export function ToolRunnerView({
                     {asciiText}
                   </pre>
                 )}
-              </div>
+              </motion.div>
             )}
 
             {/* JSON-Wrapped Image/Video Output Fallback */}
             {!loading && remoteMedia && (
-              <div className="space-y-4">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 30 }}
+                className="space-y-4"
+              >
                 {tool.transparentChecker && remoteMedia.kind === 'image' && (
                   <div className="flex items-center gap-2">
                     {(
@@ -1656,7 +1712,7 @@ export function ToolRunnerView({
                     <span>Buka Link</span>
                   </a>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {/* Raw JSON View */}
@@ -2906,63 +2962,73 @@ export function ToolRunnerView({
                   )}
                 </div>
               )}
-          </div>
+          </motion.div>
         </div>
       )}
 
       {/* HD Image Lightbox */}
-      {lightboxSrc && (
-        <div
-          className="fixed inset-0 z-50 bg-[#05070A]/95 flex flex-col items-center justify-center p-4 sm:p-6"
-          onClick={() => setLightboxSrc(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pratinjau Gambar HD"
-        >
-          <div
-            className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {lightboxSrc && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 bg-[#05070A]/95 flex flex-col items-center justify-center p-4 sm:p-6"
+            onClick={() => setLightboxSrc(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau Gambar HD"
           >
-            <span className="font-mono text-[11px] font-bold text-[#BFC6D4] break-all">
-              {lightboxName}
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              <a
-                href={
-                  lightboxSrc.startsWith('blob:') ||
-                  lightboxSrc.startsWith('/api/nexa/download')
-                    ? lightboxSrc
-                    : buildDownloadUrl(lightboxSrc, lightboxName)
-                }
-                download={lightboxName}
-                className="manga-btn-crimson px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh HD</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setLightboxSrc(null)}
-                aria-label="Tutup pratinjau"
-                className="manga-btn-paper px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-                <span>Tutup</span>
-              </button>
+            <div
+              className="w-full max-w-5xl flex items-center justify-between gap-3 pb-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="font-mono text-[11px] font-bold text-[#BFC6D4] break-all">
+                {lightboxName}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={
+                    lightboxSrc.startsWith('blob:') ||
+                    lightboxSrc.startsWith('/api/nexa/download')
+                      ? lightboxSrc
+                      : buildDownloadUrl(lightboxSrc, lightboxName)
+                  }
+                  download={lightboxName}
+                  className="manga-btn-crimson px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh HD</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxSrc(null)}
+                  aria-label="Tutup pratinjau"
+                  className="manga-btn-paper px-2.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Tutup</span>
+                </button>
+              </div>
             </div>
-          </div>
-          <div
-            className="flex-1 w-full max-w-5xl flex items-center justify-center min-h-0"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={lightboxSrc}
-              alt={lightboxName}
-              className="max-w-full max-h-[82vh] w-auto h-auto object-contain border-2 border-[#2B3444] bg-[#0C0F14]"
-            />
-          </div>
-        </div>
-      )}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+              className="flex-1 w-full max-w-5xl flex items-center justify-center min-h-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={lightboxSrc}
+                alt={lightboxName}
+                className="max-w-full max-h-[82vh] w-auto h-auto object-contain border-2 border-[#2B3444] bg-[#0C0F14]"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -351,6 +351,110 @@ export interface UploadedFileMeta {
   infoUrl?: string;
 }
 
+async function compressLargeImageForUpload(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  // Keep smaller images untouched to preserve exact pixels/transparency;
+  // compress images above 3.2 MB so mobile camera shots never hit Vercel's 4.5 MB body cap.
+  if (file.size <= 3.2 * 1024 * 1024) return file;
+
+  return new Promise((resolve) => {
+    const objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const maxSide = 1920;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        const tw = Math.max(1, Math.round(w * scale));
+        const th = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = tw;
+        canvas.height = th;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(objUrl);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, tw, th);
+        const keepPng = file.type === 'image/png';
+        const tryExport = (mime: string, quality: number, fallbackOnBig: boolean) => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                URL.revokeObjectURL(objUrl);
+                resolve(file);
+                return;
+              }
+              if (fallbackOnBig && blob.size > 3.6 * 1024 * 1024) {
+                tryExport('image/jpeg', 0.84, false);
+                return;
+              }
+              URL.revokeObjectURL(objUrl);
+              const ext = mime === 'image/png' ? 'png' : 'jpg';
+              const base = (file.name || 'image').replace(/\.[^.]+$/, '') || 'image';
+              resolve(new File([blob], `${base}.${ext}`, { type: mime }));
+            },
+            mime,
+            quality
+          );
+        };
+        tryExport(keepPng ? 'image/png' : 'image/jpeg', 0.88, true);
+      } catch {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve(file);
+    };
+    img.src = objUrl;
+  });
+}
+
+async function uploadDirectToTmpfiles(file: File): Promise<UploadedFileMeta> {
+  const fd = new FormData();
+  fd.append('file', file, file.name || 'berkas');
+  const res = await fetch('https://tmpfiles.org/api/v1/upload', {
+    method: 'POST',
+    body: fd,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error(`tmpfiles HTTP ${res.status}`);
+  const payload = (await res.json().catch(() => null)) as { data?: { url?: string } } | null;
+  const pageUrl = typeof payload?.data?.url === 'string' ? payload.data.url.trim() : '';
+  if (!pageUrl) throw new Error('Tautan tmpfiles kosong.');
+  const directUrl = pageUrl.replace(/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i, 'https://tmpfiles.org/dl/');
+  return {
+    url: directUrl,
+    name: file.name,
+    mime: file.type,
+  };
+}
+
+async function uploadDirectToUguu(file: File): Promise<UploadedFileMeta> {
+  const fd = new FormData();
+  fd.append('files[]', file, file.name || 'berkas');
+  const res = await fetch('https://uguu.se/upload?output=json', {
+    method: 'POST',
+    body: fd,
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!res.ok) throw new Error(`uguu HTTP ${res.status}`);
+  const payload = (await res.json().catch(() => null)) as {
+    files?: Array<{ url?: string; name?: string }>;
+  } | null;
+  const url = typeof payload?.files?.[0]?.url === 'string' ? payload.files[0].url.trim() : '';
+  if (!url) throw new Error('Tautan uguu kosong.');
+  return {
+    url,
+    name: payload?.files?.[0]?.name || file.name,
+    mime: file.type,
+  };
+}
+
 export async function uploadMediaForTool(file: File): Promise<UploadedFileMeta> {
   if (file.size === 0) {
     throw new Error('Berkas kosong atau tidak terbaca.');
@@ -359,28 +463,50 @@ export async function uploadMediaForTool(file: File): Promise<UploadedFileMeta> 
     throw new Error('Ukuran berkas maksimal 100 MB.');
   }
 
-  const res = await fetch('/api/nexa/upload-media', {
-    method: 'POST',
-    headers: {
-      'Content-Type': file.type || 'application/octet-stream',
-      'X-Upload-Filename': encodeURIComponent(file.name || 'berkas'),
-    },
-    body: file,
-  });
+  const prepared = await compressLargeImageForUpload(file);
 
-  const body = (await res.json().catch(() => null)) as {
-    ok?: boolean;
-    url?: string;
-    filename?: string;
-    file?: UploadedFileMeta;
-    error?: string;
-  } | null;
+  // Use server endpoint for files safe under serverless 4.5 MB limit
+  if (prepared.size <= 4 * 1024 * 1024) {
+    try {
+      const res = await fetch('/api/nexa/upload-media', {
+        method: 'POST',
+        headers: {
+          'Content-Type': prepared.type || 'application/octet-stream',
+          'X-Upload-Filename': encodeURIComponent(prepared.name || 'berkas'),
+        },
+        body: prepared,
+        signal: AbortSignal.timeout(30000),
+      });
 
-  if (!res.ok || !body?.ok || !body.url) {
-    throw new Error(body?.error || 'Gagal mengunggah berkas. Coba lagi sebentar.');
+      const body = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        url?: string;
+        filename?: string;
+        file?: UploadedFileMeta;
+        error?: string;
+      } | null;
+
+      if (res.ok && body?.ok && body.url) {
+        return body.file || { url: body.url, name: body.filename || prepared.name, mime: prepared.type };
+      }
+    } catch {
+      // Fall through to direct browser upload fallbacks
+    }
   }
 
-  return body.file || { url: body.url, name: body.filename || file.name, mime: file.type };
+  // Fallback directly via browser CORS upload hosts (supports large videos/photos up to 100 MB)
+  for (const directUpload of [
+    () => uploadDirectToTmpfiles(prepared),
+    () => uploadDirectToUguu(prepared),
+  ]) {
+    try {
+      return await directUpload();
+    } catch {
+      // Try next mirror
+    }
+  }
+
+  throw new Error('Gagal mengunggah berkas. Coba lagi sebentar atau tempel URL berkas langsung.');
 }
 
 export async function uploadImageForTool(file: File): Promise<string> {

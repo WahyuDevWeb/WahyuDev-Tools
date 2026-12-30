@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { motion, AnimatePresence, MotionConfig, useScroll, useSpring } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { initSmoothWheelScroll } from './lib/smoothScroll';
 import {
   ArrowRight,
@@ -74,6 +74,28 @@ const SESSION_USER_STORAGE = 'gh_user_cache';
 const CHANNEL_GATE_SESSION_KEY = 'gh_channel_gate_ok';
 const FAVORITES_KEY_PREFIX = 'wd_tool_favorites:';
 const NAV_STATE_STORAGE_KEY = 'wd_nav_state';
+const BOT_WEB_URL = 'https://bot.nexadev.my.id/';
+
+function openBotWeb(): void {
+  try {
+    const stored = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Partial<PersistedNavState>;
+      if (parsed.category === 'bot' || (parsed.toolId && parsed.toolId.startsWith('bot-'))) {
+        window.sessionStorage.setItem(
+          NAV_STATE_STORAGE_KEY,
+          JSON.stringify({ view: 'home', toolId: null, category: 'all' })
+        );
+      }
+    }
+    if (window.location.hash.startsWith('#tool/bot-') || window.location.search.includes('tool=bot-')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  } catch {
+    // Ignore storage/history cleanup errors
+  }
+  window.location.assign(BOT_WEB_URL);
+}
 
 const VALID_APP_VIEWS: ReadonlySet<string> = new Set<AppView>([
   'home',
@@ -93,6 +115,10 @@ interface PersistedNavState {
 
 function readInitialNavState(): PersistedNavState {
   try {
+    const queryTool = new URLSearchParams(window.location.search).get('tool')?.trim();
+    if (queryTool && TOOLS.some((t) => t.id === queryTool)) {
+      return { view: 'tools', toolId: queryTool, category: 'all' };
+    }
     const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
     if (rawHash) {
       if (rawHash.startsWith('tool/')) {
@@ -260,27 +286,58 @@ function writeSavedTemplates(email: string | null | undefined, ids: string[]) {
 
 export default function App() {
   useTheme();
-  const { scrollYProgress } = useScroll();
-  const scrollBarScale = useSpring(scrollYProgress, {
-    stiffness: 420,
-    damping: 36,
-    restDelta: 0.001,
-  });
+  const scrollProgressBarRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number>(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const showScrollTopRef = useRef(false);
 
+  const syncScrollIndicators = useCallback(() => {
+    const docEl = document.documentElement;
+    const scrollTop = window.scrollY ?? docEl.scrollTop ?? 0;
+    const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+    const progress = maxScroll > 2 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0;
+
+    if (scrollProgressBarRef.current) {
+      scrollProgressBarRef.current.style.transform = `scale3d(${progress.toFixed(5)}, 1, 1)`;
+    }
+
+    const nextTop = scrollTop > 360;
+    if (nextTop !== showScrollTopRef.current) {
+      showScrollTopRef.current = nextTop;
+      setShowScrollTop(nextTop);
+    }
+  }, []);
+
+  const scheduleScrollSync = useCallback(() => {
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = 0;
+      syncScrollIndicators();
+    });
+  }, [syncScrollIndicators]);
+
   useEffect(() => {
-    const onScroll = () => {
-      const next = window.scrollY > 360;
-      if (next !== showScrollTopRef.current) {
-        showScrollTopRef.current = next;
-        setShowScrollTop(next);
+    syncScrollIndicators();
+    window.addEventListener('scroll', scheduleScrollSync, { passive: true });
+    window.addEventListener('resize', scheduleScrollSync, { passive: true });
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleScrollSync);
+      ro.observe(document.documentElement);
+      if (document.body) ro.observe(document.body);
+    }
+
+    return () => {
+      window.removeEventListener('scroll', scheduleScrollSync);
+      window.removeEventListener('resize', scheduleScrollSync);
+      if (ro) ro.disconnect();
+      if (scrollRafRef.current) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = 0;
       }
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [scheduleScrollSync, syncScrollIndicators]);
 
   const [authReady, setAuthReady] = useState(false);
   const [splashMounted, setSplashMounted] = useState(true);
@@ -1094,6 +1151,11 @@ export default function App() {
 
   const openTool = useCallback(
     (tool: ToolDefinition) => {
+      if (tool.category === 'bot') {
+        setMobileMenuOpen(false);
+        openBotWeb();
+        return;
+      }
       const next: PersistedNavState = {
         view: 'tools',
         toolId: tool.id,
@@ -1110,6 +1172,11 @@ export default function App() {
 
   const selectToolCategory = useCallback(
     (cat: 'all' | ToolCategoryId) => {
+      if (cat === 'bot') {
+        setMobileMenuOpen(false);
+        openBotWeb();
+        return;
+      }
       const next: PersistedNavState = { view: 'tools', toolId: null, category: cat };
       pushNavHistory(next);
       setToolCategoryFilter(cat);
@@ -1543,10 +1610,27 @@ export default function App() {
     [pushNavHistory]
   );
 
+  useEffect(() => {
+    scheduleScrollSync();
+  }, [view, activeTool?.id, toolCategoryFilter, filteredTools.length, searchQuery, scheduleScrollSync]);
+
+  useEffect(() => {
+    if (!authReady || !sessionUser || needsChannelGate) return;
+    if (activeTool?.category === 'bot' || toolCategoryFilter === 'bot') {
+      setActiveTool(null);
+      setToolCategoryFilter('all');
+      setView('home');
+      openBotWeb();
+    }
+  }, [authReady, sessionUser, needsChannelGate, activeTool, toolCategoryFilter]);
+
   const userInitial = (sessionUser?.name?.trim()?.[0] || sessionUser?.email?.[0] || 'K').toUpperCase();
 
   return (
-    <MotionConfig reducedMotion="user" transition={{ ease: [0.22, 1, 0.36, 1], duration: 0.2 }}>
+    <MotionConfig
+      reducedMotion="user"
+      transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.68 }}
+    >
       {splashMounted && <BrandSplash ready={authReady} onFinished={handleSplashFinished} />}
 
       {!authReady ? (
@@ -1571,11 +1655,12 @@ export default function App() {
         <div className="min-h-screen flex flex-col relative text-[#0A0A0A] dark:text-[#E6E9EF] overflow-x-clip manga-page-bg">
           <VideoBackground />
 
-          {/* Top Scroll Progress Bar */}
-          <motion.div
+          {/* Top Scroll Progress Bar (Direct 120fps GPU Composited) */}
+          <div
+            ref={scrollProgressBarRef}
             aria-hidden="true"
-            style={{ scaleX: scrollBarScale }}
-            className="fixed top-0 inset-x-0 h-[3px] bg-[#0077FF] origin-left z-50 pointer-events-none"
+            style={{ transform: 'scale3d(0, 1, 1)' }}
+            className="fixed top-0 inset-x-0 h-[3.5px] bg-gradient-to-r from-[#0077FF] via-[#00A3FF] to-[#00D4FF] shadow-[0_0_10px_rgba(0,212,255,0.6)] origin-left z-50 pointer-events-none will-change-transform"
           />
 
           {/* Compact Ink Status Bar with Real-Time Online Counter */}
@@ -1678,18 +1763,27 @@ export default function App() {
                 {navItems.map((item) => {
                   const active = view === item.id;
                   return (
-                    <button
+                    <motion.button
                       key={item.id}
                       type="button"
+                      whileHover={{ y: -1.5 }}
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => navigateTo(item.id)}
-                      className={`manga-tap px-3.5 py-2 text-xs font-bold border-2 whitespace-nowrap cursor-pointer ${
+                      className={`relative px-3.5 py-2 text-xs font-bold border-2 whitespace-nowrap cursor-pointer transition-colors ${
                         active
-                          ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF]'
+                          ? 'text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF]'
                           : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] hover:bg-white dark:hover:bg-[#12151B]'
                       }`}
                     >
-                      {item.label}
-                    </button>
+                      {active && (
+                        <motion.span
+                          layoutId="wd-nav-active"
+                          transition={{ type: 'spring', stiffness: 520, damping: 34, mass: 0.6 }}
+                          className="absolute inset-0 bg-[#0A0A0A] dark:bg-[#1E2430] -z-0"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </motion.button>
                   );
                 })}
               </nav>
@@ -1864,15 +1958,20 @@ export default function App() {
               {view === 'home' && !activeTool && (
                 <motion.div
                   key="view-home"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                   className="space-y-8 sm:space-y-12 min-w-0"
                 >
                   {/* Editorial Manga Hero */}
                   <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch min-w-0">
-                    <div className="order-2 lg:order-1 lg:col-span-7 manga-panel manga-crop-panel manga-speedlines bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0">
+                    <motion.div
+                      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.68 }}
+                      className="order-2 lg:order-1 lg:col-span-7 manga-panel manga-crop-panel manga-speedlines bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-6 screentone-light min-w-0 mr-[5px] sm:mr-0"
+                    >
                       <div className="space-y-3.5 sm:space-y-4">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
                           <span className="text-[#0077FF] dark:text-[#38BDF8]">Langsung di browser</span>
@@ -1924,10 +2023,15 @@ export default function App() {
                           <span>Al-Quran Audio</span>
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
 
                     {/* Featured Tankōbon Manga Panel */}
-                    <div className="order-1 lg:order-2 lg:col-span-5 manga-panel manga-crop-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[260px] sm:min-h-[320px] flex flex-col justify-end group mr-[5px] sm:mr-0">
+                    <motion.div
+                      initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 440, damping: 32, mass: 0.68, delay: 0.05 }}
+                      className="order-1 lg:order-2 lg:col-span-5 manga-panel manga-crop-panel bg-[#0A0A0A] text-[#FAF8F3] overflow-hidden relative min-h-[260px] sm:min-h-[320px] flex flex-col justify-end group mr-[5px] sm:mr-0"
+                    >
                       <img
                         src={ASSETS.mangaComicCoverCoder}
                         alt="Ilustrasi Manga WahyuDev Tools"
@@ -1954,17 +2058,14 @@ export default function App() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            const botStiker = TOOLS.find((t) => t.id === 'bot-stiker');
-                            if (botStiker) openTool(botStiker);
-                          }}
+                          onClick={() => openBotWeb()}
                           className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#0077FF] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#005CE6] transition-colors"
                         >
                           <span>Coba Bot Stiker WA</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   </section>
 
                   {/* 4 Quick Access Strip */}
@@ -1972,17 +2073,27 @@ export default function App() {
                     {[
                       { id: 'islami-quran', label: 'Al-Quran Audio', sub: '114 Surah + Murottal', color: '#0F7B53' },
                       { id: 'komiku-reader', label: 'Komiku Reader', sub: 'Baca Manga & Manhwa', color: '#0077FF' },
-                      { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Kirim ke WA & Saluran', color: '#0A0A0A' },
+                      { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Buka Web Bot Resmi', color: '#0A0A0A' },
                       { id: 'dl-tiktok', label: 'TikTok Downloader', sub: 'Tanpa Watermark', color: '#0077FF' },
-                    ].map((quick) => {
+                    ].map((quick, idx) => {
                       const target = TOOLS.find((t) => t.id === quick.id);
                       if (!target) return null;
                       return (
-                        <button
+                        <motion.button
                           key={quick.id}
                           type="button"
+                          initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 460,
+                            damping: 30,
+                            delay: 0.06 + idx * 0.035,
+                          }}
+                          whileHover={{ y: -3, x: -2 }}
+                          whileTap={{ scale: 0.97 }}
                           onClick={() => openTool(target)}
-                          className="manga-card p-4 text-left flex items-center gap-3 cursor-pointer group"
+                          className="manga-card-motion p-4 text-left flex items-center gap-3 cursor-pointer group"
                         >
                           <div
                             className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]"
@@ -1998,7 +2109,7 @@ export default function App() {
                               {quick.sub}
                             </div>
                           </div>
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </section>
@@ -2020,17 +2131,28 @@ export default function App() {
                       </button>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                      {TOOL_CATEGORIES.map((cat) => {
+                      {TOOL_CATEGORIES.map((cat, idx) => {
                         const count = TOOLS.filter((t) => t.category === cat.id).length;
                         return (
-                          <button
+                          <motion.button
                             key={cat.id}
                             type="button"
+                            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                            viewport={{ once: true, amount: 0.12 }}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 450,
+                              damping: 30,
+                              delay: Math.min(idx * 0.025, 0.2),
+                            }}
+                            whileHover={{ y: -3, x: -2 }}
+                            whileTap={{ scale: 0.97 }}
                             onClick={() => {
                               setSearchQuery('');
                               selectToolCategory(cat.id);
                             }}
-                            className="manga-card p-4 text-left space-y-2 cursor-pointer group"
+                            className="manga-card-motion p-4 text-left space-y-2 cursor-pointer group"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
@@ -2042,9 +2164,9 @@ export default function App() {
                               {cat.shortLabel}
                             </div>
                             <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
-                              {count} tools siap pakai
+                              {cat.id === 'bot' ? 'Buka Web Bot →' : `${count} tools siap pakai`}
                             </div>
-                          </button>
+                          </motion.button>
                         );
                       })}
                     </div>
@@ -2088,10 +2210,10 @@ export default function App() {
               {view === 'tools' && activeTool && (
                 <motion.div
                   key={`tool-${activeTool.id}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.16 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                 >
                   <ToolRunnerView
                     tool={activeTool}
@@ -2106,10 +2228,10 @@ export default function App() {
               {view === 'tools' && !activeTool && (
                 <motion.div
                   key="view-tools"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                   className="space-y-6"
                 >
                   <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -2135,34 +2257,50 @@ export default function App() {
 
                   {/* Category Filter Tabs */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => selectToolCategory('all')}
-                      className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors ${
+                      className={`relative px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors ${
                         toolCategoryFilter === 'all'
-                          ? 'bg-[#0077FF] text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
+                          ? 'text-white shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]'
                           : 'bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
                       }`}
                     >
-                      Semua ({TOOLS.length})
-                    </button>
+                      {toolCategoryFilter === 'all' && (
+                        <motion.span
+                          layoutId="wd-cat-active"
+                          transition={{ type: 'spring', stiffness: 520, damping: 34, mass: 0.6 }}
+                          className="absolute inset-0 bg-[#0077FF] -z-0"
+                        />
+                      )}
+                      <span className="relative z-10">Semua ({TOOLS.length})</span>
+                    </motion.button>
                     {TOOL_CATEGORIES.map((cat) => {
                       const count = TOOLS.filter((t) => t.category === cat.id).length;
                       const active = toolCategoryFilter === cat.id;
                       return (
-                        <button
+                        <motion.button
                           key={cat.id}
                           type="button"
+                          whileTap={{ scale: 0.96 }}
                           onClick={() => selectToolCategory(cat.id)}
-                          className={`px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                          className={`relative px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                             active
-                              ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#0077FF]'
+                              ? 'text-[#FAF8F3] dark:text-[#E6E9EF] shadow-[2px_2px_0px_#0077FF]'
                               : 'bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D]'
                           }`}
                         >
-                          <ToolIcon name={cat.icon} className="w-3.5 h-3.5" />
-                          <span>{cat.shortLabel} ({count})</span>
-                        </button>
+                          {active && (
+                            <motion.span
+                              layoutId="wd-cat-active"
+                              transition={{ type: 'spring', stiffness: 520, damping: 34, mass: 0.6 }}
+                              className="absolute inset-0 bg-[#0A0A0A] dark:bg-[#1E2430] -z-0"
+                            />
+                          )}
+                          <ToolIcon name={cat.icon} className="w-3.5 h-3.5 relative z-10" />
+                          <span className="relative z-10">{cat.shortLabel} ({count})</span>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -2239,10 +2377,10 @@ export default function App() {
               {view === 'saved' && (
                 <motion.div
                   key="view-saved"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                   className="space-y-6"
                 >
                   <div className="border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-4 space-y-1">
@@ -2290,10 +2428,10 @@ export default function App() {
               {view === 'vip' && (
                 <motion.div
                   key="view-vip"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                 >
                   <TopUpView
                     authHeader={authHeader}
@@ -2314,10 +2452,10 @@ export default function App() {
               {view === 'about' && (
                 <motion.div
                   key="view-about"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                 >
                   <AboutDeveloperSection
                     totalTemplates={TOOLS.length}
@@ -2329,10 +2467,10 @@ export default function App() {
               {view === 'admin' && isAdmin && (
                 <motion.div
                   key="view-admin"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                 >
                   <AdminDashboardView
                     authHeader={authHeader}
@@ -2348,10 +2486,10 @@ export default function App() {
               {view === 'profile' && (
                 <motion.div
                   key="view-profile"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.65 }}
                 >
                   <ProfileView
                     user={sessionUser}
@@ -2474,11 +2612,18 @@ const ToolCard = memo(function ToolCard({
   onSelect: (tool: ToolDefinition) => void;
 }) {
   const cat = CATEGORY_MAP[tool.category];
+  const isBot = tool.category === 'bot';
 
   return (
-    <div
+    <motion.div
       role="button"
       tabIndex={0}
+      initial={{ opacity: 0, y: 14, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.65 }}
+      whileHover={{ y: -3, x: -2 }}
+      whileTap={{ scale: 0.98 }}
       onClick={() => onSelect(tool)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -2486,7 +2631,7 @@ const ToolCard = memo(function ToolCard({
           onSelect(tool);
         }
       }}
-      className="manga-card manga-crop-panel screentone-light cv-auto p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
+      className="manga-card-motion manga-crop-panel screentone-light p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
     >
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#25344D]/80 font-mono text-[9px] font-bold tracking-wider uppercase text-[#8499B8]">
@@ -2557,11 +2702,18 @@ const ToolCard = memo(function ToolCard({
             <span>Gratis</span>
           )}
         </span>
-        <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">
-          <span>Buka</span>
-          <Play className="w-3 h-3 fill-[#0077FF]" />
-        </span>
+        {isBot ? (
+          <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">
+            <span>Buka Web Bot</span>
+            <ExternalLink className="w-3 h-3" />
+          </span>
+        ) : (
+          <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">
+            <span>Buka</span>
+            <Play className="w-3 h-3 fill-[#0077FF]" />
+          </span>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 });

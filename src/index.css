@@ -315,6 +315,25 @@
   transform: translate3d(2px, 2px, 0) scale3d(0.98, 0.98, 1);
 }
 
+.manga-card-motion {
+  background: var(--wd-sheet);
+  color: var(--wd-ink);
+  border: 2px solid var(--wd-border);
+  box-shadow: 4px 4px 0px var(--wd-shadow);
+  contain: layout style;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  transition: background-color 110ms ease,
+    border-color 110ms ease,
+    box-shadow 110ms ease;
+}
+
+.manga-card-motion:hover {
+  background: var(--wd-sheet-hover);
+  border-color: #0095ff;
+  box-shadow: 6px 6px 0px #0077ff;
+}
+
 /* Manga Hanko Stamp (small red seal mark) */
 .manga-stamp {
   background: var(--wd-crimson);
