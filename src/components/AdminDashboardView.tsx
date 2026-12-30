@@ -13,7 +13,6 @@ import {
   Copy,
   Crown,
   Download,
-  ExternalLink,
   Eye,
   EyeOff,
   Gauge,
@@ -247,22 +246,6 @@ interface NexaAccountStatusView {
     totalRequestsCount: number | null;
     successRequestsCount: number | null;
   } | null;
-}
-
-interface AiBotConfigView {
-  configured: boolean;
-  provider: 'auto' | 'openrouter' | 'groq' | 'gemini';
-  detectedProvider: 'openrouter' | 'groq' | 'gemini' | null;
-  model: string;
-  defaultModel: string;
-  keyMasked: string;
-  keyLength: number;
-  source: 'admin-panel' | 'env' | 'none';
-  updatedAt: string | null;
-  lastTestAt: string | null;
-  lastTestOk: boolean | null;
-  lastTestError: string | null;
-  lastTestModel: string | null;
 }
 
 function getWibResetClock(
@@ -521,17 +504,11 @@ export function AdminDashboardView({
   const prevPendingTopUpsRef = useRef<number | null>(null);
   const [updatingVipEmail, setUpdatingVipEmail] = useState<string | null>(null);
 
-  // Assistant WahyuDev Tools — Optional Free-Tier Conversational AI API Key / Token Config
-  const [aiBotConfig, setAiBotConfig] = useState<AiBotConfigView | null>(null);
-  const [aiBotProvider, setAiBotProvider] = useState<'auto' | 'openrouter' | 'groq' | 'gemini'>('auto');
-  const [aiBotModel, setAiBotModel] = useState('');
-  const [aiBotApiKey, setAiBotApiKey] = useState('');
-  const [aiBotShowKey, setAiBotShowKey] = useState(false);
-  const [aiBotSaving, setAiBotSaving] = useState(false);
+  // Assistant WahyuDev Tools — Single Free Fast AI Engine
   const [aiBotTesting, setAiBotTesting] = useState(false);
   const [aiBotError, setAiBotError] = useState('');
   const [aiBotPreview, setAiBotPreview] = useState('');
-  const [aiBotGuideOpen, setAiBotGuideOpen] = useState(false);
+  const [aiBotLatencyMs, setAiBotLatencyMs] = useState<number | null>(null);
 
   // Live Status toggles
   const [togglingStatus, setTogglingStatus] = useState(false);
@@ -1008,77 +985,11 @@ export function AdminDashboardView({
     }
   };
 
-  const loadAiBotConfig = useCallback(async () => {
-    try {
-      const resp = await fetch('/api/admin/ai-bot-config', {
-        cache: 'no-store',
-        credentials: 'same-origin',
-        headers: buildHeaders(),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (resp.ok && data.config) {
-        const cfg = data.config as AiBotConfigView;
-        setAiBotConfig(cfg);
-        setAiBotProvider(cfg.provider || 'auto');
-        setAiBotModel(cfg.model || '');
-      }
-    } catch {
-      // Ignore silent load error
-    }
-  }, [buildHeaders]);
-
-  const handleSaveAiBotConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const keyTrim = aiBotApiKey.trim();
-    if (!keyTrim && aiBotConfig?.source !== 'admin-panel') {
-      setAiBotError('Masukkan API Key / Token terlebih dahulu (lihat panduan link gratis di bawah jika belum punya).');
-      return;
-    }
-    setAiBotSaving(true);
-    setAiBotError('');
-    setAiBotPreview('');
-    try {
-      const resp = await fetch('/api/admin/ai-bot-config', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          ...buildHeaders(),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          provider: aiBotProvider,
-          model: aiBotModel.trim(),
-          apiKey: keyTrim || undefined,
-          runTest: true,
-        }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) {
-        setAiBotError(data.error || 'Gagal menyimpan token Assistant AI.');
-        return;
-      }
-      const cfg = data.config as AiBotConfigView;
-      setAiBotConfig(cfg);
-      setAiBotApiKey('');
-      if (data.testOk === false && data.testError) {
-        setAiBotError(`Token tersimpan, namun tes koneksi gagal: ${data.testError}`);
-      } else {
-        setBanner({
-          type: 'ok',
-          text: `Token Assistant WahyuDev Tools aktif (${cfg.detectedProvider?.toUpperCase() || 'AI'}) dan siap diajak ngobrol di Live Chat.`,
-        });
-      }
-    } catch {
-      setAiBotError('Gagal menghubungi server saat menyimpan token Assistant AI.');
-    } finally {
-      setAiBotSaving(false);
-    }
-  };
-
   const handleTestAiBotConnection = async () => {
     setAiBotTesting(true);
     setAiBotError('');
     setAiBotPreview('');
+    setAiBotLatencyMs(null);
     try {
       const resp = await fetch('/api/admin/ai-bot-config/test', {
         method: 'POST',
@@ -1086,9 +997,9 @@ export function AdminDashboardView({
         headers: buildHeaders(),
       });
       const data = await resp.json().catch(() => ({}));
-      if (data.config) setAiBotConfig(data.config as AiBotConfigView);
+      if (typeof data.latencyMs === 'number') setAiBotLatencyMs(data.latencyMs);
       if (!resp.ok || !data.ok) {
-        setAiBotError(data.error || 'Tes koneksi token gagal. Periksa token atau kuota provider.');
+        setAiBotError(data.error || 'Tes respons Assistant AI gagal.');
         return;
       }
       setAiBotPreview(String(data.replyPreview || 'Assistant siap diajak ngobrol!'));
@@ -1099,42 +1010,10 @@ export function AdminDashboardView({
     }
   };
 
-  const handleClearAiBotToken = async () => {
-    setAiBotSaving(true);
-    setAiBotError('');
-    setAiBotPreview('');
-    try {
-      const resp = await fetch('/api/admin/ai-bot-config', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          ...buildHeaders(),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ clearKey: true }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (resp.ok && data.ok) {
-        setAiBotConfig(data.config as AiBotConfigView);
-        setAiBotApiKey('');
-        setAiBotModel('');
-        setBanner({
-          type: 'ok',
-          text: 'Token Assistant tersimpan di Admin Panel berhasil dihapus.',
-        });
-      }
-    } catch {
-      setAiBotError('Gagal menghapus token Assistant AI.');
-    } finally {
-      setAiBotSaving(false);
-    }
-  };
-
   useEffect(() => {
     loadOverview(false);
     loadVipOrders();
     void loadNexaAccountStatus(true, true);
-    void loadAiBotConfig();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         loadOverview(true);
@@ -1149,7 +1028,7 @@ export function AdminDashboardView({
       window.clearInterval(timer);
       window.clearInterval(nexaAccountTimer);
     };
-  }, [loadOverview, loadVipOrders, loadNexaAccountStatus, loadAiBotConfig]);
+  }, [loadOverview, loadVipOrders, loadNexaAccountStatus]);
 
   useEffect(() => {
     if (adminTab === 'vip') {
@@ -2348,33 +2227,53 @@ export function AdminDashboardView({
             </form>
           </div>
 
-          {/* Assistant WahyuDev Tools — Conversational AI API Key / Token Card */}
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5 mt-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
+          {/* Assistant WahyuDev Tools — Single Free Fast AI Status Card */}
+          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-4 mt-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
               <div className="space-y-1.5 min-w-0">
                 <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8]">
                   <Bot className="w-4 h-4" />
-                  <span>Live Chat AI · Multi-Turn Ngobrol</span>
+                  <span>Live Chat AI · 1 Engine Aktif</span>
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  Token / API Key Assistant WahyuDev Tools
+                  Assistant WahyuDev Tools
                 </h2>
                 <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
-                  Bot obrolan{' '}
-                  <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">Assistant WahyuDev Tools</strong>{' '}
-                  otomatis aktif gratis tanpa batas memakai{' '}
-                  <strong className="text-[#0F7B53] dark:text-[#34D399]">Pollinations AI (tanpa token)</strong>{' '}
-                  serta dilindungi penjaga privasi website ketat. Opsional: pasang API Key gratis (OpenRouter, Groq, atau Google Gemini) di bawah bila ingin kecepatan ekstra.
+                  Memakai 1 AI obrolan gratis, cepat, dan tanpa limit (otomatis aktif tanpa token hanya saat Admin Offline). Seluruh pesan disaring 3 lapis agar privasi website dan data pengguna tidak bocor.
                 </p>
               </div>
-              <button
+              <motion.button
                 type="button"
-                onClick={() => setAiBotGuideOpen((v) => !v)}
-                className="manga-btn-paper px-3.5 py-2 text-xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start"
+                disabled={aiBotTesting}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={() => void handleTestAiBotConnection()}
+                className="manga-btn-crimson px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60 self-start"
               >
-                {aiBotGuideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                <span>Cara Ambil Token &amp; Link</span>
-              </button>
+                {aiBotTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
+                <span>{aiBotTesting ? 'Mengetes...' : 'Tes Obrolan'}</span>
+              </motion.button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3.5 space-y-1">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#34D399]">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Gratis, Cepat &amp; Tanpa Limit</span>
+                </div>
+                <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
+                  Siap diajak ngobrol santai dalam Bahasa Indonesia dengan konteks percakapan singkat tanpa perlu daftar atau pasang API Key.
+                </p>
+              </div>
+              <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3.5 space-y-1">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Penjaga Privasi 3 Lapis</span>
+                </div>
+                <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
+                  Blokir pertanyaan rahasia, sensor email/nomor/token sebelum dikirim, dan bersihkan balasan dari bocoran internal maupun link promosi.
+                </p>
+              </div>
             </div>
 
             {aiBotError && (
@@ -2386,196 +2285,18 @@ export function AdminDashboardView({
 
             {aiBotPreview && (
               <div className="bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs space-y-1">
-                <div className="font-mono text-[10px] font-bold uppercase flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Tes Obrolan Berhasil</span>
+                <div className="font-mono text-[10px] font-bold uppercase flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Tes Obrolan Berhasil</span>
+                  </span>
+                  {aiBotLatencyMs !== null && (
+                    <span className="tabular-nums">{(aiBotLatencyMs / 1000).toFixed(2)} dtk</span>
+                  )}
                 </div>
                 <p className="font-medium leading-relaxed">{aiBotPreview}</p>
               </div>
             )}
-
-            {/* Expandable Guide with Free Official Links */}
-            {aiBotGuideOpen && (
-              <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4 space-y-3 text-xs">
-                <div className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  Pilih salah satu link resmi di bawah untuk membuat API Key / Token:
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">1. OpenRouter (Gratis DeepSeek V3/R1)</span>
-                      <span className="px-1.5 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold">GRATIS</span>
-                    </div>
-                    <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Daftar gratis (Google/GitHub) → buka menu Keys → klik Create API Key → salin token (awalan <code className="font-mono">sk-or-v1-...</code>).
-                    </p>
-                    <a
-                      href="https://openrouter.ai/keys"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
-                    >
-                      <span>https://openrouter.ai/keys</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">2. Groq API (Gratis &amp; Super Cepat)</span>
-                      <span className="px-1.5 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold">GRATIS</span>
-                    </div>
-                    <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Login dengan Google → klik Create API Key → salin token (awalan <code className="font-mono">gsk_...</code>). Respon instan kurang dari 1 detik.
-                    </p>
-                    <a
-                      href="https://console.groq.com/keys"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
-                    >
-                      <span>https://console.groq.com/keys</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">3. Google AI Studio (Gemini Gratis)</span>
-                      <span className="px-1.5 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold">GRATIS</span>
-                    </div>
-                    <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Login akun Google → klik Create API key → salin token (awalan <code className="font-mono">AIza...</code>).
-                    </p>
-                    <a
-                      href="https://aistudio.google.com/apikey"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
-                    >
-                      <span>https://aistudio.google.com/apikey</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">4. Pollinations AI (Bawaan Aktif)</span>
-                      <span className="px-1.5 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold">GRATIS</span>
-                    </div>
-                    <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Sudah otomatis aktif di website tanpa perlu daftar, tanpa token, dan tanpa limit. Bot juga otomatis menjaga privasi data internal website.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Token Form */}
-            <form onSubmit={handleSaveAiBotConfig} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4">
-              <div className="md:col-span-4 space-y-1.5">
-                <label className="font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] block">
-                  PROVIDER AI
-                </label>
-                <select
-                  value={aiBotProvider}
-                  onChange={(e) =>
-                    setAiBotProvider(
-                      e.target.value as 'auto' | 'openrouter' | 'groq' | 'gemini'
-                    )
-                  }
-                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
-                >
-                  <option value="auto">Auto Deteksi dari Awalan Token</option>
-                  <option value="openrouter">OpenRouter (Gratis DeepSeek/Llama)</option>
-                  <option value="groq">Groq (Gratis Cepat)</option>
-                  <option value="gemini">Google Gemini (Gratis)</option>
-                </select>
-              </div>
-
-              <div className="md:col-span-8 space-y-1.5">
-                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  <span>API KEY / TOKEN CHAT</span>
-                  <span className={aiBotConfig?.configured ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>
-                    {aiBotConfig?.configured ? 'TERSIMPAN AMAN' : 'TEMPEL TOKEN DI SINI'}
-                  </span>
-                </label>
-                <div className="relative">
-                  <input
-                    type={aiBotShowKey ? 'text' : 'password'}
-                    value={aiBotApiKey}
-                    onChange={(e) => setAiBotApiKey(e.target.value)}
-                    placeholder={
-                      aiBotConfig?.source === 'admin-panel'
-                        ? '•••••••• (kosongkan jika tidak ganti token)'
-                        : 'Tempel API Key gratis: sk-or-v1-... / gsk_... / AIza...'
-                    }
-                    autoComplete="off"
-                    className="manga-input w-full pr-9 pl-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setAiBotShowKey((v) => !v)}
-                    aria-label={aiBotShowKey ? 'Sembunyikan token' : 'Tampilkan token'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52504A] dark:text-[#8B95A7] hover:text-[#0A0A0A] dark:hover:text-[#E6E9EF] cursor-pointer"
-                  >
-                    {aiBotShowKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="md:col-span-12 space-y-1.5">
-                <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  <span>MODEL AI (OPSIONAL — KOSONGKAN UNTUK OTOMATIS)</span>
-                  <span className="text-[#52504A] dark:text-[#8B95A7]">
-                    Default: {aiBotConfig?.defaultModel || 'deepseek/deepseek-chat-v3-0324:free'}
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  value={aiBotModel}
-                  onChange={(e) => setAiBotModel(e.target.value)}
-                  placeholder="Kosongkan untuk otomatis, atau isi misal: llama-3.3-70b-versatile / gemini-2.5-flash"
-                  autoComplete="off"
-                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
-                />
-              </div>
-
-              <div className="md:col-span-12 flex flex-wrap items-center gap-2.5 pt-0.5">
-                <motion.button
-                  type="submit"
-                  disabled={aiBotSaving || aiBotTesting}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="manga-btn-crimson flex-1 min-w-[180px] py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {aiBotSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-                  <span>{aiBotSaving ? 'Menyimpan & Mengetes...' : 'Simpan & Aktifkan Token'}</span>
-                </motion.button>
-
-                <button
-                  type="button"
-                  disabled={aiBotSaving || aiBotTesting || !aiBotConfig?.configured}
-                  onClick={() => void handleTestAiBotConnection()}
-                  className="manga-btn-paper py-2.5 px-4 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  {aiBotTesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
-                  <span>Tes Obrolan</span>
-                </button>
-
-                {aiBotConfig?.source === 'admin-panel' && (
-                  <button
-                    type="button"
-                    disabled={aiBotSaving || aiBotTesting}
-                    onClick={() => void handleClearAiBotToken()}
-                    className="manga-btn-paper py-2.5 px-3.5 text-xs text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus Token</span>
-                  </button>
-                )}
-              </div>
-            </form>
           </div>
         </section>
         )}

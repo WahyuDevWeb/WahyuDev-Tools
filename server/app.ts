@@ -4947,14 +4947,11 @@ export function createApp() {
       if (shouldBotReply) {
         let replyText = '';
         if (text) {
-          const aiState = await readAiBotState();
-          const credentials = resolveEffectiveAiBotCredentials(aiState);
           replyText = await generateDeepSeekBotReply({
             userMessage: text,
             userName: req.authedUser.name,
             adminOnline: false,
             history: threadHistory,
-            credentials,
           });
         } else if (imageUrl) {
           replyText =
@@ -9384,42 +9381,19 @@ export function createApp() {
     requireAdmin,
     async (_req: AuthedRequest, res: Response) => {
       try {
-        const stored = await readAiBotState(true);
-        const creds = resolveEffectiveAiBotCredentials(stored);
-        if (!creds) {
-          res.status(400).json({
-            ok: false,
-            error: 'Belum ada API Key / Token Assistant AI yang tersimpan di Admin Panel maupun Env Server.',
-          });
-          return;
-        }
-
-        const testRes = await testAssistantBotConnection(creds);
-        if (stored) {
-          const updated: AiBotStoredState = {
-            ...stored,
-            lastTestAt: new Date().toISOString(),
-            lastTestOk: testRes.ok,
-            lastTestError: testRes.ok ? null : testRes.error || 'Tes koneksi gagal.',
-            lastTestModel: testRes.modelUsed,
-          };
-          await writeAiBotState(updated);
-          flushStoreSync();
-        }
-
+        const testRes = await testAssistantBotConnection();
         setNoStoreHeaders(res);
         res.json({
           ok: testRes.ok,
-          provider: creds.provider,
           model: testRes.modelUsed,
+          latencyMs: testRes.latencyMs,
           replyPreview: testRes.text,
-          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi provider AI.',
-          config: buildAiBotAdminView(await readAiBotState()),
+          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi layanan AI.',
         });
       } catch {
         res.status(500).json({
           ok: false,
-          error: 'Gagal menguji koneksi Assistant AI.',
+          error: 'Gagal menguji respons Assistant AI.',
         });
       }
     }
