@@ -1182,9 +1182,11 @@ export default function App() {
       });
       if (!resp.ok) return;
       const data = await resp.json();
-      const list = (Array.isArray(data.notifications) ? data.notifications : []) as AppNotificationItem[];
+      const list = (Array.isArray(data.notifications) ? data.notifications : []).filter(
+        (n: AppNotificationItem) => n.type !== 'chat'
+      ) as AppNotificationItem[];
       setNotifications(list);
-      const nextUnreadNotif = Number(data.unreadCount || 0);
+      const nextUnreadNotif = list.filter((n) => !n.read).length;
       const nextUnreadChat = Number(data.unreadChatCount || 0);
       setUnreadNotifCount((prev) => (prev === nextUnreadNotif ? prev : nextUnreadNotif));
       setUnreadChatCount((prev) => (prev === nextUnreadChat ? prev : nextUnreadChat));

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  ArrowLeft,
   Bot,
+  Clock,
   ImagePlus,
   Loader2,
   Power,
@@ -32,7 +34,11 @@ export interface ChatThreadItem {
   name: string;
   lastText: string;
   lastAt: string;
+  lastSenderRole?: 'admin' | 'user' | 'ai';
   unreadCount: number;
+  waitingReply?: boolean;
+  waitingSince?: string | null;
+  queueNumber?: number | null;
 }
 
 interface LiveChatDrawerProps {
@@ -61,6 +67,9 @@ export function LiveChatDrawer({
   onChatRead,
 }: LiveChatDrawerProps) {
   const [threads, setThreads] = useState<ChatThreadItem[]>([]);
+  const [totalQueue, setTotalQueue] = useState<number>(0);
+  const [myQueueNumber, setMyQueueNumber] = useState<number | null>(null);
+  const [mobileShowList, setMobileShowList] = useState<boolean>(false);
   const [activeEmail, setActiveEmail] = useState<string>('');
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [draft, setDraft] = useState('');
@@ -85,9 +94,13 @@ export function LiveChatDrawer({
         initialTargetEmail.toLowerCase() !== currentUserEmail.toLowerCase()
       ) {
         setActiveEmail(initialTargetEmail.toLowerCase());
+        setMobileShowList(false);
+      } else {
+        setMobileShowList(true);
       }
     } else {
       setActiveEmail(currentUserEmail.toLowerCase());
+      setMobileShowList(false);
     }
   }, [open, isAdmin, initialTargetEmail, currentUserEmail]);
 
@@ -111,6 +124,11 @@ export function LiveChatDrawer({
           (t) => t.email.toLowerCase() !== currentUserEmail.toLowerCase()
         );
         setThreads(filtered);
+        setTotalQueue(
+          typeof data.totalQueue === 'number'
+            ? data.totalQueue
+            : filtered.filter((t) => t.waitingReply).length
+        );
         setActiveEmail((prev) => {
           if (prev && prev.toLowerCase() !== currentUserEmail.toLowerCase()) return prev;
           return filtered[0]?.email || '';
@@ -141,6 +159,8 @@ export function LiveChatDrawer({
           setMessages(data.messages);
           onChatReadRef.current?.();
         }
+        if (typeof data.totalQueue === 'number') setTotalQueue(data.totalQueue);
+        setMyQueueNumber(typeof data.queueNumber === 'number' ? data.queueNumber : null);
       } catch {
         // Ignore transient error
       } finally {
@@ -262,6 +282,8 @@ export function LiveChatDrawer({
         setMessages((prev) => prev.filter((m) => m.id !== tempId));
         await fetchMessages(true);
       }
+      if (typeof data.totalQueue === 'number') setTotalQueue(data.totalQueue);
+      setMyQueueNumber(typeof data.queueNumber === 'number' ? data.queueNumber : null);
 
       if (isAdmin) {
         void fetchThreads();
@@ -325,22 +347,148 @@ export function LiveChatDrawer({
     }
   };
 
+  const firstInQueue = isAdmin
+    ? threads.find((t) => t.waitingReply && t.queueNumber === 1) ||
+      threads.find((t) => t.waitingReply) ||
+      null
+    : null;
   const activeThread = isAdmin
     ? threads.find((t) => t.email.toLowerCase() === activeEmail.toLowerCase())
     : undefined;
+  const isQueueBlockedForAdmin = Boolean(
+    isAdmin &&
+      firstInQueue &&
+      activeEmail &&
+      activeEmail.toLowerCase() !== firstInQueue.email.toLowerCase()
+  );
   const chatHeaderTitle = isAdmin
-    ? activeThread?.name || activeEmail || 'Inbox Live Chat'
+    ? mobileShowList
+      ? 'Antrian Live Chat'
+      : activeThread?.name || activeEmail || 'Inbox Live Chat'
     : 'Admin Wahyudev Tools';
   const headerInitial = (
     chatHeaderTitle.trim().match(/[A-Za-z0-9]/)?.[0] ||
     chatHeaderTitle.trim().charAt(0) ||
     'W'
   ).toUpperCase();
-  const mobileSwitchThreads = isAdmin
-    ? activeEmail
-      ? threads.filter((t) => t.email.toLowerCase() !== activeEmail.toLowerCase())
-      : threads
-    : [];
+  const getInitial = (name: string) =>
+    (name.trim().match(/[A-Za-z0-9]/)?.[0] || name.trim().charAt(0) || 'U').toUpperCase();
+
+  const renderWhatsAppThreadList = (onPicked: () => void) => (
+    <div className="flex flex-col h-full bg-[#FAF8F3] dark:bg-[#0E1319]">
+      <div className="px-3.5 py-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#161B24] flex items-center justify-between gap-2 shrink-0">
+        <div className="font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase">
+          Daftar Chat ({threads.length})
+        </div>
+        {totalQueue > 0 ? (
+          <span className="px-2 py-0.5 bg-[#0F7B53] text-white font-mono text-[9px] font-bold tabular-nums">
+            {totalQueue} Antri
+          </span>
+        ) : (
+          <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#8B95A7]">
+            Antrian Kosong
+          </span>
+        )}
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#0A0A0A]/12 dark:divide-[#2E3646]/40">
+        {threads.length === 0 ? (
+          <div className="p-5 text-center text-xs text-[#52504A] dark:text-[#8B95A7] font-medium">
+            Belum ada pesan masuk dari user.
+          </div>
+        ) : (
+          threads.map((t) => {
+            const active = !mobileShowList && activeEmail.toLowerCase() === t.email.toLowerCase();
+            const isNext = Boolean(t.waitingReply && t.queueNumber === 1);
+            return (
+              <button
+                key={t.email}
+                type="button"
+                onClick={() => {
+                  setActiveEmail(t.email);
+                  onPicked();
+                }}
+                className={`w-full text-left px-3 py-3 flex items-center gap-2.5 cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[#0A0A0A] text-[#FAF8F3]'
+                    : isNext
+                    ? 'bg-[#0F7B53]/12 dark:bg-[#0F7B53]/18 text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#0F7B53]/20'
+                    : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A202B]'
+                }`}
+              >
+                {/* WhatsApp-style Circular Avatar */}
+                <div className="relative shrink-0">
+                  <div
+                    className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-display text-sm font-black select-none ${
+                      isNext
+                        ? 'bg-[#0F7B53] text-white border-[#0F7B53]'
+                        : active
+                        ? 'bg-[#0077FF] text-white border-white'
+                        : 'bg-[#0077FF] text-white border-[#0A0A0A] dark:border-[#2E3646]'
+                    }`}
+                  >
+                    {getInitial(t.name)}
+                  </div>
+                  {t.waitingReply && typeof t.queueNumber === 'number' && (
+                    <span
+                      className={`absolute -top-1 -right-1 min-w-[20px] h-[18px] px-1 rounded-full border border-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center tabular-nums ${
+                        isNext ? 'bg-[#FFD166] text-[#0A0A0A]' : 'bg-[#0077FF] text-white'
+                      }`}
+                      title={`Nomor Antrian #${t.queueNumber}`}
+                    >
+                      #{t.queueNumber}
+                    </span>
+                  )}
+                </div>
+
+                {/* Name + Last Message + Time + Unread */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold truncate">{t.name}</span>
+                    <span
+                      className={`font-mono text-[9px] shrink-0 tabular-nums ${
+                        isNext
+                          ? 'text-[#0F7B53] dark:text-[#34D399] font-bold'
+                          : active
+                          ? 'text-[#DCDAD2]'
+                          : 'text-[#52504A] dark:text-[#8B95A7]'
+                      }`}
+                    >
+                      {formatClock(t.lastAt)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <span
+                      className={`text-[11px] truncate ${
+                        active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#8B95A7]'
+                      }`}
+                    >
+                      {t.lastSenderRole === 'admin' ? 'Anda: ' : ''}
+                      {t.lastText}
+                    </span>
+                    {t.unreadCount > 0 ? (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#25D366] text-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                        {t.unreadCount}
+                      </span>
+                    ) : t.waitingReply ? (
+                      <span className="px-1.5 py-0.5 bg-[#FFD166] text-[#0A0A0A] font-mono text-[8px] font-bold shrink-0">
+                        ANTRI
+                      </span>
+                    ) : null}
+                  </div>
+                  {isNext && (
+                    <div className="mt-1 inline-flex items-center gap-1 font-mono text-[9px] font-bold text-[#0F7B53] dark:text-[#34D399]">
+                      <Clock className="w-2.5 h-2.5 shrink-0" />
+                      <span>ANTRIAN #1 · GILIRAN DIBALAS</span>
+                    </div>
+                  )}
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <AnimatePresence>
@@ -369,10 +517,20 @@ export function LiveChatDrawer({
             {/* Header */}
             <div className="bg-[#0A0A0A] text-[#FAF8F3] px-4 py-3 flex items-center justify-between gap-3 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
+                {isAdmin && !mobileShowList && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileShowList(true)}
+                    aria-label="Kembali ke daftar antrian chat"
+                    className="sm:hidden p-1.5 border border-white/40 text-white hover:bg-[#0077FF] cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                )}
                 {isAdmin ? (
                   <div
                     aria-hidden="true"
-                    className="w-8 h-8 bg-[#0077FF] border-2 border-[#FAF8F3] flex items-center justify-center shrink-0 font-display text-sm sm:text-base font-black text-white select-none"
+                    className="w-8 h-8 rounded-full bg-[#0077FF] border-2 border-[#FAF8F3] flex items-center justify-center shrink-0 font-display text-sm font-black text-white select-none"
                   >
                     {headerInitial}
                   </div>
@@ -390,7 +548,11 @@ export function LiveChatDrawer({
                   >
                     <span className="break-all">
                       {isAdmin
-                        ? activeEmail || (adminOnline24h ? 'Admin Online' : 'Admin Offline')
+                        ? mobileShowList
+                          ? `${totalQueue} Antrian Menunggu · ${adminOnline24h ? 'Admin Online' : 'Admin Offline'}`
+                          : activeThread?.waitingReply && activeThread.queueNumber
+                          ? `Antrian #${activeThread.queueNumber} · ${activeEmail}`
+                          : activeEmail || (adminOnline24h ? 'Admin Online' : 'Admin Offline')
                         : adminOnline24h
                         ? 'Admin Online'
                         : 'Admin Offline'}
@@ -428,77 +590,61 @@ export function LiveChatDrawer({
               </div>
             </div>
 
-            {/* Mobile Admin Horizontal Thread Bar (only shown when there are other threads to switch to) */}
-            {isAdmin && mobileSwitchThreads.length > 0 && (
-              <div className="sm:hidden border-b-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#181C24] px-3 py-2 flex items-center gap-2 overflow-x-auto shrink-0">
-                {mobileSwitchThreads.map((t) => (
-                  <button
-                    key={t.email}
-                    type="button"
-                    onClick={() => setActiveEmail(t.email)}
-                    className="px-3 py-1.5 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>{t.name}</span>
-                    {t.unreadCount > 0 && (
-                      <span className="px-1.5 py-0.5 bg-[#0077FF] text-white font-mono text-[9px]">
-                        {t.unreadCount}
-                      </span>
-                    )}
-                  </button>
-                ))}
+            {/* User Live Queue Banner */}
+            {!isAdmin && myQueueNumber !== null && (
+              <div className="px-4 py-2 bg-[#0F7B53] text-white border-b-2 border-[#0A0A0A] flex items-center justify-between gap-2 text-[11px] font-mono font-bold shrink-0">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Nomor Antrian Anda: #{myQueueNumber}
+                    {totalQueue > 0 ? ` dari ${totalQueue}` : ''}
+                  </span>
+                </span>
+                <span className="px-1.5 py-0.5 bg-white/20 text-[9px]">MENUNGGU</span>
               </div>
             )}
 
             {/* Main Body */}
             <div className="flex-1 flex min-h-0 overflow-hidden">
-              {/* Desktop Admin Sidebar */}
+              {/* Desktop Admin WhatsApp-style Queue Sidebar */}
               {isAdmin && (
-                <aside className="hidden sm:block w-[220px] border-r-[3px] border-[#0A0A0A] dark:border-[#2E3646] bg-[#ECEAE3] dark:bg-[#181C24] overflow-y-auto shrink-0">
-                  <div className="px-3 py-2.5 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase">
-                    Daftar Chat ({threads.length})
-                  </div>
-                  {threads.length === 0 ? (
-                    <div className="p-4 text-xs text-[#52504A] dark:text-[#8B95A7] font-medium">
-                      Belum ada pesan masuk dari user.
-                    </div>
-                  ) : (
-                    threads.map((t) => {
-                      const active = activeEmail === t.email;
-                      return (
-                        <button
-                          key={t.email}
-                          type="button"
-                          onClick={() => setActiveEmail(t.email)}
-                          className={`w-full text-left px-3 py-3 border-b border-[#0A0A0A]/20 dark:border-[#2E3646]/20 cursor-pointer transition-colors ${
-                            active
-                              ? 'bg-[#0A0A0A] text-[#FAF8F3]'
-                              : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#FFFFFF] dark:hover:bg-[#1E232D]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-bold break-words">{t.name}</span>
-                            {t.unreadCount > 0 && (
-                              <span className="px-1.5 py-0.5 bg-[#0077FF] text-white font-mono text-[9px] font-bold shrink-0">
-                                {t.unreadCount}
-                              </span>
-                            )}
-                          </div>
-                          <div
-                            className={`font-mono text-[10px] break-words mt-0.5 ${
-                              active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#8B95A7]'
-                            }`}
-                          >
-                            {t.lastText}
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
+                <aside className="hidden sm:block w-[260px] border-r-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0 overflow-hidden">
+                  {renderWhatsAppThreadList(() => setMobileShowList(false))}
                 </aside>
               )}
 
+              {/* Mobile Admin Full-Screen WhatsApp-style Queue List */}
+              {isAdmin && mobileShowList && (
+                <div className="sm:hidden flex-1 min-w-0 min-h-0 overflow-hidden">
+                  {renderWhatsAppThreadList(() => setMobileShowList(false))}
+                </div>
+              )}
+
               {/* Messages + Composer Column */}
-              <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+              <div
+                className={`${
+                  isAdmin && mobileShowList ? 'hidden sm:flex' : 'flex'
+                } flex-1 flex-col min-w-0 min-h-0 overflow-hidden`}
+              >
+                {/* Admin Mandatory FIFO Queue Lock Banner */}
+                {isQueueBlockedForAdmin && firstInQueue && (
+                  <div className="px-3.5 py-2.5 bg-[#FFD166] text-[#0A0A0A] border-b-2 border-[#0A0A0A] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div className="text-[11px] font-mono font-bold leading-snug">
+                      Wajib Antri: Dahulukan <span>Antrian #1 ({firstInQueue.name})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveEmail(firstInQueue.email);
+                        setMobileShowList(false);
+                      }}
+                      className="px-2.5 py-1 bg-[#0A0A0A] text-white font-mono text-[10px] font-bold cursor-pointer shrink-0"
+                    >
+                      Buka #1
+                    </button>
+                  </div>
+                )}
+
                 {/* Scrollable Message History */}
                 <div className="flex-1 min-h-0 overflow-y-auto screentone-light p-3.5 sm:p-4 space-y-3">
                   {loading && messages.length === 0 ? (
@@ -660,6 +806,7 @@ export function LiveChatDrawer({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (isQueueBlockedForAdmin) return;
                     handleSend();
                   }}
                   className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#FFFFFF] dark:bg-[#12151B] border-t-[3px] border-[#0A0A0A] dark:border-[#2E3646] flex items-center gap-2 shrink-0"
@@ -676,20 +823,22 @@ export function LiveChatDrawer({
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={
-                      pendingImage
+                      isQueueBlockedForAdmin
+                        ? 'Balas Antrian #1 terlebih dahulu...'
+                        : pendingImage
                         ? 'Tambahkan keterangan foto (opsional)...'
                         : isAdmin
                         ? activeEmail
                           ? 'Ketik balasan untuk user...'
-                          : 'Pilih user di atas...'
+                          : 'Pilih user di antrian...'
                         : 'Ketik pesan...'
                     }
-                    disabled={isAdmin && !activeEmail}
+                    disabled={(isAdmin && !activeEmail) || isQueueBlockedForAdmin}
                     className="manga-input flex-1 min-w-0 px-3 py-2.5 text-sm font-medium disabled:opacity-60"
                   />
                   <button
                     type="button"
-                    disabled={compressingImg || (isAdmin && !activeEmail)}
+                    disabled={compressingImg || (isAdmin && !activeEmail) || isQueueBlockedForAdmin}
                     onClick={() => fileInputRef.current?.click()}
                     aria-label="Lampirkan gambar"
                     title="Kirim foto / bukti transfer"
@@ -706,7 +855,8 @@ export function LiveChatDrawer({
                     disabled={
                       compressingImg ||
                       (!draft.trim() && !pendingImage) ||
-                      (isAdmin && !activeEmail)
+                      (isAdmin && !activeEmail) ||
+                      isQueueBlockedForAdmin
                     }
                     aria-label="Kirim pesan"
                     className="manga-btn-crimson px-4 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"

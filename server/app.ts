@@ -4825,34 +4825,111 @@ export function createApp() {
   // =========================================================================
   // LIVE CHAT (User <-> Admin)
   // =========================================================================
-  app.get('/api/chat/threads', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
-    await Promise.all([refreshChatsAndNotifsIfStale(), refreshUserRosterIfStale()]);
-    const byThread = new Map<
-      string,
-      { email: string; name: string; lastText: string; lastAt: string; unreadCount: number; limitBalance: number }
-    >();
+  // Compute FIFO Live Chat queue: threads where user sent message(s) after the last admin reply
+  function computeChatQueueInfo() {
+    const grouped = new Map<string, ChatMessage[]>();
     for (const m of chatMessages) {
       if (isAdminEmail(m.threadEmail)) continue;
-      const acc = accountsByEmail.get(m.threadEmail);
-      const existing = byThread.get(m.threadEmail);
-      const unread = existing ? existing.unreadCount : 0;
-      const decoded = decodeChatMessageForClient(m);
-      const preview = decoded.imageUrl
-        ? decoded.text
-          ? `[Foto] ${decoded.text}`
-          : '[Foto Bukti]'
-        : decoded.text;
-      byThread.set(m.threadEmail, {
-        email: m.threadEmail,
-        name: acc?.name || m.senderName || m.threadEmail.split('@')[0],
-        lastText: preview,
-        lastAt: m.createdAt,
-        unreadCount: unread + (!m.readByAdmin && m.senderRole === 'user' ? 1 : 0),
-        limitBalance: acc?.limitBalance ?? 0,
-      });
+      const key = m.threadEmail.toLowerCase();
+      let arr = grouped.get(key);
+      if (!arr) {
+        arr = [];
+        grouped.set(key, arr);
+      }
+      arr.push(m);
     }
-    const threads = Array.from(byThread.values()).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
-    res.json({ ok: true, threads });
+
+    const metaByEmail = new Map<
+      string,
+      {
+        email: string;
+        name: string;
+        lastText: string;
+        lastAt: string;
+        lastSenderRole: 'admin' | 'user' | 'ai';
+        unreadCount: number;
+        limitBalance: number;
+        waitingReply: boolean;
+        waitingSince: string | null;
+        queueNumber: number | null;
+      }
+    >();
+
+    const waitingEntries: Array<{ email: string; waitingSince: string }> = [];
+
+    for (const [email, list] of grouped.entries()) {
+      const sorted = list.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const last = sorted[sorted.length - 1];
+      if (!last) continue;
+      const acc = accountsByEmail.get(email);
+      const decodedLast = decodeChatMessageForClient(last);
+      const preview = decodedLast.imageUrl
+        ? decodedLast.text
+          ? `[Foto] ${decodedLast.text}`
+          : '[Foto Bukti]'
+        : decodedLast.text;
+      const unreadCount = sorted.filter((m) => !m.readByAdmin && m.senderRole === 'user').length;
+
+      // Find the earliest user message AFTER the last admin message
+      let lastAdminIdx = -1;
+      for (let i = sorted.length - 1; i >= 0; i -= 1) {
+        if (sorted[i].senderRole === 'admin') {
+          lastAdminIdx = i;
+          break;
+        }
+      }
+      const firstUnansweredUser = sorted
+        .slice(lastAdminIdx + 1)
+        .find((m) => m.senderRole === 'user');
+      const waitingReply = Boolean(firstUnansweredUser);
+      const waitingSince = firstUnansweredUser ? firstUnansweredUser.createdAt : null;
+
+      metaByEmail.set(email, {
+        email,
+        name: acc?.name || last.senderName || email.split('@')[0],
+        lastText: preview,
+        lastAt: last.createdAt,
+        lastSenderRole: last.senderRole,
+        unreadCount,
+        limitBalance: acc?.limitBalance ?? 0,
+        waitingReply,
+        waitingSince,
+        queueNumber: null,
+      });
+
+      if (waitingReply && waitingSince) {
+        waitingEntries.push({ email, waitingSince });
+      }
+    }
+
+    // Strict FIFO order: oldest unanswered message gets Queue #1
+    waitingEntries.sort((a, b) => a.waitingSince.localeCompare(b.waitingSince));
+    waitingEntries.forEach((entry, idx) => {
+      const row = metaByEmail.get(entry.email);
+      if (row) row.queueNumber = idx + 1;
+    });
+
+    const threads = Array.from(metaByEmail.values()).sort((a, b) => {
+      if (a.waitingReply && b.waitingReply) {
+        return (a.queueNumber || 999999) - (b.queueNumber || 999999);
+      }
+      if (a.waitingReply !== b.waitingReply) {
+        return a.waitingReply ? -1 : 1;
+      }
+      return b.lastAt.localeCompare(a.lastAt);
+    });
+
+    return {
+      threads,
+      metaByEmail,
+      totalQueue: waitingEntries.length,
+    };
+  }
+
+  app.get('/api/chat/threads', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    await Promise.all([refreshChatsAndNotifsIfStale(), refreshUserRosterIfStale()]);
+    const { threads, totalQueue } = computeChatQueueInfo();
+    res.json({ ok: true, threads, totalQueue });
   });
 
   app.get('/api/chat/messages', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -4863,7 +4940,7 @@ export function createApp() {
     await refreshChatsAndNotifsIfStale();
     const requestedEmail = typeof req.query.userEmail === 'string' ? req.query.userEmail.trim().toLowerCase() : '';
     if (req.authedUser.isAdmin && (!requestedEmail || isAdminEmail(requestedEmail))) {
-      res.json({ ok: true, threadEmail: '', messages: [] });
+      res.json({ ok: true, threadEmail: '', messages: [], queueNumber: null, totalQueue: 0 });
       return;
     }
     const threadEmail = req.authedUser.isAdmin ? requestedEmail : req.authedUser.email.toLowerCase();
@@ -4882,7 +4959,15 @@ export function createApp() {
       schedulePersist();
       void markDbChatThreadRead(threadEmail, req.authedUser.isAdmin).catch(() => {});
     }
-    res.json({ ok: true, threadEmail, messages: items.map(decodeChatMessageForClient) });
+    const queueInfo = computeChatQueueInfo();
+    const threadMeta = queueInfo.metaByEmail.get(threadEmail);
+    res.json({
+      ok: true,
+      threadEmail,
+      messages: items.map(decodeChatMessageForClient),
+      queueNumber: threadMeta?.queueNumber ?? null,
+      totalQueue: queueInfo.totalQueue,
+    });
   });
 
   app.post('/api/chat/messages', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -4925,16 +5010,10 @@ export function createApp() {
       imageUrl || undefined
     );
 
-    const previewText = imageUrl ? (text ? `[Foto] ${text}` : '[Mengirim Foto Bukti]') : text;
+    // Live Chat messages stay strictly inside Live Chat (never pushed into Notification Bell)
     let shouldBotReply = false;
     let immediateAiReply: ChatMessage | null = null;
     if (senderRole === 'user') {
-      addNotification(
-        'admin',
-        `Chat Baru dari ${req.authedUser.name}`,
-        previewText.slice(0, 180),
-        'chat'
-      );
       // Strictly reply with Assistant bot ONLY when Admin is OFF and auto-reply is enabled
       const botActive = !globalConfig.adminOnline24h && globalConfig.aiAutoReplyEnabled;
       if (botActive) {
@@ -4947,25 +5026,22 @@ export function createApp() {
             'ai',
             'assistant@wahyudevtools.local',
             'Assistant WahyuDev Tools',
-            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di inbox Admin Wahyudev Tools. Admin akan segera mengeceknya saat online.'
+            'Terima kasih, foto lampiran Anda sudah diterima dan tersimpan di antrian Live Chat Admin Wahyudev Tools. Admin akan segera mengeceknya sesuai urutan antrian.'
           );
         }
       }
-    } else {
-      addNotification(
-        targetEmail,
-        'Balasan Admin Wahyudev Tools',
-        previewText.slice(0, 180),
-        'chat'
-      );
     }
     // Non-blocking persist so chat sending responds in milliseconds (even with base64 images)
     schedulePersist();
+    const queueInfo = computeChatQueueInfo();
+    const threadMeta = queueInfo.metaByEmail.get(targetEmail);
     res.json({
       ok: true,
       message: decodeChatMessageForClient(msg),
       aiReply: immediateAiReply ? decodeChatMessageForClient(immediateAiReply) : null,
       aiPending: shouldBotReply,
+      queueNumber: threadMeta?.queueNumber ?? null,
+      totalQueue: queueInfo.totalQueue,
     });
   });
 
@@ -5007,11 +5083,14 @@ export function createApp() {
       text: decodeChatMessageForClient(m).text,
     }));
 
+    const storedBotState = await readAiBotState(false).catch(() => null);
+    const botCreds = resolveEffectiveAiBotCredentials(storedBotState);
     const replyText = await generateDeepSeekBotReply({
       userMessage: lastUserMsg,
       userName: req.authedUser.name,
       adminOnline: false,
       history: threadHistory,
+      credentials: botCreds,
     });
 
     if (!replyText) {
@@ -5102,25 +5181,49 @@ export function createApp() {
     return `${mins} menit`;
   }
 
+  // FIFO queue map for pending VIP confirmation orders (oldest pending = #1)
+  function computePendingTopUpQueueMap(): Map<string, number> {
+    const pending = topupOrders
+      .filter((o) => o.status === 'pending')
+      .slice()
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const map = new Map<string, number>();
+    pending.forEach((o, idx) => {
+      map.set(o.id, idx + 1);
+    });
+    return map;
+  }
+
   app.get('/api/topup/orders', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.authedUser) {
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
     await refreshSharedServerConfigIfStale(false);
-    const list = req.authedUser.isAdmin
+    const queueMap = computePendingTopUpQueueMap();
+    const rawList = req.authedUser.isAdmin
       ? topupOrders.slice().reverse().slice(0, 150)
       : topupOrders
           .filter((o) => o.email === req.authedUser!.email.toLowerCase())
           .slice()
           .reverse()
           .slice(0, 40);
+    const list = rawList.map((o) => ({
+      ...o,
+      queueNumber: queueMap.get(o.id) ?? null,
+    }));
     const cd = req.authedUser.isAdmin
       ? { blocked: false, cooldownUntil: null, remainingMs: 0 }
       : getUserTopUpCooldown(req.authedUser.email);
-    const etagRaw = list
-      .map((o) => `${o.id}:${o.status}:${o.processedAt || ''}:${o.proofImage ? o.proofImage.length : 0}`)
-      .join('|') + `|cd:${cd.cooldownUntil || ''}`;
+    const etagRaw =
+      list
+        .map(
+          (o) =>
+            `${o.id}:${o.status}:${o.queueNumber ?? ''}:${o.processedAt || ''}:${
+              o.proofImage ? o.proofImage.length : 0
+            }`
+        )
+        .join('|') + `|cd:${cd.cooldownUntil || ''}|q:${queueMap.size}`;
     const etag = `"orders-${crypto.createHash('sha1').update(etagRaw).digest('hex').slice(0, 16)}"`;
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'private, no-cache');
@@ -5132,6 +5235,7 @@ export function createApp() {
       ok: true,
       orders: list,
       packages: TOPUP_PACKAGES,
+      totalPendingQueue: queueMap.size,
       cooldownUntil: cd.cooldownUntil,
       remainingCooldownMs: cd.remainingMs,
     });
@@ -5218,19 +5322,22 @@ export function createApp() {
         topupOrders.splice(0, topupOrders.length - 300);
       }
     }
+    const queueMap = computePendingTopUpQueueMap();
+    const queueNumber = queueMap.get(order.id) ?? queueMap.size;
+    const totalPendingQueue = queueMap.size;
     const buyerIdentityLabel = buyerUsername
       ? `${buyerName} (@${buyerUsername} · ${callerEmail})`
       : `${buyerName} (${callerEmail})`;
     const adminNotif = addNotification(
       'admin',
-      `Order ${pkg.name} — ${buyerName}`,
-      `${buyerIdentityLabel} mengirim bukti transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} (${pkg.priceLabel}).`,
+      `Order ${pkg.name} · Antrian #${queueNumber} — ${buyerName}`,
+      `${buyerIdentityLabel} mengirim bukti transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} (${pkg.priceLabel}). Nomor Antrian #${queueNumber}.`,
       'purchase_request'
     );
     const userNotif = addNotification(
       callerEmail,
-      `Pesanan ${pkg.name} Diterima`,
-      `Halo ${buyerName}, konfirmasi transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} sedang diverifikasi Admin.`,
+      `Pesanan ${pkg.name} Diterima · Antrian #${queueNumber}`,
+      `Halo ${buyerName}, konfirmasi transfer ${paymentMethod === 'qris' ? 'QRIS' : 'SeaBank'} a.n. ${senderName} sedang diverifikasi Admin. Nomor Antrian Anda: #${queueNumber} dari ${totalPendingQueue}.`,
       'topup'
     );
     if (isSqlConfigured()) {
@@ -5243,7 +5350,9 @@ export function createApp() {
     const cooldownUntil = Date.now() + TOPUP_ORDER_COOLDOWN_MS;
     res.status(201).json({
       ok: true,
-      order,
+      order: { ...order, queueNumber },
+      queueNumber,
+      totalPendingQueue,
       cooldownUntil: req.authedUser.isAdmin ? null : cooldownUntil,
       remainingCooldownMs: req.authedUser.isAdmin ? 0 : TOPUP_ORDER_COOLDOWN_MS,
     });
@@ -5417,8 +5526,9 @@ export function createApp() {
     await refreshChatsAndNotifsIfStale();
     const myEmail = req.authedUser.email.toLowerCase();
     const isAdmin = req.authedUser.isAdmin;
+    // Notifications strictly exclude Live Chat ('chat') — only Transactions & Announcements
     const list = notifications
-      .filter((n) => n.recipient === myEmail || (isAdmin && n.recipient === 'admin'))
+      .filter((n) => n.type !== 'chat' && (n.recipient === myEmail || (isAdmin && n.recipient === 'admin')))
       .slice()
       .reverse()
       .slice(0, 60);
@@ -5440,6 +5550,7 @@ export function createApp() {
     const targetId = typeof req.body?.id === 'string' ? req.body.id : '';
     const markAll = req.body?.all === true;
     for (const n of notifications) {
+      if (n.type === 'chat') continue;
       const owned = n.recipient === myEmail || (isAdmin && n.recipient === 'admin');
       if (!owned) continue;
       if (markAll || n.id === targetId) {
@@ -5574,13 +5685,15 @@ export function createApp() {
       .reduce((sum, u) => sum + u.limitBalance, 0);
     const totalUserLimitsUsed = users.reduce((sum, u) => sum + u.totalLimitUsed, 0);
     const unreadAdminChats = chatMessages.filter((m) => !m.readByAdmin && m.senderRole === 'user').length;
-    const unreadAdminNotifs = notifications.filter((n) => n.recipient === 'admin' && !n.read).length;
-    const pendingTopUps = topupOrders.filter((o) => o.status === 'pending').length;
+    const unreadAdminNotifs = notifications.filter((n) => n.type !== 'chat' && n.recipient === 'admin' && !n.read).length;
+    const pendingTopUpQueueMap = computePendingTopUpQueueMap();
+    const pendingTopUps = pendingTopUpQueueMap.size;
 
-    // Group recent broadcasts for clean Admin notification deletion
+    // Group recent non-chat broadcasts for clean Admin notification deletion
     const notifGroups = new Map<string, AppNotification>();
     for (let i = notifications.length - 1; i >= 0; i -= 1) {
       const n = notifications[i];
+      if (n.type === 'chat') continue;
       const bc = n.id.match(/^(ntf_bc_[a-f0-9]+)_/);
       const gKey = bc ? bc[1] : n.id;
       if (!notifGroups.has(gKey)) {
@@ -5620,7 +5733,10 @@ export function createApp() {
         .slice()
         .reverse()
         .slice(0, 150)
-        .map(({ proofImage: _proofImage, ...meta }) => meta),
+        .map(({ proofImage: _proofImage, ...meta }) => ({
+          ...meta,
+          queueNumber: pendingTopUpQueueMap.get(meta.id) ?? null,
+        })),
       recentNotifications: Array.from(notifGroups.values()),
     });
   });
@@ -9464,14 +9580,27 @@ export function createApp() {
     requireAdmin,
     async (_req: AuthedRequest, res: Response) => {
       try {
-        const testRes = await testAssistantBotConnection();
+        const stored = await readAiBotState(true);
+        const resolved = resolveEffectiveAiBotCredentials(stored);
+        const testRes = await testAssistantBotConnection(resolved);
+        if (stored) {
+          const updated: AiBotStoredState = {
+            ...stored,
+            lastTestAt: new Date().toISOString(),
+            lastTestOk: testRes.ok,
+            lastTestError: testRes.ok ? null : testRes.error || 'Tes koneksi gagal.',
+            lastTestModel: testRes.modelUsed,
+          };
+          await writeAiBotState(updated).catch(() => {});
+          schedulePersist();
+        }
         setNoStoreHeaders(res);
         res.json({
           ok: testRes.ok,
           model: testRes.modelUsed,
           latencyMs: testRes.latencyMs,
           replyPreview: testRes.text,
-          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi layanan AI.',
+          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi API DeepSeek.',
         });
       } catch {
         res.status(500).json({

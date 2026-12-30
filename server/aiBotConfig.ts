@@ -2,8 +2,8 @@ import crypto from 'crypto';
 
 export const AI_BOT_SETTING_KEY = 'ai_bot_config_v1';
 
-export type AiBotProviderOption = 'auto' | 'openrouter' | 'groq' | 'gemini';
-export type AiBotConcreteProvider = 'openrouter' | 'groq' | 'gemini';
+export type AiBotProviderOption = 'auto' | 'deepseek' | 'openrouter';
+export type AiBotConcreteProvider = 'deepseek' | 'openrouter';
 
 export interface AiBotStoredState {
   version: 1;
@@ -49,21 +49,14 @@ export interface AiEncryptedEnvelope {
 }
 
 export const AI_BOT_DEFAULT_MODELS: Record<AiBotConcreteProvider, string> = {
-  openrouter: 'deepseek/deepseek-chat-v3-0324:free',
-  groq: 'llama-3.3-70b-versatile',
-  gemini: 'gemini-2.5-flash',
+  deepseek: 'deepseek-chat',
+  openrouter: 'deepseek/deepseek-v4.1-flash',
 };
 
-const VALID_PROVIDER_OPTIONS = new Set<string>([
-  'auto',
-  'openrouter',
-  'groq',
-  'gemini',
-]);
+const VALID_PROVIDER_OPTIONS = new Set<string>(['auto', 'deepseek', 'openrouter']);
 
 export function sanitizeProviderOption(raw: unknown): AiBotProviderOption {
   const val = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  if (val === 'deepseek') return 'openrouter';
   return VALID_PROVIDER_OPTIONS.has(val) ? (val as AiBotProviderOption) : 'auto';
 }
 
@@ -82,9 +75,7 @@ export function detectConcreteProvider(
   if (provider !== 'auto') return provider;
   const key = apiKey.trim();
   if (key.startsWith('sk-or-')) return 'openrouter';
-  if (key.startsWith('gsk_')) return 'groq';
-  if (key.startsWith('AIza')) return 'gemini';
-  return 'openrouter';
+  return 'deepseek';
 }
 
 export function maskSecretKey(secret: string): string {
@@ -182,32 +173,23 @@ export function resolveAiBotFromEnv(): ResolvedAiBotCredentials | null {
     };
   }
 
+  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
+  if (deepseekKey) {
+    const detected = detectConcreteProvider('auto', deepseekKey);
+    return {
+      provider: detected,
+      model: explicitModel || AI_BOT_DEFAULT_MODELS[detected],
+      apiKey: deepseekKey,
+      source: 'env',
+    };
+  }
+
   const openrouterKey = (process.env.OPENROUTER_API_KEY || '').trim();
   if (openrouterKey) {
     return {
       provider: 'openrouter',
       model: explicitModel || AI_BOT_DEFAULT_MODELS.openrouter,
       apiKey: openrouterKey,
-      source: 'env',
-    };
-  }
-
-  const groqKey = (process.env.GROQ_API_KEY || '').trim();
-  if (groqKey) {
-    return {
-      provider: 'groq',
-      model: explicitModel || AI_BOT_DEFAULT_MODELS.groq,
-      apiKey: groqKey,
-      source: 'env',
-    };
-  }
-
-  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (geminiKey) {
-    return {
-      provider: 'gemini',
-      model: explicitModel || AI_BOT_DEFAULT_MODELS.gemini,
-      apiKey: geminiKey,
       source: 'env',
     };
   }
@@ -239,7 +221,7 @@ export function buildAiBotAdminView(stored: AiBotStoredState | null): AiBotAdmin
       provider: stored?.provider || 'auto',
       detectedProvider: null,
       model: stored?.model || '',
-      defaultModel: AI_BOT_DEFAULT_MODELS.openrouter,
+      defaultModel: AI_BOT_DEFAULT_MODELS.deepseek,
       keyMasked: '',
       keyLength: 0,
       source: 'none',

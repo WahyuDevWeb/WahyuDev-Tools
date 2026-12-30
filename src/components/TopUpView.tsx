@@ -42,6 +42,7 @@ export interface TopUpOrderItem {
   note: string;
   proofImage?: string;
   status: 'pending' | 'approved' | 'rejected';
+  queueNumber?: number | null;
   createdAt: string;
   processedAt?: string;
 }
@@ -292,9 +293,14 @@ export function TopUpView({
         setCooldownUntil(nextAllowed);
         setNowTs(Date.now());
       }
+      const qNum = typeof data.queueNumber === 'number' ? data.queueNumber : null;
+      const qTotal = typeof data.totalPendingQueue === 'number' ? data.totalPendingQueue : null;
+      const qSuffix = qNum
+        ? ` Nomor Antrian Anda: #${qNum}${qTotal ? ` dari ${qTotal}` : ''}.`
+        : '';
       setBanner({
         type: 'ok',
-        text: `Konfirmasi ${sentPkgName} (${sentPriceLabel}) via ${methodLabel} sudah masuk ke Admin! Form otomatis ditutup — Anda dapat mengirim ulang setelah 24 jam.`,
+        text: `Konfirmasi ${sentPkgName} (${sentPriceLabel}) via ${methodLabel} sudah masuk ke Admin!${qSuffix} Form otomatis ditutup — Anda dapat mengirim ulang setelah 24 jam.`,
       });
       loadOrders();
     } catch (err) {
@@ -784,6 +790,16 @@ export function TopUpView({
               <div className="font-display text-lg text-[#E4E8F0]">
                 Tunggu {formatCooldownRemaining(remainingCooldownMs)} Lagi
               </div>
+              {(() => {
+                const activePending = orders.find((o) => o.status === 'pending' && typeof o.queueNumber === 'number');
+                if (!activePending?.queueNumber) return null;
+                return (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0F7B53] text-white border-2 border-white/30 font-mono text-xs font-bold tabular-nums">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Nomor Antrian Verifikasi Anda: #{activePending.queueNumber}</span>
+                  </div>
+                );
+              })()}
               <p className="text-xs text-[#8993A6] font-medium max-w-lg mx-auto leading-relaxed">
                 Demi mencegah duplikat di inbox Admin, konfirmasi pembayaran hanya bisa dikirim <strong>1x setiap 24 jam</strong>. Pesanan Anda sudah tersimpan dan tampil pada Riwayat Konfirmasi di bawah.
               </p>
@@ -1118,10 +1134,17 @@ export function TopUpView({
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
-                            <Clock className="w-3 h-3 text-[#0077FF] dark:text-[#38BDF8]" />
-                            <span>MENUNGGU</span>
-                          </span>
+                          <div className="space-y-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF] font-mono text-[10px] font-bold border border-[#0A0A0A] dark:border-[#2E3646]">
+                              <Clock className="w-3 h-3 text-[#0077FF] dark:text-[#38BDF8]" />
+                              <span>MENUNGGU</span>
+                            </span>
+                            {typeof o.queueNumber === 'number' && (
+                              <div className="font-mono text-[10px] font-bold text-[#0F7B53] dark:text-[#34D399] tabular-nums">
+                                Antrian #{o.queueNumber}
+                              </div>
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7] whitespace-nowrap">

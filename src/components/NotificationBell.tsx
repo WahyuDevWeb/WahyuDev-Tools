@@ -59,6 +59,11 @@ export function NotificationBell({
   isAdmin,
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
+  const visibleNotifications = notifications.filter((n) => n.type !== 'chat');
+  const visibleUnreadCount = Math.min(
+    unreadCount,
+    visibleNotifications.filter((n) => !n.read).length
+  );
   const [permission, setPermission] = useState<NotificationPermission>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'denied'
   );
@@ -164,8 +169,8 @@ export function NotificationBell({
     }
   };
 
-  const showMarkAllBtn = unreadCount > 0;
-  const showClearAllBtn = Boolean(isAdmin && onClearAllNotifications && notifications.length > 0);
+  const showMarkAllBtn = visibleUnreadCount > 0;
+  const showClearAllBtn = Boolean(isAdmin && onClearAllNotifications && visibleNotifications.length > 0);
   const showActionRow = showMarkAllBtn || showClearAllBtn;
 
   return (
@@ -177,14 +182,14 @@ export function NotificationBell({
         title="Notifikasi & Aktifkan Izin Notifikasi"
         className="relative w-9 h-9 sm:w-10 sm:h-10 bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D] transition-colors"
       >
-        {unreadCount > 0 ? (
+        {visibleUnreadCount > 0 ? (
           <BellRing className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
         ) : (
           <Bell className="w-4 h-4 text-[#0A0A0A] dark:text-[#E6E9EF]" />
         )}
-        {unreadCount > 0 && (
+        {visibleUnreadCount > 0 && (
           <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#0077FF] text-white border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {visibleUnreadCount > 99 ? '99+' : visibleUnreadCount}
           </span>
         )}
       </button>
@@ -218,9 +223,9 @@ export function NotificationBell({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1">
                     <Bell className="w-4 h-4 text-[#38BDF8] shrink-0" />
                     <span className="font-display text-sm leading-tight">Notifikasi</span>
-                    {unreadCount > 0 && (
+                    {visibleUnreadCount > 0 && (
                       <span className="px-1.5 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold tabular-nums shrink-0 leading-none">
-                        {unreadCount} baru
+                        {visibleUnreadCount} baru
                       </span>
                     )}
                   </div>
@@ -311,15 +316,15 @@ export function NotificationBell({
 
               {/* Scrollable Notification List */}
               <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#0A0A0A]/15 dark:divide-[#2E3646]/15 screentone-light bg-[#FFFFFF] dark:bg-[#12151B]">
-                {notifications.length === 0 ? (
+                {visibleNotifications.length === 0 ? (
                   <div className="px-5 py-10 text-center space-y-1.5 bg-[#FFFFFF] dark:bg-[#12151B]">
                     <p className="font-display text-sm text-[#0A0A0A] dark:text-[#E6E9EF]">Belum Ada Notifikasi</p>
                     <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                      Balasan Live Chat dan pengumuman resmi dari Admin akan tampil di sini.
+                      Notifikasi transaksi VIP dan pengumuman resmi dari Admin akan tampil di sini.
                     </p>
                   </div>
                 ) : (
-                  notifications.map((n) => {
+                  visibleNotifications.map((n) => {
                     const isDeleting = deletingId === n.id || clearingAll;
                     return (
                       <div
