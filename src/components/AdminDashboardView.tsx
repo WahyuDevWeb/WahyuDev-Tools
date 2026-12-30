@@ -337,12 +337,10 @@ export function AdminDashboardView({
   const [nexaShowPassword, setNexaShowPassword] = useState(false);
   const [nexaCredCookie, setNexaCredCookie] = useState('');
   const [nexaAccountSaving, setNexaAccountSaving] = useState(false);
-  const [nexaAccountSyncing, setNexaAccountSyncing] = useState(false);
   const [nexaAccountError, setNexaAccountError] = useState('');
   const [nexaRevealedApiKey, setNexaRevealedApiKey] = useState('');
   const [nexaRevealingKey, setNexaRevealingKey] = useState(false);
   const [nexaCopiedApiKey, setNexaCopiedApiKey] = useState(false);
-  const [nexaConfirmReset, setNexaConfirmReset] = useState(false);
   const [wibNowMs, setWibNowMs] = useState(() => Date.now());
   const nexaAccountInFlightRef = useRef(false);
   const [updatingVipEmail, setUpdatingVipEmail] = useState<string | null>(null);
@@ -664,12 +662,9 @@ export function AdminDashboardView({
   };
 
   const loadNexaAccountStatus = useCallback(
-    async (live = true, silent = false) => {
+    async (live = true, _silent = false) => {
       if (nexaAccountInFlightRef.current) return;
       nexaAccountInFlightRef.current = true;
-      if (!silent) {
-        setNexaAccountSyncing(true);
-      }
       try {
         const resp = await fetch(`/api/admin/nexa-account/status?live=${live ? '1' : '0'}`, {
           cache: 'no-store',
@@ -691,7 +686,6 @@ export function AdminDashboardView({
         // Ignore silent polling failure
       } finally {
         nexaAccountInFlightRef.current = false;
-        if (!silent) setNexaAccountSyncing(false);
       }
     },
     [buildHeaders]
@@ -718,7 +712,6 @@ export function AdminDashboardView({
 
     setNexaAccountSaving(true);
     setNexaAccountError('');
-    setNexaConfirmReset(false);
     setBanner(null);
 
     try {
@@ -761,44 +754,6 @@ export function AdminDashboardView({
     }
   };
 
-  const handleSyncNexaAccount = async (forceLogin = false) => {
-    setNexaAccountSyncing(true);
-    setNexaAccountError('');
-    setNexaConfirmReset(false);
-    try {
-      const resp = await fetch('/api/admin/nexa-account/sync', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          ...buildHeaders(),
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ forceLogin }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (data.account) {
-        setNexaAccount(data.account as NexaAccountStatusView);
-      }
-      if (!resp.ok || !data.ok) {
-        setNexaAccountError(
-          data.error || 'Gagal sinkronisasi real-time dengan dashboard.php.'
-        );
-        return;
-      }
-      setNexaRevealedApiKey('');
-      setBanner({
-        type: 'ok',
-        text: forceLogin
-          ? 'Login ulang via login.php berhasil dan detail dashboard.php diperbarui!'
-          : 'Detail limit & API Key dari dashboard.php berhasil diperbarui secara real-time.',
-      });
-    } catch {
-      setNexaAccountError('Koneksi gagal saat menyinkronkan dashboard NexaDev.');
-    } finally {
-      setNexaAccountSyncing(false);
-    }
-  };
-
   const handleRevealOrCopyNexaKey = async (copyAlso: boolean) => {
     let key = nexaRevealedApiKey;
     if (!key) {
@@ -831,35 +786,6 @@ export function AdminDashboardView({
       } catch {
         // Ignore clipboard errors
       }
-    }
-  };
-
-  const handleDeleteNexaAccount = async () => {
-    setNexaAccountSyncing(true);
-    setNexaAccountError('');
-    try {
-      const resp = await fetch('/api/admin/nexa-account/config', {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: buildHeaders(),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (resp.ok && data.account) {
-        setNexaAccount(data.account as NexaAccountStatusView);
-      }
-      setNexaCredUsername('');
-      setNexaCredPassword('');
-      setNexaCredCookie('');
-      setNexaRevealedApiKey('');
-      setNexaConfirmReset(false);
-      setBanner({
-        type: 'ok',
-        text: 'Kredensial auto-login & cookie NexaDev berhasil dihapus.',
-      });
-    } catch {
-      setNexaAccountError('Gagal menghapus kredensial NexaDev.');
-    } finally {
-      setNexaAccountSyncing(false);
     }
   };
 
@@ -1927,62 +1853,6 @@ export function AdminDashboardView({
                   . Seluruh tools ber-API Key otomatis memakai kunci aktif ini.
                 </p>
               </div>
-
-              {nexaAccount?.configured && (
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <motion.button
-                    type="button"
-                    disabled={nexaAccountSyncing || nexaAccountSaving}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => void handleSyncNexaAccount(false)}
-                    className="manga-btn-ink px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${nexaAccountSyncing ? 'animate-spin' : ''}`} />
-                    <span>{nexaAccountSyncing ? 'Menyinkron...' : 'Sync Real-Time'}</span>
-                  </motion.button>
-
-                  <motion.button
-                    type="button"
-                    disabled={nexaAccountSyncing || nexaAccountSaving}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => void handleSyncNexaAccount(true)}
-                    className="manga-btn-paper px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8]" />
-                    <span>Login Ulang (login.php)</span>
-                  </motion.button>
-
-                  {!nexaConfirmReset ? (
-                    <button
-                      type="button"
-                      disabled={nexaAccountSyncing || nexaAccountSaving}
-                      onClick={() => setNexaConfirmReset(true)}
-                      className="px-3 py-2 bg-white dark:bg-[#12151B] text-[#0077FF] dark:text-[#38BDF8] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold hover:bg-[#0077FF] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      Reset
-                    </button>
-                  ) : (
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteNexaAccount()}
-                        className="px-2.5 py-2 bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold cursor-pointer"
-                      >
-                        Ya, Hapus
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNexaConfirmReset(false)}
-                        className="px-2.5 py-2 bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-2 border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[11px] font-bold cursor-pointer"
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             {nexaAccountError && (
@@ -2073,7 +1943,7 @@ export function AdminDashboardView({
 
             {/* Required Admin Credential Form */}
             <form onSubmit={handleSaveNexaAccount} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-4">
-              <div className="md:col-span-4 space-y-1.5">
+              <div className="md:col-span-6 space-y-1.5">
                 <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                   <span>USERNAME LOGIN.PHP</span>
                   <span className="text-[#0077FF] dark:text-[#38BDF8]">WAJIB</span>
@@ -2088,7 +1958,7 @@ export function AdminDashboardView({
                 />
               </div>
 
-              <div className="md:col-span-4 space-y-1.5">
+              <div className="md:col-span-6 space-y-1.5">
                 <label className="flex items-center justify-between font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
                   <span>PASSWORD LOGIN.PHP</span>
                   <span className={nexaAccount?.hasPassword ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>
@@ -2119,10 +1989,33 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              <div className="md:col-span-4 space-y-1.5 flex flex-col justify-end">
+              <div className="md:col-span-12 space-y-1.5">
+                <label className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                  <span>COOKIE / CACHE LOGIN (DARI BROWSER / LOGIN.PHP)</span>
+                  <span className={nexaAccount?.hasCookieLogin ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>
+                    {nexaAccount?.hasCookieLogin
+                      ? `TERSIMPAN: ${nexaAccount.activeCookiePreview}`
+                      : 'WAJIB (misal: PHPSESSID=...; cf_clearance=...)'}
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={nexaCredCookie}
+                  onChange={(e) => setNexaCredCookie(e.target.value)}
+                  placeholder={
+                    nexaAccount?.hasCookieLogin
+                      ? 'Cookie/Cache tersimpan aman terenkripsi (kosongkan jika tidak perlu ganti)'
+                      : 'Tempel cookie login di sini, contoh: PHPSESSID=abc123...; cf_clearance=...'
+                  }
+                  autoComplete="off"
+                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B]"
+                />
+              </div>
+
+              <div className="md:col-span-12 pt-0.5">
                 <motion.button
                   type="submit"
-                  disabled={nexaAccountSaving || nexaAccountSyncing}
+                  disabled={nexaAccountSaving}
                   whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.96 }}
                   className="manga-btn-crimson w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
@@ -2134,28 +2027,6 @@ export function AdminDashboardView({
                   )}
                   <span>{nexaAccountSaving ? 'Login & Sinkron...' : 'Simpan & Auto-Login'}</span>
                 </motion.button>
-              </div>
-
-              <div className="md:col-span-12 space-y-1.5">
-                <label className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  <span>COOKIE / CACHE LOGIN (DARI BROWSER / LOGIN.PHP)</span>
-                  <span className={nexaAccount?.hasCookieLogin ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>
-                    {nexaAccount?.hasCookieLogin
-                      ? `TERSIMPAN: ${nexaAccount.activeCookiePreview}`
-                      : 'WAJIB (misal: PHPSESSID=...; cf_clearance=...)'}
-                  </span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={nexaCredCookie}
-                  onChange={(e) => setNexaCredCookie(e.target.value)}
-                  placeholder={
-                    nexaAccount?.hasCookieLogin
-                      ? 'Cookie/Cache tersimpan aman terenkripsi (kosongkan jika tidak perlu ganti, atau tempel cookie baru)'
-                      : 'Tempel cookie login di sini, contoh: PHPSESSID=abc123...; cf_clearance=...'
-                  }
-                  className="manga-input w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#12151B] resize-y"
-                />
               </div>
             </form>
           </div>

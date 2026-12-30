@@ -1034,13 +1034,6 @@ async function writeNexaAccountState(state: NexaAccountStoredState): Promise<Nex
   return state;
 }
 
-async function clearNexaAccountState(): Promise<void> {
-  memoryNexaAccountState = null;
-  if (isSqlConfigured()) {
-    await setAppSetting(NEXA_ACCOUNT_SETTING_KEY, '');
-  }
-}
-
 async function syncNexaAccountSerialized(options: { forceLogin?: boolean } = {}): Promise<NexaAccountStoredState> {
   if (nexaAccountSyncInFlight && !options.forceLogin) {
     return nexaAccountSyncInFlight;
@@ -8998,41 +8991,6 @@ export function createApp() {
   );
 
   app.post(
-    '/api/admin/nexa-account/sync',
-    requireAuth,
-    requireAdmin,
-    async (req: AuthedRequest, res: Response) => {
-      try {
-        const envKey = (process.env.NEXA_API_KEY || '').trim();
-        const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
-          string,
-          unknown
-        >;
-        const forceLogin = Boolean(body.forceLogin);
-        const synced = await syncNexaAccountSerialized({ forceLogin });
-
-        res.setHeader('Cache-Control', 'no-store');
-        res.json({
-          ok: true,
-          account: buildAdminNexaAccountView(synced, envKey),
-        });
-      } catch (err) {
-        const envKey = (process.env.NEXA_API_KEY || '').trim();
-        const current = await readNexaAccountState().catch(() => null);
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : 'Gagal mengambil detail real-time dari dashboard.php.';
-        res.status(502).json({
-          ok: false,
-          error: message,
-          account: buildAdminNexaAccountView(current, envKey),
-        });
-      }
-    }
-  );
-
-  app.post(
     '/api/admin/nexa-account/reveal-key',
     requireAuth,
     requireAdmin,
@@ -9056,28 +9014,6 @@ export function createApp() {
         res.status(500).json({
           ok: false,
           error: 'Gagal mengambil API Key.',
-        });
-      }
-    }
-  );
-
-  app.delete(
-    '/api/admin/nexa-account/config',
-    requireAuth,
-    requireAdmin,
-    async (_req: AuthedRequest, res: Response) => {
-      try {
-        await clearNexaAccountState();
-        const envKey = (process.env.NEXA_API_KEY || '').trim();
-        res.setHeader('Cache-Control', 'no-store');
-        res.json({
-          ok: true,
-          account: buildAdminNexaAccountView(null, envKey),
-        });
-      } catch {
-        res.status(500).json({
-          ok: false,
-          error: 'Gagal menghapus kredensial NexaDev.',
         });
       }
     }
