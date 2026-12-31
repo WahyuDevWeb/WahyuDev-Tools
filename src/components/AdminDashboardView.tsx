@@ -519,7 +519,6 @@ export function AdminDashboardView({
     lastTestModel: string | null;
   } | null>(null);
   const [aiBotKeyInput, setAiBotKeyInput] = useState('');
-  const [aiBotModelInput, setAiBotModelInput] = useState('');
   const [aiBotShowKey, setAiBotShowKey] = useState(false);
   const [aiBotSaving, setAiBotSaving] = useState(false);
   const [aiBotClearing, setAiBotClearing] = useState(false);
@@ -1010,7 +1009,6 @@ export function AdminDashboardView({
       const data = await resp.json().catch(() => ({}));
       if (data.ok && data.config) {
         setAiBotConfig(data.config);
-        setAiBotModelInput((prev) => prev || data.config.model || '');
       }
     } catch {
       // Ignore transient error
@@ -1043,7 +1041,6 @@ export function AdminDashboardView({
         body: JSON.stringify({
           provider: 'gemini',
           apiKey: aiBotKeyInput.trim() || undefined,
-          model: aiBotModelInput.trim(),
           runTest: true,
         }),
       });
@@ -1084,7 +1081,6 @@ export function AdminDashboardView({
       if (resp.ok && data.ok) {
         setAiBotConfig(data.config);
         setAiBotKeyInput('');
-        setAiBotModelInput('');
         showTopBanner('ok', 'API Key Google Gemini dihapus.');
       } else {
         showTopBanner('err', data.error || 'Gagal menghapus API Key Google Gemini.');
@@ -2382,47 +2378,32 @@ export function AdminDashboardView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8]" />
-                  <span>API Key Google Gemini</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type={aiBotShowKey ? 'text' : 'password'}
-                    value={aiBotKeyInput}
-                    onChange={(e) => setAiBotKeyInput(e.target.value)}
-                    placeholder={
-                      aiBotConfig?.configured
-                        ? `Aktif: ${aiBotConfig.keyMasked} (kosongkan jika tidak ganti)`
-                        : 'Tempel AIza...'
-                    }
-                    className="manga-input flex-1 min-w-0 px-3 py-2 text-xs font-mono"
-                    autoComplete="off"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setAiBotShowKey((v) => !v)}
-                    aria-label="Tampilkan atau sembunyikan API Key"
-                    className="manga-btn-paper p-2 cursor-pointer shrink-0"
-                  >
-                    {aiBotShowKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase block">
-                  Model ID (Opsional)
-                </label>
+            <div className="space-y-1.5">
+              <label className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase flex items-center gap-1.5">
+                <KeyRound className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8]" />
+                <span>API Key Google Gemini</span>
+              </label>
+              <div className="flex items-center gap-2">
                 <input
-                  type="text"
-                  value={aiBotModelInput}
-                  onChange={(e) => setAiBotModelInput(e.target.value)}
-                  placeholder="Default: gemini-3.5-flash-lite"
-                  className="manga-input w-full px-3 py-2 text-xs font-mono"
+                  type={aiBotShowKey ? 'text' : 'password'}
+                  value={aiBotKeyInput}
+                  onChange={(e) => setAiBotKeyInput(e.target.value)}
+                  placeholder={
+                    aiBotConfig?.configured
+                      ? `Aktif: ${aiBotConfig.keyMasked} (kosongkan jika tidak ganti)`
+                      : 'Tempel AIza...'
+                  }
+                  className="manga-input flex-1 min-w-0 px-3 py-2 text-xs font-mono"
+                  autoComplete="off"
                 />
+                <button
+                  type="button"
+                  onClick={() => setAiBotShowKey((v) => !v)}
+                  aria-label="Tampilkan atau sembunyikan API Key"
+                  className="manga-btn-paper p-2 cursor-pointer shrink-0"
+                >
+                  {aiBotShowKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

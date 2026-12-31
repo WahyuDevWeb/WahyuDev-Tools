@@ -9514,7 +9514,7 @@ export function createApp() {
         }
 
         const provider = sanitizeProviderOption(body.provider ?? 'gemini');
-        const model = sanitizeModelInput(body.model ?? existing?.model ?? '');
+        const model = '';
         const rawInputKey =
           typeof body.apiKey === 'string' ? body.apiKey.trim().slice(0, 512) : '';
         const effectiveKey = rawInputKey || existing?.apiKey || '';
