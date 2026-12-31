@@ -9513,7 +9513,7 @@ export function createApp() {
           return;
         }
 
-        const provider = sanitizeProviderOption(body.provider ?? existing?.provider ?? 'auto');
+        const provider = sanitizeProviderOption(body.provider ?? 'gemini');
         const model = sanitizeModelInput(body.model ?? existing?.model ?? '');
         const rawInputKey =
           typeof body.apiKey === 'string' ? body.apiKey.trim().slice(0, 512) : '';
@@ -9564,6 +9564,7 @@ export function createApp() {
           config: buildAiBotAdminView(nextState),
           testOk: nextState.lastTestOk,
           testError: nextState.lastTestError,
+          testModel: nextState.lastTestModel,
         });
       } catch {
         res.status(500).json({
@@ -9600,7 +9601,7 @@ export function createApp() {
           model: testRes.modelUsed,
           latencyMs: testRes.latencyMs,
           replyPreview: testRes.text,
-          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi API DeepSeek.',
+          error: testRes.ok ? undefined : testRes.error || 'Gagal menghubungi Google Gemini.',
         });
       } catch {
         res.status(500).json({

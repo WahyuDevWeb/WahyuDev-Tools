@@ -2,8 +2,8 @@ import crypto from 'crypto';
 
 export const AI_BOT_SETTING_KEY = 'ai_bot_config_v1';
 
-export type AiBotProviderOption = 'auto' | 'deepseek' | 'openrouter';
-export type AiBotConcreteProvider = 'deepseek' | 'openrouter';
+export type AiBotProviderOption = 'gemini';
+export type AiBotConcreteProvider = 'gemini';
 
 export interface AiBotStoredState {
   version: 1;
@@ -49,15 +49,11 @@ export interface AiEncryptedEnvelope {
 }
 
 export const AI_BOT_DEFAULT_MODELS: Record<AiBotConcreteProvider, string> = {
-  deepseek: 'deepseek-chat',
-  openrouter: 'deepseek/deepseek-v4.1-flash',
+  gemini: 'gemini-3.5-flash-lite',
 };
 
-const VALID_PROVIDER_OPTIONS = new Set<string>(['auto', 'deepseek', 'openrouter']);
-
-export function sanitizeProviderOption(raw: unknown): AiBotProviderOption {
-  const val = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return VALID_PROVIDER_OPTIONS.has(val) ? (val as AiBotProviderOption) : 'auto';
+export function sanitizeProviderOption(_raw: unknown): AiBotProviderOption {
+  return 'gemini';
 }
 
 export function sanitizeModelInput(raw: unknown): string {
@@ -69,22 +65,17 @@ export function sanitizeModelInput(raw: unknown): string {
 }
 
 export function detectConcreteProvider(
-  provider: AiBotProviderOption,
-  apiKey: string
+  _provider: AiBotProviderOption,
+  _apiKey: string
 ): AiBotConcreteProvider {
-  if (provider !== 'auto') return provider;
-  const key = apiKey.trim();
-  if (key.startsWith('sk-or-')) return 'openrouter';
-  return 'deepseek';
+  return 'gemini';
 }
 
 export function maskSecretKey(secret: string): string {
   const k = secret.trim();
   if (!k) return '';
   if (k.length <= 8) return `${k.slice(0, 2)}••••`;
-  const prefix = k.startsWith('sk-or-v1-')
-    ? k.slice(0, 9)
-    : k.slice(0, Math.min(6, Math.floor(k.length / 3)));
+  const prefix = k.slice(0, Math.min(6, Math.floor(k.length / 3)));
   return `${prefix}••••••••${k.slice(-4)}`;
 }
 
@@ -143,7 +134,7 @@ export function decryptAiBotState(
     if (!state || state.version !== 1) return null;
     return {
       version: 1,
-      provider: sanitizeProviderOption(state.provider),
+      provider: 'gemini',
       model: sanitizeModelInput(state.model),
       apiKey: typeof state.apiKey === 'string' ? state.apiKey.trim() : '',
       updatedAt:
@@ -159,37 +150,23 @@ export function decryptAiBotState(
 }
 
 export function resolveAiBotFromEnv(): ResolvedAiBotCredentials | null {
-  const explicitKey = (process.env.AI_BOT_API_KEY || '').trim();
-  const explicitProvider = sanitizeProviderOption(process.env.AI_BOT_PROVIDER);
   const explicitModel = sanitizeModelInput(process.env.AI_BOT_MODEL);
+  const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (geminiKey) {
+    return {
+      provider: 'gemini',
+      model: explicitModel || AI_BOT_DEFAULT_MODELS.gemini,
+      apiKey: geminiKey,
+      source: 'env',
+    };
+  }
 
+  const explicitKey = (process.env.AI_BOT_API_KEY || '').trim();
   if (explicitKey) {
-    const detected = detectConcreteProvider(explicitProvider, explicitKey);
     return {
-      provider: detected,
-      model: explicitModel || AI_BOT_DEFAULT_MODELS[detected],
+      provider: 'gemini',
+      model: explicitModel || AI_BOT_DEFAULT_MODELS.gemini,
       apiKey: explicitKey,
-      source: 'env',
-    };
-  }
-
-  const deepseekKey = (process.env.DEEPSEEK_API_KEY || '').trim();
-  if (deepseekKey) {
-    const detected = detectConcreteProvider('auto', deepseekKey);
-    return {
-      provider: detected,
-      model: explicitModel || AI_BOT_DEFAULT_MODELS[detected],
-      apiKey: deepseekKey,
-      source: 'env',
-    };
-  }
-
-  const openrouterKey = (process.env.OPENROUTER_API_KEY || '').trim();
-  if (openrouterKey) {
-    return {
-      provider: 'openrouter',
-      model: explicitModel || AI_BOT_DEFAULT_MODELS.openrouter,
-      apiKey: openrouterKey,
       source: 'env',
     };
   }
@@ -201,12 +178,10 @@ export function resolveEffectiveAiBotCredentials(
   stored: AiBotStoredState | null
 ): ResolvedAiBotCredentials | null {
   if (stored && stored.apiKey.trim().length > 0) {
-    const apiKey = stored.apiKey.trim();
-    const provider = detectConcreteProvider(stored.provider, apiKey);
     return {
-      provider,
-      model: stored.model.trim() || AI_BOT_DEFAULT_MODELS[provider],
-      apiKey,
+      provider: 'gemini',
+      model: stored.model.trim() || AI_BOT_DEFAULT_MODELS.gemini,
+      apiKey: stored.apiKey.trim(),
       source: 'admin-panel',
     };
   }
@@ -218,10 +193,10 @@ export function buildAiBotAdminView(stored: AiBotStoredState | null): AiBotAdmin
   if (!effective) {
     return {
       configured: false,
-      provider: stored?.provider || 'auto',
+      provider: 'gemini',
       detectedProvider: null,
       model: stored?.model || '',
-      defaultModel: AI_BOT_DEFAULT_MODELS.deepseek,
+      defaultModel: AI_BOT_DEFAULT_MODELS.gemini,
       keyMasked: '',
       keyLength: 0,
       source: 'none',
@@ -235,16 +210,13 @@ export function buildAiBotAdminView(stored: AiBotStoredState | null): AiBotAdmin
 
   return {
     configured: true,
-    provider:
-      effective.source === 'admin-panel'
-        ? stored?.provider || effective.provider
-        : effective.provider,
-    detectedProvider: effective.provider,
+    provider: 'gemini',
+    detectedProvider: 'gemini',
     model:
       effective.source === 'admin-panel'
         ? stored?.model || ''
         : sanitizeModelInput(process.env.AI_BOT_MODEL),
-    defaultModel: AI_BOT_DEFAULT_MODELS[effective.provider],
+    defaultModel: AI_BOT_DEFAULT_MODELS.gemini,
     keyMasked: maskSecretKey(effective.apiKey),
     keyLength: effective.apiKey.length,
     source: effective.source,

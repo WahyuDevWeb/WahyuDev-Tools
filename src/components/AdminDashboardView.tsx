@@ -524,10 +524,6 @@ export function AdminDashboardView({
   const [aiBotSaving, setAiBotSaving] = useState(false);
   const [aiBotClearing, setAiBotClearing] = useState(false);
   const [aiBotTesting, setAiBotTesting] = useState(false);
-  const [aiBotError, setAiBotError] = useState('');
-  const [aiBotSuccess, setAiBotSuccess] = useState('');
-  const [aiBotPreview, setAiBotPreview] = useState('');
-  const [aiBotLatencyMs, setAiBotLatencyMs] = useState<number | null>(null);
 
   // Live Status toggles
   const [togglingStatus, setTogglingStatus] = useState(false);
@@ -1021,13 +1017,18 @@ export function AdminDashboardView({
     }
   }, [buildHeaders]);
 
+  const showTopBanner = (type: 'ok' | 'err', text: string) => {
+    setBanner({ type, text });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleSaveAiBotConfig = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAiBotError('');
-    setAiBotSuccess('');
-    setAiBotPreview('');
+    setBanner(null);
     if (!aiBotKeyInput.trim() && !aiBotConfig?.configured) {
-      setAiBotError('Masukkan API Key DeepSeek / OpenRouter terlebih dahulu.');
+      showTopBanner('err', 'Masukkan API Key Google Gemini terlebih dahulu.');
       return;
     }
     setAiBotSaving(true);
@@ -1040,7 +1041,7 @@ export function AdminDashboardView({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          provider: 'auto',
+          provider: 'gemini',
           apiKey: aiBotKeyInput.trim() || undefined,
           model: aiBotModelInput.trim(),
           runTest: true,
@@ -1048,18 +1049,19 @@ export function AdminDashboardView({
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) {
-        setAiBotError(data.error || 'Gagal menyimpan API Key DeepSeek.');
+        showTopBanner('err', data.error || 'Gagal menghubungkan API Key Google Gemini.');
         return;
       }
       setAiBotConfig(data.config);
       setAiBotKeyInput('');
       if (data.testOk === false) {
-        setAiBotError(data.testError || 'API Key tersimpan, tapi tes koneksi gagal.');
+        showTopBanner('err', data.testError || 'API Key tersimpan, tapi koneksi Google Gemini gagal.');
       } else {
-        setAiBotSuccess('API Key DeepSeek tersimpan terenkripsi & tes koneksi berhasil!');
+        const modelLabel = data.testModel || data.config?.defaultModel || 'gemini-3.5-flash-lite';
+        showTopBanner('ok', `Google Gemini berhasil terhubung (${modelLabel})!`);
       }
     } catch {
-      setAiBotError('Koneksi gagal saat menyimpan API Key DeepSeek.');
+      showTopBanner('err', 'Koneksi gagal saat menghubungkan API Key Google Gemini.');
     } finally {
       setAiBotSaving(false);
     }
@@ -1067,9 +1069,7 @@ export function AdminDashboardView({
 
   const handleClearAiBotKey = async () => {
     setAiBotClearing(true);
-    setAiBotError('');
-    setAiBotSuccess('');
-    setAiBotPreview('');
+    setBanner(null);
     try {
       const resp = await fetch('/api/admin/ai-bot-config', {
         method: 'POST',
@@ -1085,8 +1085,12 @@ export function AdminDashboardView({
         setAiBotConfig(data.config);
         setAiBotKeyInput('');
         setAiBotModelInput('');
-        setAiBotSuccess('API Key DeepSeek dihapus.');
+        showTopBanner('ok', 'API Key Google Gemini dihapus.');
+      } else {
+        showTopBanner('err', data.error || 'Gagal menghapus API Key Google Gemini.');
       }
+    } catch {
+      showTopBanner('err', 'Koneksi gagal saat menghapus API Key.');
     } finally {
       setAiBotClearing(false);
     }
@@ -1094,10 +1098,7 @@ export function AdminDashboardView({
 
   const handleTestAiBotConnection = async () => {
     setAiBotTesting(true);
-    setAiBotError('');
-    setAiBotSuccess('');
-    setAiBotPreview('');
-    setAiBotLatencyMs(null);
+    setBanner(null);
     try {
       const resp = await fetch('/api/admin/ai-bot-config/test', {
         method: 'POST',
@@ -1105,14 +1106,15 @@ export function AdminDashboardView({
         headers: buildHeaders(),
       });
       const data = await resp.json().catch(() => ({}));
-      if (typeof data.latencyMs === 'number') setAiBotLatencyMs(data.latencyMs);
       if (!resp.ok || !data.ok) {
-        setAiBotError(data.error || 'Tes respons DeepSeek AI gagal.');
+        showTopBanner('err', data.error || 'Tes respons Google Gemini gagal.');
         return;
       }
-      setAiBotPreview(String(data.replyPreview || 'DeepSeek AI siap diajak ngobrol!'));
+      const speedText = typeof data.latencyMs === 'number' ? ` (${(data.latencyMs / 1000).toFixed(2)} dtk)` : '';
+      const replyText = String(data.replyPreview || 'Google Gemini siap diajak ngobrol!').slice(0, 160);
+      showTopBanner('ok', `Tes Obrolan Berhasil${speedText}: ${replyText}`);
     } catch {
-      setAiBotError('Koneksi gagal saat mengetes DeepSeek AI.');
+      showTopBanner('err', 'Koneksi gagal saat mengetes Google Gemini.');
     } finally {
       setAiBotTesting(false);
     }
@@ -2336,7 +2338,7 @@ export function AdminDashboardView({
             </form>
           </div>
 
-          {/* Assistant WahyuDev Tools — Single DeepSeek / OpenRouter API Key Card */}
+          {/* Assistant WahyuDev Tools — Google Gemini API Key Card */}
           <form
             onSubmit={handleSaveAiBotConfig}
             className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-4 mt-6"
@@ -2345,13 +2347,13 @@ export function AdminDashboardView({
               <div className="space-y-1.5 min-w-0">
                 <div className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0077FF] dark:text-[#38BDF8]">
                   <Bot className="w-4 h-4" />
-                  <span>Live Chat AI · 1 Engine DeepSeek</span>
+                  <span>Live Chat AI · Google Gemini</span>
                 </div>
                 <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  Assistant WahyuDev Tools (DeepSeek API)
+                  Assistant WahyuDev Tools (Google Gemini)
                 </h2>
                 <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
-                  Pakai 1 AI cepat berbasis <strong>DeepSeek</strong> (aktif otomatis hanya saat Admin Offline dengan memori obrolan penuh). Tempel API Key DeepSeek resmi (<code>sk-...</code>) atau OpenRouter (<code>sk-or-...</code>) — disimpan terenkripsi AES-256-GCM di server.
+                  Pakai <strong>Google Gemini</strong> sebagai satu-satunya AI Live Chat (aktif otomatis saat Admin Offline dengan memori percakapan penuh).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
@@ -2384,7 +2386,7 @@ export function AdminDashboardView({
               <div className="space-y-1.5">
                 <label className="font-mono text-[11px] font-bold text-[#0A0A0A] dark:text-[#E6E9EF] uppercase flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-[#0077FF] dark:text-[#38BDF8]" />
-                  <span>API Key DeepSeek / OpenRouter</span>
+                  <span>API Key Google Gemini</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <input
@@ -2394,7 +2396,7 @@ export function AdminDashboardView({
                     placeholder={
                       aiBotConfig?.configured
                         ? `Aktif: ${aiBotConfig.keyMasked} (kosongkan jika tidak ganti)`
-                        : 'Tempel sk-... atau sk-or-v1-...'
+                        : 'Tempel AIza...'
                     }
                     className="manga-input flex-1 min-w-0 px-3 py-2 text-xs font-mono"
                     autoComplete="off"
@@ -2418,33 +2420,22 @@ export function AdminDashboardView({
                   type="text"
                   value={aiBotModelInput}
                   onChange={(e) => setAiBotModelInput(e.target.value)}
-                  placeholder="Default: deepseek-chat / deepseek/deepseek-v4.1-flash"
+                  placeholder="Default: gemini-3.5-flash-lite"
                   className="manga-input w-full px-3 py-2 text-xs font-mono"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-                <a
-                  href="https://platform.deepseek.com/api_keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
-                >
-                  <span>Ambil Key DeepSeek</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://openrouter.ai/keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-[#0F7B53] dark:text-[#34D399] hover:underline"
-                >
-                  <span>Ambil Key OpenRouter (Ada Model :free)</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-[#0077FF] dark:text-[#38BDF8] hover:underline"
+              >
+                <span>Ambil API Key Google Gemini</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
               <motion.button
                 type="submit"
                 disabled={aiBotSaving}
@@ -2453,59 +2444,9 @@ export function AdminDashboardView({
                 className="manga-btn-crimson px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {aiBotSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                <span>{aiBotSaving ? 'Menyimpan...' : 'Simpan & Tes'}</span>
+                <span>{aiBotSaving ? 'Menghubungkan...' : 'Connect Apikey'}</span>
               </motion.button>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3.5 space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0F7B53] dark:text-[#34D399]">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Info Kuota &amp; Model Gratis</span>
-                </div>
-                <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                  Tidak ada API pihak ketiga yang benar-benar gratis tanpa batas kuota. DeepSeek resmi berbayar sangat murah, atau gunakan key OpenRouter + model <code>:free</code> (misal <code>nvidia/nemotron-3.5-lightning:free</code>) untuk biaya Rp 0.
-                </p>
-              </div>
-              <div className="bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3.5 space-y-1">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0077FF] dark:text-[#38BDF8]">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span>Penjaga Privasi 3 Lapis</span>
-                </div>
-                <p className="text-[11px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed">
-                  Blokir pertanyaan rahasia, sensor email/nomor/token sebelum dikirim, dan bersihkan balasan dari bocoran internal maupun API key.
-                </p>
-              </div>
-            </div>
-
-            {aiBotError && (
-              <div className="bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs font-bold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{aiBotError}</span>
-              </div>
-            )}
-
-            {aiBotSuccess && (
-              <div className="bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{aiBotSuccess}</span>
-              </div>
-            )}
-
-            {aiBotPreview && (
-              <div className="bg-[#0F7B53] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs space-y-1">
-                <div className="font-mono text-[10px] font-bold uppercase flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Tes Obrolan Berhasil</span>
-                  </span>
-                  {aiBotLatencyMs !== null && (
-                    <span className="tabular-nums">{(aiBotLatencyMs / 1000).toFixed(2)} dtk</span>
-                  )}
-                </div>
-                <p className="font-medium leading-relaxed">{aiBotPreview}</p>
-              </div>
-            )}
           </form>
         </section>
         )}
