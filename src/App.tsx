@@ -37,6 +37,7 @@ import { formatFetchError, safeFetch } from './lib/safeFetch';
 import { fetchNexaHealth, setNexaAuthHeader } from './lib/nexaApi';
 import { ASSETS, DEVELOPER, SOCIAL_LINKS } from './data/developer';
 import {
+  BOT_WEB_URL,
   CATEGORY_MAP,
   TOOL_CATEGORIES,
   TOOLS,
@@ -74,6 +75,28 @@ const SESSION_USER_STORAGE = 'gh_user_cache';
 const CHANNEL_GATE_SESSION_KEY = 'gh_channel_gate_ok';
 const FAVORITES_KEY_PREFIX = 'wd_tool_favorites:';
 const NAV_STATE_STORAGE_KEY = 'wd_nav_state';
+const SPLASH_SEEN_SESSION_KEY = 'wd_splash_seen_v1';
+
+function shouldShowSplashOnBoot(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.sessionStorage.getItem(SPLASH_SEEN_SESSION_KEY) === '1') {
+      return false;
+    }
+    const navEntries =
+      typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+        ? (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])
+        : [];
+    const navType = navEntries[0]?.type;
+    if (navType === 'back_forward') {
+      window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
+      return false;
+    }
+  } catch {
+    // Ignore storage/performance errors
+  }
+  return true;
+}
 
 const VALID_APP_VIEWS: ReadonlySet<string> = new Set<AppView>([
   'home',
@@ -94,16 +117,21 @@ interface PersistedNavState {
 function readInitialNavState(): PersistedNavState {
   try {
     const queryTool = new URLSearchParams(window.location.search).get('tool')?.trim();
-    if (queryTool && TOOLS.some((t) => t.id === queryTool)) {
-      return { view: 'tools', toolId: queryTool, category: 'all' };
+    if (queryTool) {
+      const found = TOOLS.find((t) => t.id === queryTool);
+      if (found && !found.externalUrl) {
+        return { view: 'tools', toolId: queryTool, category: 'all' };
+      }
     }
     const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
     if (rawHash) {
       if (rawHash.startsWith('tool/')) {
         const id = decodeURIComponent(rawHash.slice(5));
-        if (TOOLS.some((t) => t.id === id)) {
+        const found = TOOLS.find((t) => t.id === id);
+        if (found && !found.externalUrl) {
           return { view: 'tools', toolId: id, category: 'all' };
         }
+        return { view: 'tools', toolId: null, category: 'all' };
       }
       if (VALID_APP_VIEWS.has(rawHash)) {
         const storedRaw = window.sessionStorage.getItem(NAV_STATE_STORAGE_KEY);
@@ -126,10 +154,11 @@ function readInitialNavState(): PersistedNavState {
       const parsed = JSON.parse(stored) as Partial<PersistedNavState>;
       const validView: AppView =
         parsed.view && VALID_APP_VIEWS.has(parsed.view) ? parsed.view : 'home';
-      const validToolId =
-        validView === 'tools' && parsed.toolId && TOOLS.some((t) => t.id === parsed.toolId)
-          ? parsed.toolId
+      const parsedTool =
+        validView === 'tools' && parsed.toolId
+          ? TOOLS.find((t) => t.id === parsed.toolId)
           : null;
+      const validToolId = parsedTool && !parsedTool.externalUrl ? parsedTool.id : null;
       const validCat: 'all' | ToolCategoryId =
         parsed.category &&
         (parsed.category === 'all' || TOOL_CATEGORIES.some((c) => c.id === parsed.category))
@@ -318,8 +347,32 @@ export default function App() {
   }, [scheduleScrollSync, syncScrollIndicators]);
 
   const [authReady, setAuthReady] = useState(false);
-  const [splashMounted, setSplashMounted] = useState(true);
-  const handleSplashFinished = useCallback(() => setSplashMounted(false), []);
+  const [splashMounted, setSplashMounted] = useState<boolean>(() => shouldShowSplashOnBoot());
+  const handleSplashFinished = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    setSplashMounted(false);
+  }, []);
+
+  useEffect(() => {
+    if (splashMounted) {
+      try {
+        window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setSplashMounted(false);
+      }
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [splashMounted]);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseToken, setFirebaseToken] = useState<string>('');
   const [otpToken, setOtpToken] = useState<string>(() => readStoredToken());
@@ -979,6 +1032,8 @@ export default function App() {
   }, [authHeader]);
 
   const historyBootstrappedRef = useRef(false);
+  const chatHistoryPushedRef = useRef(false);
+  const ignorePopUntilRef = useRef(0);
   const currentNavRef = useRef<PersistedNavState>({
     view: initialNav.view,
     toolId: initialNav.toolId,
@@ -1046,24 +1101,20 @@ export default function App() {
     }
 
     const onPopState = (event: PopStateEvent) => {
-      // Close active overlays/menus first before stepping back through pages
-      const ov = overlaysRef.current;
-      if (ov.deleteModalOpen) {
-        setDeleteModalOpen(false);
-        try {
-          const cur = currentNavRef.current;
-          window.history.pushState(
-            { wdNav: true, ...cur },
-            '',
-            `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`
-          );
-        } catch {
-          // Ignore
-        }
+      if (Date.now() < ignorePopUntilRef.current) {
+        ignorePopUntilRef.current = 0;
         return;
       }
+
+      // Close active overlays/menus first without exiting the page or replaying splash
+      const ov = overlaysRef.current;
       if (ov.chatOpen) {
+        chatHistoryPushedRef.current = false;
         setChatOpen(false);
+        return;
+      }
+      if (ov.deleteModalOpen) {
+        setDeleteModalOpen(false);
         try {
           const cur = currentNavRef.current;
           window.history.pushState(
@@ -1105,14 +1156,15 @@ export default function App() {
         return;
       }
 
-      const st = event.state as (PersistedNavState & { wdNav?: boolean }) | null;
+      const st = event.state as (PersistedNavState & { wdNav?: boolean; wdOverlay?: string }) | null;
       if (st && st.wdNav) {
         const nextView: AppView = st.view || 'home';
         const nextCat: 'all' | ToolCategoryId = st.category || 'all';
-        const nextTool =
+        const foundTool =
           nextView === 'tools' && st.toolId
             ? TOOLS.find((t) => t.id === st.toolId) || null
             : null;
+        const nextTool = foundTool && !foundTool.externalUrl ? foundTool : null;
         setToolCategoryFilter(nextCat);
         setActiveTool(nextTool);
         setView(nextView);
@@ -1123,7 +1175,8 @@ export default function App() {
       // Fallback: if hash changed manually without state
       const parsed = readInitialNavState();
       setToolCategoryFilter(parsed.category);
-      setActiveTool(parsed.toolId ? TOOLS.find((t) => t.id === parsed.toolId) || null : null);
+      const foundFallback = parsed.toolId ? TOOLS.find((t) => t.id === parsed.toolId) || null : null;
+      setActiveTool(foundFallback && !foundFallback.externalUrl ? foundFallback : null);
       setView(parsed.view);
     };
 
@@ -1131,8 +1184,48 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [sessionEmailKey, authReady]);
 
+  const openChatDrawer = useCallback((targetEmail?: string) => {
+    if (typeof targetEmail === 'string') {
+      setChatTargetEmail(targetEmail);
+    }
+    if (!overlaysRef.current.chatOpen) {
+      try {
+        const cur = currentNavRef.current;
+        const currentUrl = `${window.location.pathname}${window.location.search}${makeHashForNav(cur)}`;
+        window.history.pushState({ wdNav: true, wdOverlay: 'chat', ...cur }, '', currentUrl);
+        chatHistoryPushedRef.current = true;
+      } catch {
+        chatHistoryPushedRef.current = false;
+      }
+    }
+    setChatOpen(true);
+  }, []);
+
+  const closeChatDrawer = useCallback(() => {
+    setChatOpen(false);
+    const shouldPop =
+      chatHistoryPushedRef.current ||
+      Boolean(
+        window.history.state &&
+          typeof window.history.state === 'object' &&
+          (window.history.state as { wdOverlay?: string }).wdOverlay === 'chat'
+      );
+    chatHistoryPushedRef.current = false;
+    if (shouldPop) {
+      ignorePopUntilRef.current = Date.now() + 300;
+      try {
+        window.history.back();
+      } catch {
+        ignorePopUntilRef.current = 0;
+      }
+    }
+  }, []);
+
   const openTool = useCallback(
     (tool: ToolDefinition) => {
+      if (tool.externalUrl || tool.category === 'bot') {
+        return;
+      }
       const next: PersistedNavState = {
         view: 'tools',
         toolId: tool.id,
@@ -1149,6 +1242,7 @@ export default function App() {
 
   const selectToolCategory = useCallback(
     (cat: 'all' | ToolCategoryId) => {
+      if (cat === 'bot') return;
       const next: PersistedNavState = { view: 'tools', toolId: null, category: cat };
       pushNavHistory(next);
       setToolCategoryFilter(cat);
@@ -1372,10 +1466,12 @@ export default function App() {
     [authHeader]
   );
 
-  const handleOpenChatWithUser = useCallback((email: string) => {
-    setChatTargetEmail(email);
-    setChatOpen(true);
-  }, []);
+  const handleOpenChatWithUser = useCallback(
+    (email: string) => {
+      openChatDrawer(email);
+    },
+    [openChatDrawer]
+  );
 
   const handleLiveStatusChanged = useCallback(
     ({ adminOnline24h: nextOn }: { adminOnline24h: boolean; aiAutoReplyEnabled: boolean }) => {
@@ -1790,7 +1886,7 @@ export default function App() {
                   onMarkRead={handleMarkNotificationRead}
                   onDeleteNotification={isAdmin ? handleDeleteNotification : undefined}
                   onClearAllNotifications={isAdmin ? handleClearAllNotifications : undefined}
-                  onOpenChat={() => setChatOpen(true)}
+                  onOpenChat={() => openChatDrawer()}
                   onOpenAdmin={isAdmin ? () => navigateTo('admin') : undefined}
                 />
 
@@ -1844,7 +1940,7 @@ export default function App() {
                             type="button"
                             onClick={() => {
                               setDotsMenuOpen(false);
-                              setChatOpen(true);
+                              openChatDrawer();
                             }}
                             className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5 cursor-pointer"
                           >
@@ -2049,18 +2145,15 @@ export default function App() {
                           <span>·</span>
                           <span>Langsung Pakai</span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const botTool = TOOLS.find((t) => t.id === 'bot-stiker');
-                            if (botTool) openTool(botTool);
-                            else selectToolCategory('bot');
-                          }}
-                          className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#0077FF] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#005CE6] transition-colors"
+                        <a
+                          href={BOT_WEB_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="manga-tap inline-flex items-center gap-1.5 font-display text-xs bg-[#0077FF] text-white px-3.5 py-2 border-2 border-white cursor-pointer hover:bg-[#005CE6] transition-colors no-underline"
                         >
-                          <span>Coba Bot Stiker WA</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                          <span>Buka Web Bot</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
                       </div>
                     </motion.div>
                   </section>
@@ -2070,11 +2163,53 @@ export default function App() {
                     {[
                       { id: 'islami-quran', label: 'Al-Quran Audio', sub: '114 Surah + Murottal', color: '#0F7B53' },
                       { id: 'komiku-reader', label: 'Komiku Reader', sub: 'Baca Manga & Manhwa', color: '#0077FF' },
-                      { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Stiker WA & Saluran', color: '#0A0A0A' },
+                      { id: 'bot-stiker', label: 'Bot Stiker WA', sub: 'Buka Web Bot Resmi', color: '#0A0A0A' },
                       { id: 'dl-tiktok', label: 'TikTok Downloader', sub: 'Tanpa Watermark', color: '#0077FF' },
                     ].map((quick, idx) => {
                       const target = TOOLS.find((t) => t.id === quick.id);
                       if (!target) return null;
+                      const externalHref = target.externalUrl || (target.category === 'bot' ? BOT_WEB_URL : '');
+                      const innerContent = (
+                        <>
+                          <div
+                            className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]"
+                            style={{ backgroundColor: quick.color }}
+                          >
+                            <ToolIcon name={target.icon} className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] break-words">
+                              {quick.label}
+                            </div>
+                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] break-words">
+                              {quick.sub}
+                            </div>
+                          </div>
+                        </>
+                      );
+                      if (externalHref) {
+                        return (
+                          <motion.a
+                            key={quick.id}
+                            href={externalHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 460,
+                              damping: 30,
+                              delay: 0.06 + idx * 0.035,
+                            }}
+                            whileHover={{ y: -3, x: -2 }}
+                            whileTap={{ scale: 0.97 }}
+                            className="manga-card-motion p-4 text-left flex items-center gap-3 cursor-pointer group no-underline"
+                          >
+                            {innerContent}
+                          </motion.a>
+                        );
+                      }
                       return (
                         <motion.button
                           key={quick.id}
@@ -2092,20 +2227,7 @@ export default function App() {
                           onClick={() => openTool(target)}
                           className="manga-card-motion p-4 text-left flex items-center gap-3 cursor-pointer group"
                         >
-                          <div
-                            className="w-10 h-10 border-2 border-[#0A0A0A] dark:border-[#2E3646] text-white flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A]"
-                            style={{ backgroundColor: quick.color }}
-                          >
-                            <ToolIcon name={target.icon} className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-display text-xs sm:text-sm text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] break-words">
-                              {quick.label}
-                            </div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7] break-words">
-                              {quick.sub}
-                            </div>
-                          </div>
+                          {innerContent}
                         </motion.button>
                       );
                     })}
@@ -2130,6 +2252,46 @@ export default function App() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                       {TOOL_CATEGORIES.map((cat, idx) => {
                         const count = TOOLS.filter((t) => t.category === cat.id).length;
+                        const catInner = (
+                          <>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
+                                {cat.chapterCode}.
+                              </span>
+                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
+                            </div>
+                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] transition-colors">
+                              {cat.shortLabel}
+                            </div>
+                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
+                              {cat.id === 'bot' ? 'Buka Web Bot →' : `${count} tools siap pakai`}
+                            </div>
+                          </>
+                        );
+                        if (cat.id === 'bot') {
+                          return (
+                            <motion.a
+                              key={cat.id}
+                              href={BOT_WEB_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                              viewport={{ once: true, amount: 0.12 }}
+                              transition={{
+                                type: 'spring',
+                                stiffness: 450,
+                                damping: 30,
+                                delay: Math.min(idx * 0.025, 0.2),
+                              }}
+                              whileHover={{ y: -3, x: -2 }}
+                              whileTap={{ scale: 0.97 }}
+                              className="manga-card-motion p-4 text-left space-y-2 cursor-pointer group no-underline block"
+                            >
+                              {catInner}
+                            </motion.a>
+                          );
+                        }
                         return (
                           <motion.button
                             key={cat.id}
@@ -2151,18 +2313,7 @@ export default function App() {
                             }}
                             className="manga-card-motion p-4 text-left space-y-2 cursor-pointer group"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] tabular-nums">
-                                {cat.chapterCode}.
-                              </span>
-                              <ToolIcon name={cat.icon} className="w-4 h-4 text-[#0077FF] dark:text-[#38BDF8]" />
-                            </div>
-                            <div className="font-display text-sm sm:text-base text-[#0A0A0A] dark:text-[#E6E9EF] group-hover:text-[#38BDF8] dark:group-hover:text-[#38BDF8] transition-colors">
-                              {cat.shortLabel}
-                            </div>
-                            <div className="font-mono text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">
-                              {cat.id === 'bot' ? 'Buka Web Bot →' : `${count} tools siap pakai`}
-                            </div>
+                            {catInner}
                           </motion.button>
                         );
                       })}
@@ -2278,6 +2429,22 @@ export default function App() {
                     {TOOL_CATEGORIES.map((cat) => {
                       const count = TOOLS.filter((t) => t.category === cat.id).length;
                       const active = toolCategoryFilter === cat.id;
+                      if (cat.id === 'bot') {
+                        return (
+                          <motion.a
+                            key={cat.id}
+                            href={BOT_WEB_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            whileTap={{ scale: 0.96 }}
+                            className="relative px-3.5 py-2 text-xs font-bold border-2 border-[#0A0A0A] dark:border-[#2E3646] cursor-pointer transition-colors inline-flex items-center gap-1.5 bg-white dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1E232D] no-underline"
+                          >
+                            <ToolIcon name={cat.icon} className="w-3.5 h-3.5 relative z-10" />
+                            <span className="relative z-10">{cat.shortLabel} ({count})</span>
+                            <ExternalLink className="w-3 h-3 relative z-10 text-[#0077FF] dark:text-[#38BDF8]" />
+                          </motion.a>
+                        );
+                      }
                       return (
                         <motion.button
                           key={cat.id}
@@ -2442,7 +2609,7 @@ export default function App() {
                     vipCapcutExpiresAt={sessionUser.vipCapcutExpiresAt}
                     vipLabel={sessionUser.vipLabel}
                     vipExpiresAt={sessionUser.vipExpiresAt}
-                    onOpenChat={() => setChatOpen(true)}
+                    onOpenChat={() => openChatDrawer()}
                     onOpenAbout={() => navigateTo('about')}
                   />
                 </motion.div>
@@ -2557,7 +2724,7 @@ export default function App() {
               type="button"
               whileHover={{ scale: 1.04, y: -3 }}
               whileTap={{ scale: 0.92 }}
-              onClick={() => setChatOpen(true)}
+              onClick={() => openChatDrawer()}
               aria-label="Buka Live Chat"
               className="manga-btn-ink manga-float px-4 py-3 text-xs inline-flex items-center gap-2 cursor-pointer"
             >
@@ -2581,7 +2748,7 @@ export default function App() {
             adminOnline24h={adminOnline24h}
             aiAutoReplyEnabled={aiAutoReplyEnabled}
             onToggleAdminOnline={isAdmin ? handleToggleAdminOnline : undefined}
-            onClose={() => setChatOpen(false)}
+            onClose={closeChatDrawer}
             onChatRead={handleChatRead}
           />
 
@@ -2611,27 +2778,11 @@ const ToolCard = memo(function ToolCard({
   onSelect: (tool: ToolDefinition) => void;
 }) {
   const cat = CATEGORY_MAP[tool.category];
-  const isBot = tool.category === 'bot';
+  const isBot = tool.category === 'bot' || Boolean(tool.externalUrl);
+  const externalHref = tool.externalUrl || (tool.category === 'bot' ? BOT_WEB_URL : '');
 
-  return (
-    <motion.div
-      role="button"
-      tabIndex={0}
-      initial={{ opacity: 0, y: 14, scale: 0.98 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.65 }}
-      whileHover={{ y: -3, x: -2 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={() => onSelect(tool)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(tool);
-        }
-      }}
-      className="manga-card-motion manga-crop-panel screentone-light p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
-    >
+  const cardInner = (
+    <>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#25344D]/80 font-mono text-[9px] font-bold tracking-wider uppercase text-[#8499B8]">
           <span className="inline-flex items-center gap-1.5">
@@ -2667,6 +2818,7 @@ const ToolCard = memo(function ToolCard({
           <button
             type="button"
             onClick={(e) => {
+              e.preventDefault();
               e.stopPropagation();
               onToggleSave(tool.id);
             }}
@@ -2687,7 +2839,7 @@ const ToolCard = memo(function ToolCard({
       <div className="pt-2.5 border-t border-[#0A0A0A]/15 dark:border-[#2E3646]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
         <span className="font-mono text-[10px] font-bold inline-flex items-center gap-1 text-[#0077FF] dark:text-[#38BDF8]">
           <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>Akses Vip</span>
+          <span>{isBot ? 'Web Resmi' : 'Akses Vip'}</span>
         </span>
         {isBot ? (
           <span className="font-display text-[#0077FF] dark:text-[#38BDF8] inline-flex items-center gap-1 shrink-0">
@@ -2701,6 +2853,48 @@ const ToolCard = memo(function ToolCard({
           </span>
         )}
       </div>
+    </>
+  );
+
+  if (externalHref) {
+    return (
+      <motion.a
+        href={externalHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true, amount: 0.08 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.65 }}
+        whileHover={{ y: -3, x: -2 }}
+        whileTap={{ scale: 0.98 }}
+        className="manga-card-motion manga-crop-panel screentone-light p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B] no-underline"
+      >
+        {cardInner}
+      </motion.a>
+    );
+  }
+
+  return (
+    <motion.div
+      role="button"
+      tabIndex={0}
+      initial={{ opacity: 0, y: 14, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ type: 'spring', stiffness: 450, damping: 32, mass: 0.65 }}
+      whileHover={{ y: -3, x: -2 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={() => onSelect(tool)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(tool);
+        }
+      }}
+      className="manga-card-motion manga-crop-panel screentone-light p-4 sm:p-5 flex flex-col justify-between gap-4 text-left cursor-pointer group bg-white dark:bg-[#12151B]"
+    >
+      {cardInner}
     </motion.div>
   );
 });

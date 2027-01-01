@@ -1171,7 +1171,29 @@ export function ToolRunnerView({
           {/* Specialized Full-Width Interactive Views */}
           {tool.kind === 'quran' && <QuranView key={tool.id} />}
           {tool.kind === 'sholat' && <SholatView key={tool.id} />}
-          {tool.kind === 'stiker' && <BotStikerView key={tool.id} defaultMode={tool.botMode} />}
+          {tool.kind === 'stiker' && (
+            tool.externalUrl ? (
+              <div className="manga-panel bg-white dark:bg-[#12151B] p-6 sm:p-8 text-center space-y-4">
+                <h3 className="font-display text-xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+                  {tool.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#8B95A7] max-w-md mx-auto">
+                  {tool.subtitle}
+                </p>
+                <a
+                  href={tool.externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="manga-btn-crimson px-5 py-3 text-xs inline-flex items-center gap-2 no-underline"
+                >
+                  <span>Buka Web Bot Resmi</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+            ) : (
+              <BotStikerView key={tool.id} defaultMode={tool.botMode} />
+            )
+          )}
           {tool.kind === 'komik' && <KomikuView key={tool.id} />}
           {tool.kind === 'anime' && <AnimeViewer key={tool.id} />}
           {tool.kind === 'uploader' && <UploaderView key={tool.id} />}

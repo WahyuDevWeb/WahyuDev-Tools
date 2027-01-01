@@ -1,6 +1,8 @@
 import { currentClock, currentDateSlash } from '../lib/nexaApi';
 import type { ToolCategoryMeta, ToolDefinition } from '../types/tools';
 
+export const BOT_WEB_URL = 'https://bot.nexadev.my.id/';
+
 export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
   {
     id: 'generator',
@@ -526,9 +528,10 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'bot-stiker',
     title: 'Bot Stiker WA',
-    subtitle: 'Buat dan kirim stiker teks (Brat/Drake) atau foto/video langsung ke WhatsApp maupun unduh .webp.',
+    subtitle: 'Buka web Bot resmi untuk buat dan kirim stiker teks (Brat/Drake) atau foto/video langsung ke WhatsApp.',
     category: 'bot',
     endpoint: '/bot/sticker/send',
+    externalUrl: 'https://bot.nexadev.my.id/',
     kind: 'stiker',
     icon: 'Sticker',
     botMode: 'teks',
@@ -539,9 +542,10 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'bot-mp3-saluran',
     title: 'MP3 ke Saluran',
-    subtitle: 'Konversi otomatis MP3 ke OGG Opus dan kirim sebagai audio atau voice note ke Saluran WhatsApp.',
+    subtitle: 'Buka web Bot resmi untuk konversi MP3 ke OGG Opus dan kirim ke Saluran WhatsApp.',
     category: 'bot',
     endpoint: '/bot/tochannel',
+    externalUrl: 'https://bot.nexadev.my.id/',
     kind: 'stiker',
     icon: 'Megaphone',
     botMode: 'ch',

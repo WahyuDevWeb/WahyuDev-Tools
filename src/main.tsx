@@ -74,14 +74,9 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
-
-  // Guard reload so a newer Service Worker activates cleanly at most once per deploy
-  // without causing double-reload races on mobile Chrome/WebAPK.
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadControllerAtBoot || !canAutoReloadNow()) return;
-    window.location.reload();
-  });
+  // Do NOT force window.location.reload() on controllerchange — reloading mid-session
+  // or when returning from an external link (like Bot web) kicks users back to the splash.
+  // The updated SW takes effect naturally on the user's next cold visit.
 
   registerSW({
     immediate: true,

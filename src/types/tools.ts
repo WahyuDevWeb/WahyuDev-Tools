@@ -76,6 +76,7 @@ export interface ToolDefinition {
   botMode?: 'teks' | 'ch';
   shareWa?: boolean;
   paginatedQuery?: boolean;
+  externalUrl?: string;
 }
 
 export interface NexaHealth {
