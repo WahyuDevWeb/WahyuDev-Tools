@@ -973,7 +973,13 @@ export function ToolRunnerView({
     const shareText = encodeURIComponent(
       !srcUrl.startsWith('blob:') ? `${tool.title}: ${srcUrl}` : `${tool.title} dari WahyuDev Tools`
     );
-    window.location.href = `https://wa.me/?text=${shareText}`;
+    const waLink = document.createElement('a');
+    waLink.href = `https://wa.me/?text=${shareText}`;
+    waLink.target = '_blank';
+    waLink.rel = 'noopener noreferrer';
+    document.body.appendChild(waLink);
+    waLink.click();
+    waLink.remove();
   };
 
   const openLightbox = (src: string, filename = 'wahyudev-hd.png') => {
@@ -2111,6 +2117,7 @@ export function ToolRunnerView({
                       </a>
                     </div>
                     <audio
+                      key={`${sfxAudio}-${sfxAudioProxied ? 'proxy' : 'direct'}`}
                       src={sfxAudioProxied ? buildStreamUrl(sfxAudio, 'sfx.mp3') : sfxAudio}
                       controls
                       autoPlay
@@ -2535,28 +2542,42 @@ export function ToolRunnerView({
                       Game Roblox ({structuredCard.extraGames.length})
                     </h5>
                     <div className="space-y-2">
-                      {structuredCard.extraGames.slice(0, 8).map((g, i) => (
-                        <a
-                          key={i}
-                          href={g.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3 hover:border-[#0077FF]"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <Gamepad2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
-                            <div className="min-w-0">
-                              <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
-                                {g.name}
-                              </b>
-                              <span className="font-mono text-[10px] text-[#8993A6]">
-                                {g.visits} kunjungan · update {g.updated}
-                              </span>
+                      {structuredCard.extraGames.slice(0, 8).map((g, i) => {
+                        const content = (
+                          <>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Gamepad2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                              <div className="min-w-0">
+                                <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
+                                  {g.name}
+                                </b>
+                                <span className="font-mono text-[10px] text-[#8993A6]">
+                                  {g.visits} kunjungan · update {g.updated}
+                                </span>
+                              </div>
                             </div>
+                            {g.url && <ExternalLink className="w-3.5 h-3.5 text-[#8993A6] shrink-0" />}
+                          </>
+                        );
+                        return g.url ? (
+                          <a
+                            key={i}
+                            href={g.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3 hover:border-[#0077FF]"
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <div
+                            key={i}
+                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 flex items-center justify-between gap-3"
+                          >
+                            {content}
                           </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-[#8993A6] shrink-0" />
-                        </a>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -2569,26 +2590,40 @@ export function ToolRunnerView({
                       {structuredCard.totalRap ? ` · Total RAP ${structuredCard.totalRap}` : ''}
                     </h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {structuredCard.extraInventory.slice(0, 12).map((inv, i) => (
-                        <a
-                          key={i}
-                          href={inv.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#0077FF]"
-                        >
-                          <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
-                            {inv.name}
-                          </b>
-                          <span className="block font-mono text-xs font-bold text-[#0F7B53] dark:text-[#34D399]">
-                            R$ {inv.rap}
-                          </span>
-                          <span className="block font-mono text-[10px] text-[#8993A6]">
-                            Stok {inv.stock} · Awal R$ {inv.originalPrice}
-                            {inv.serial ? ` · ${inv.serial}` : ''}
-                          </span>
-                        </a>
-                      ))}
+                      {structuredCard.extraInventory.slice(0, 12).map((inv, i) => {
+                        const content = (
+                          <>
+                            <b className="block text-xs text-[#0A0A0A] dark:text-[#E4E8F0] break-words">
+                              {inv.name}
+                            </b>
+                            <span className="block font-mono text-xs font-bold text-[#0F7B53] dark:text-[#34D399]">
+                              R$ {inv.rap}
+                            </span>
+                            <span className="block font-mono text-[10px] text-[#8993A6]">
+                              Stok {inv.stock} · Awal R$ {inv.originalPrice}
+                              {inv.serial ? ` · ${inv.serial}` : ''}
+                            </span>
+                          </>
+                        );
+                        return inv.url ? (
+                          <a
+                            key={i}
+                            href={inv.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1 hover:border-[#0077FF]"
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <div
+                            key={i}
+                            className="border-2 border-[#0A0A0A] dark:border-[#2B3444] bg-[#FFFFFF] dark:bg-[#131720] p-3 space-y-1"
+                          >
+                            {content}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

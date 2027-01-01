@@ -578,7 +578,8 @@ export function SholatView() {
           setProvinsi(chosenProv);
           const chosenKota = await fetchKabKota(chosenProv, savedKota);
           if (chosenProv && chosenKota) {
-            void fetchJadwal(chosenProv, chosenKota, initNow.getMonth() + 1, String(initNow.getFullYear()));
+            const now = new Date();
+            void fetchJadwal(chosenProv, chosenKota, now.getMonth() + 1, String(now.getFullYear()));
           }
         }
       } catch (err) {

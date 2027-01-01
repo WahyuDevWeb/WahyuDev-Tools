@@ -275,6 +275,7 @@ export function AnimeViewer() {
     setLoading(true);
     setError('');
     setDetailUrl(valid);
+    setDetail(null);
     setMode('detail');
     try {
       const d = await fetchDetailData(valid);

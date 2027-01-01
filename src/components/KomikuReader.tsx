@@ -562,6 +562,8 @@ export function KomikuView() {
     setLoading(true);
     setError('');
     setSelectedSlug(slug);
+    setDetail(null);
+    setChapters([]);
     setMode('detail');
     try {
       const res = await callNexa('/komiku/details', { slug });

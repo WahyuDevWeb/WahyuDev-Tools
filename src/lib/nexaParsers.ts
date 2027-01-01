@@ -226,7 +226,7 @@ export function parseStructuredTool(toolId: string, payload: unknown): ParsedToo
         type: 'audio',
         label: `${ext.toUpperCase()}${kb ? ` · ${kb} kbps` : ''}`,
         sub: snip ? 'Cuplikan saja (lagu berbayar)' : isHls ? 'Stream HLS Audio' : 'Direct Audio',
-        url: String(x.url),
+        url: safeUrl(x.url)!,
         filename: `${name}.${ext}`,
         isHls,
       };
@@ -769,19 +769,22 @@ export function parseStructuredTool(toolId: string, payload: unknown): ParsedToo
       desc: typeof d.description === 'string' ? d.description : '',
       descLabel: 'Deskripsi Profil',
       dl,
-      extraGames: games.map((g) => ({
-        name: String(g.name || 'Game'),
-        visits: nfmt(g.placeVisits || 0),
-        updated: fdate(g.updated) || '-',
-        url: `https://www.roblox.com/games/${rec(g.rootPlace).id || ''}`,
-      })),
+      extraGames: games.map((g) => {
+        const placeId = rec(g.rootPlace).id;
+        return {
+          name: String(g.name || 'Game'),
+          visits: nfmt(g.placeVisits || 0),
+          updated: fdate(g.updated) || '-',
+          url: placeId ? `https://www.roblox.com/games/${encodeURIComponent(String(placeId))}` : '',
+        };
+      }),
       extraInventory: inv.map((x) => ({
         name: String(x.name || 'Limited'),
         rap: nfmt(x.recentAveragePrice || 0),
         stock: nfmt(x.assetStock || '-'),
         originalPrice: nfmt(x.originalPrice || 0),
         serial: x.serialNumber ? `#${x.serialNumber}` : undefined,
-        url: `https://www.roblox.com/catalog/${x.assetId || ''}`,
+        url: x.assetId ? `https://www.roblox.com/catalog/${encodeURIComponent(String(x.assetId))}` : '',
       })),
       totalRap: rap ? `R$ ${nfmt(rap)}` : undefined,
     };
