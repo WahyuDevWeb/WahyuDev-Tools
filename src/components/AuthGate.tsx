@@ -955,7 +955,7 @@ export function AuthGate({
   const adminClaimAvailable = serverStatus && !serverStatus.adminPasswordConfigured;
 
   return (
-    <div className="min-h-[100svh] w-full bg-[#FAF8F3] dark:bg-[#080C15] manga-page-bg text-[#0A0A0A] dark:text-[#E6E9EF] grid grid-cols-1 lg:grid-cols-12 items-stretch">
+    <div className="min-h-[100svh] w-full max-w-full overflow-x-clip bg-[#FAF8F3] dark:bg-[#080C15] manga-page-bg text-[#0A0A0A] dark:text-[#E6E9EF] grid grid-cols-1 lg:grid-cols-12 items-stretch">
       {/* Left Full-Bleed Manga Comic Cover Column (Desktop) — Image untouched! */}
       <aside className="hidden lg:block lg:col-span-6 xl:col-span-7 relative bg-[#0A0A0A] border-r-[4px] border-[#0A0A0A] dark:border-[#2E3646] overflow-hidden">
         {!artFailed ? (
@@ -1007,7 +1007,7 @@ export function AuthGate({
       </aside>
 
       {/* Right Authentic Manga Auth Surface */}
-      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between px-4 sm:px-8 lg:px-10 xl:px-12 py-6 sm:py-8 min-h-[100svh] lg:min-h-0">
+      <div className="lg:col-span-6 xl:col-span-5 min-w-0 flex flex-col justify-between px-3.5 sm:px-8 lg:px-10 xl:px-12 py-5 sm:py-8 min-h-[100svh] lg:min-h-0">
         {/* Manga Top Header Strip */}
         <header className="flex items-center justify-between gap-2 bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[4px_4px_0px_#0A0A0A] dark:shadow-[4px_4px_0px_#05070A] px-2.5 sm:px-4 py-2 sm:py-2.5 min-w-0">
           <motion.button
@@ -1015,19 +1015,20 @@ export function AuthGate({
             whileHover={{ rotate: -1.5, scale: 1.03 }}
             whileTap={{ scale: 0.94 }}
             onClick={() => navigateScreen('intro')}
-            className="font-display text-[12px] min-[390px]:text-[13.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
+            className="font-display text-[11px] min-[375px]:text-[12.5px] sm:text-xl leading-none tracking-tighter bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] px-2 sm:px-3 py-1.5 sm:py-2 border-2 border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0077FF] whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 sm:gap-2"
           >
             <BrandLogoMark className="w-5 h-5 sm:w-6 sm:h-6" />
             <span>WAHYUDEV TOOLS</span>
           </motion.button>
-          <div className="flex items-center gap-2 min-w-0 shrink">
+          <div className="flex items-center gap-1.5 min-w-0 shrink">
             <a
               href={DEVELOPER.telegram}
               target="_blank"
               rel="noopener noreferrer"
-              className="manga-tap inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] transition-colors whitespace-nowrap min-w-0"
+              aria-label={`Telegram ${DEVELOPER.telegramHandle}`}
+              className="manga-tap inline-flex items-center gap-1 font-mono text-[11px] sm:text-sm font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:text-[#38BDF8] dark:hover:text-[#38BDF8] transition-colors min-w-0"
             >
-              <span className="break-all">{DEVELOPER.telegramHandle}</span>
+              <span className="hidden min-[390px]:inline truncate">{DEVELOPER.telegramHandle}</span>
               <BadgeCheck className="w-4 h-4 text-[#1D9BF0] shrink-0" />
             </a>
           </div>

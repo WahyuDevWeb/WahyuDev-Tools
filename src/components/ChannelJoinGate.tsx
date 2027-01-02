@@ -171,7 +171,7 @@ export function ChannelJoinGate({
         {/* Clean Action Body */}
         <div className="px-5 pt-4 pb-5 space-y-4">
           <p className="text-xs sm:text-[13px] text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium">
-            Halo <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{userName}</strong>, ikuti saluran WhatsApp resmi untuk info update tools web terbaru sekaligus membuka akses penuh WahyuDev Tools.
+            Halo <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{userName}</strong>, ikuti saluran WhatsApp resmi <strong className="text-[#0A0A0A] dark:text-[#E6E9EF]">{DEVELOPER.whatsappChannelName}</strong> untuk info update tools web terbaru sekaligus membuka akses penuh WahyuDev Tools.
           </p>
 
           {/* Compact 2-Step Visual Progress */}
@@ -212,9 +212,9 @@ export function ChannelJoinGate({
                   : 'bg-[#0F7B53] text-white hover:bg-[#0D6B48]'
               }`}
             >
-              <span className="inline-flex items-center gap-2">
-                {openedLink ? <Check className="w-4 h-4" strokeWidth={3} /> : <MessageCircle className="w-4 h-4" />}
-                <span>{openedLink ? 'Saluran Sudah Dibuka' : 'Buka Saluran WhatsApp'}</span>
+              <span className="inline-flex items-center gap-2 min-w-0">
+                {openedLink ? <Check className="w-4 h-4 shrink-0" strokeWidth={3} /> : <MessageCircle className="w-4 h-4 shrink-0" />}
+                <span className="truncate">{openedLink ? 'Saluran Sudah Dibuka' : DEVELOPER.whatsappChannelName}</span>
               </span>
               <ExternalLink className="w-4 h-4 shrink-0" />
             </motion.a>

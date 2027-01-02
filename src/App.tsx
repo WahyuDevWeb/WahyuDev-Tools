@@ -75,25 +75,21 @@ const SESSION_USER_STORAGE = 'gh_user_cache';
 const CHANNEL_GATE_SESSION_KEY = 'gh_channel_gate_ok';
 const FAVORITES_KEY_PREFIX = 'wd_tool_favorites:';
 const NAV_STATE_STORAGE_KEY = 'wd_nav_state';
-const SPLASH_SEEN_SESSION_KEY = 'wd_splash_seen_v1';
-
 function shouldShowSplashOnBoot(): boolean {
   try {
     if (typeof window === 'undefined') return false;
-    if (window.sessionStorage.getItem(SPLASH_SEEN_SESSION_KEY) === '1') {
-      return false;
-    }
     const navEntries =
       typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
         ? (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])
         : [];
     const navType = navEntries[0]?.type;
+    // Skip splash only when returning via browser back/forward history (e.g. from external link).
+    // Fresh open ('navigate') and page refresh ('reload') always play the intro animation.
     if (navType === 'back_forward') {
-      window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
       return false;
     }
   } catch {
-    // Ignore storage/performance errors
+    // Ignore performance API errors
   }
   return true;
 }
@@ -349,22 +345,10 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [splashMounted, setSplashMounted] = useState<boolean>(() => shouldShowSplashOnBoot());
   const handleSplashFinished = useCallback(() => {
-    try {
-      window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
-    } catch {
-      // Ignore storage errors
-    }
     setSplashMounted(false);
   }, []);
 
   useEffect(() => {
-    if (splashMounted) {
-      try {
-        window.sessionStorage.setItem(SPLASH_SEEN_SESSION_KEY, '1');
-      } catch {
-        // Ignore storage errors
-      }
-    }
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         setSplashMounted(false);
@@ -372,7 +356,7 @@ export default function App() {
     };
     window.addEventListener('pageshow', onPageShow);
     return () => window.removeEventListener('pageshow', onPageShow);
-  }, [splashMounted]);
+  }, []);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [firebaseToken, setFirebaseToken] = useState<string>('');
   const [otpToken, setOtpToken] = useState<string>(() => readStoredToken());
@@ -1956,7 +1940,7 @@ export default function App() {
                             className="w-full text-left px-3 py-2.5 text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28] border-2 border-transparent hover:border-[#0A0A0A] dark:hover:border-[#4A5568] flex items-center gap-2.5"
                           >
                             <ExternalLink className="w-4 h-4 text-[#0F7B53] dark:text-[#34D399] shrink-0" />
-                            <span>Saluran WhatsApp Resmi</span>
+                            <span className="truncate">{DEVELOPER.whatsappChannelName}</span>
                           </a>
 
                           <PWAInstallButton

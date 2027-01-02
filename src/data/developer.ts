@@ -25,7 +25,8 @@ export const DEVELOPER = {
   youtubeHandle: '@wahyudevweb',
   github: 'https://github.com/WahyuDevWeb',
   githubHandle: '@WahyuDevWeb',
-  whatsappChannel: 'https://whatsapp.com/channel/0029VbAJ93DBA1f2iYxqQ42c',
+  whatsappChannel: 'https://whatsapp.com/channel/0029VbA1oKaH5JLrYqM61j2Z',
+  whatsappChannelName: '💥💫 WahyuDev-Tools-Vip 💫💥',
 };
 
 export const SOCIAL_LINKS = [

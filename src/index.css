@@ -87,12 +87,16 @@
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
   }
 
   body {
     background-color: var(--wd-paper);
     color: var(--wd-ink);
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

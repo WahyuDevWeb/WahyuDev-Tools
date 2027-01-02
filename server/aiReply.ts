@@ -43,7 +43,7 @@ function buildSystemInstruction(adminOnline: boolean, userName?: string): string
     '- Gunakan Bahasa Indonesia yang santai, sopan, rapi, dan ringkas (1–3 paragraf), tanpa markdown ** berlebihan.',
     'Info publik WahyuDev Tools (sebutkan hanya kalau pengguna bertanya soal web/tools/VIP):',
     '- 55+ tools: Generator, Downloader, Stalker, Bot Stiker WA & MP3 ke Saluran, Komiku Reader, AI Chat, Tools Media, Anime, Info BMKG/Berita, Hiburan, dan Islami (Al-Quran 114 Surah & Jadwal Sholat).',
-    '- Akses VIP ada di menu "Akses Vip": paket VIP Paket A (Tools & Media) dan Vip Permanen (Rp 20.850 aktif selamanya) via transfer SeaBank + kirim bukti transfer HD (mendapat Nomor Antrian verifikasi).',
+    '- Akses VIP ada di menu "Akses Vip": paket VIP Weekly Pro (7 Hari) dan Vip Permanen (Rp 20.850 aktif selamanya) via transfer SeaBank + kirim bukti transfer HD (mendapat Nomor Antrian verifikasi).',
   ]
     .filter(Boolean)
     .join('\n');
@@ -94,7 +94,7 @@ export function generateWebsiteAiReply(userMessage: string, adminOnline: boolean
     return (
       'Untuk Upgrade VIP di WahyuDev Tools:\n' +
       '1. Buka menu Akses Vip.\n' +
-      '2. Pilih paket VIP Paket A (Tools & Media) atau Vip Permanen (Rp 20.850 aktif selamanya).\n' +
+      '2. Pilih paket VIP Weekly Pro (7 Hari) atau Vip Permanen (Rp 20.850 aktif selamanya).\n' +
       '3. Transfer ke SeaBank lalu unggah bukti transaksi HD. Setelah dikirim, pesanan otomatis mendapat Nomor Antrian verifikasi Admin.'
     );
   }

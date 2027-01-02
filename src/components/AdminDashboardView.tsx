@@ -2646,7 +2646,7 @@ export function AdminDashboardView({
                               }`}
                             >
                               <option value="none">Non-VIP (Standar)</option>
-                              <option value="am-weekly">VIP Paket A (Tools &amp; Media)</option>
+                              <option value="am-weekly">VIP Weekly Pro</option>
                               <option value="both">Vip Permanen</option>
                             </select>
                             {u.isVip && (() => {

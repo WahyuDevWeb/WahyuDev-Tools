@@ -10,6 +10,8 @@ import { getDatabaseProvider, isSqlConfigured } from '../src/db/index.ts';
 import {
   deleteAllDbNotifications,
   deleteAtomicUserLimit,
+  deleteDbChatMessageById,
+  deleteDbChatThread,
   deleteDbNotificationById,
   deleteDbTopUpOrdersByEmail,
   deleteDbUserByEmail,
@@ -1284,7 +1286,7 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     amActive && ccActive
       ? 'Vip Permanen'
       : amActive
-        ? 'VIP Paket A (Tools & Media)'
+        ? 'VIP Weekly Pro'
         : 'Vip Permanen';
   const numericExps = [
     amActive && typeof amExp === 'number' ? amExp : null,
@@ -1838,28 +1840,26 @@ async function ensureDbHydrated(): Promise<void> {
         }
       }
 
-      if (dbChats.length > 0) {
-        chatMessages.splice(
-          0,
-          chatMessages.length,
-          ...dbChats.slice(-600).map((m) => ({
-            id: m.id,
-            threadEmail: m.threadEmail,
-            senderRole:
-              m.senderRole === 'admin'
-                ? ('admin' as const)
-                : m.senderRole === 'ai'
-                ? ('ai' as const)
-                : ('user' as const),
-            senderEmail: m.senderEmail,
-            senderName: m.senderName,
-            text: m.text,
-            createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : new Date().toISOString(),
-            readByAdmin: Boolean(m.readByAdmin),
-            readByUser: Boolean(m.readByUser),
-          }))
-        );
-      }
+      chatMessages.splice(
+        0,
+        chatMessages.length,
+        ...dbChats.slice(-600).map((m) => ({
+          id: m.id,
+          threadEmail: m.threadEmail,
+          senderRole:
+            m.senderRole === 'admin'
+              ? ('admin' as const)
+              : m.senderRole === 'ai'
+              ? ('ai' as const)
+              : ('user' as const),
+          senderEmail: m.senderEmail,
+          senderName: m.senderName,
+          text: m.text,
+          createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : new Date().toISOString(),
+          readByAdmin: Boolean(m.readByAdmin),
+          readByUser: Boolean(m.readByUser),
+        }))
+      );
 
       if (dbNotifs.length > 0) {
         notifications.splice(
@@ -5045,6 +5045,77 @@ export function createApp() {
     });
   });
 
+  // Delete entire chat thread for EVERYONE (Admin + User) permanently
+  app.delete('/api/chat/messages', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const rawEmail =
+      (typeof req.query.threadEmail === 'string' && req.query.threadEmail) ||
+      (typeof req.query.userEmail === 'string' && req.query.userEmail) ||
+      (typeof req.body?.threadEmail === 'string' && req.body.threadEmail) ||
+      '';
+    const targetEmail = rawEmail.trim().toLowerCase();
+    if (!targetEmail) {
+      res.status(400).json({ error: 'Pilih akun user yang ingin dihapus riwayat chat-nya.' });
+      return;
+    }
+
+    let deletedCount = 0;
+    for (let i = chatMessages.length - 1; i >= 0; i -= 1) {
+      if (String(chatMessages[i]?.threadEmail || '').trim().toLowerCase() === targetEmail) {
+        chatMessages.splice(i, 1);
+        deletedCount += 1;
+      }
+    }
+
+    try {
+      await deleteDbChatThread(targetEmail);
+    } catch {
+      res.status(503).json({ error: 'Gagal menghapus riwayat chat dari database. Coba lagi.' });
+      return;
+    }
+    lastChatNotifSyncMs = Date.now();
+    schedulePersist();
+    const queueInfo = computeChatQueueInfo();
+    res.json({
+      ok: true,
+      threadEmail: targetEmail,
+      deletedCount,
+      totalQueue: queueInfo.totalQueue,
+    });
+  });
+
+  // Delete a single chat message for EVERYONE (Admin + User) permanently
+  app.delete('/api/chat/messages/:id', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const messageId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    if (!messageId) {
+      res.status(400).json({ error: 'ID pesan tidak valid.' });
+      return;
+    }
+
+    let deletedThreadEmail = '';
+    for (let i = chatMessages.length - 1; i >= 0; i -= 1) {
+      if (chatMessages[i]?.id === messageId) {
+        deletedThreadEmail = chatMessages[i].threadEmail;
+        chatMessages.splice(i, 1);
+      }
+    }
+
+    try {
+      await deleteDbChatMessageById(messageId);
+    } catch {
+      res.status(503).json({ error: 'Gagal menghapus pesan dari database. Coba lagi.' });
+      return;
+    }
+    lastChatNotifSyncMs = Date.now();
+    schedulePersist();
+    const queueInfo = computeChatQueueInfo();
+    res.json({
+      ok: true,
+      deletedId: messageId,
+      threadEmail: deletedThreadEmail,
+      totalQueue: queueInfo.totalQueue,
+    });
+  });
+
   // Separate async AI reply endpoint so POST /api/chat/messages finishes instantaneously on both Express & Vercel
   app.post('/api/chat/ai-reply', requireAuth, async (req: AuthedRequest, res: Response) => {
     if (!req.authedUser) {
@@ -5267,7 +5338,7 @@ export function createApp() {
     const proofImage = sanitizeProofImageDataUrl(req.body?.proofImage);
     const pkg = TOPUP_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
-      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Paket A atau Vip Permanen).' });
+      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Weekly Pro atau Vip Permanen).' });
       return;
     }
     if (!senderName) {
@@ -5413,7 +5484,7 @@ export function createApp() {
       lastSharedConfigSyncMs = Date.now();
       const pkgLabel =
         order.packageName ||
-        (pkgId === 'am-weekly' ? 'VIP Paket A (Tools & Media)' : 'Vip Permanen');
+        (pkgId === 'am-weekly' ? 'VIP Weekly Pro' : 'Vip Permanen');
       const isPermanentPkg = pkgId === 'combo-weekly' || pkgId === 'max';
       const platformScopeText =
         pkgId === 'am-weekly' ? 'tools Generator & Media' : 'seluruh 96 tools';

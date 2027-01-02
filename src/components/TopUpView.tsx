@@ -351,7 +351,7 @@ export function TopUpView({
       : isPermanentVip
         ? 'Vip Permanen · Aktif Selamanya'
         : vipAlightMotion
-          ? `VIP Paket A (Tools & Media) s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
+          ? `VIP Weekly Pro s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
           : 'VIP Aktif';
 
   const renderConfirmationForm = (method: 'seabank' | 'qris') => {
@@ -598,7 +598,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium max-w-2xl">
-              Seluruh <strong>{TOOLS.length} tools web WahyuDev Tools</strong> kini khusus untuk akun <strong>Akses Vip / Centang Biru</strong>. Pilih <strong>VIP Paket A (Tools &amp; Media)</strong> (7 Hari, otomatis terhapus saat masa habis) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
+              Seluruh <strong>{TOOLS.length} tools web WahyuDev Tools</strong> kini khusus untuk akun <strong>Akses Vip / Centang Biru</strong>. Pilih <strong>VIP Weekly Pro</strong> (7 Hari, otomatis terhapus saat masa habis) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
             </p>
           </div>
 
@@ -641,7 +641,7 @@ export function TopUpView({
         </div>
       </motion.section>
 
-      {/* Step 1: 2 Manga Pricing Cards (VIP Paket A (Tools & Media) & Vip Permanen) */}
+      {/* Step 1: 2 Manga Pricing Cards (VIP Weekly Pro & Vip Permanen) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
           <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">1. Pilih Paket VIP</h2>

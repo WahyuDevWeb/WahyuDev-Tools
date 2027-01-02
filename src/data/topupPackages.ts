@@ -24,7 +24,7 @@ export const TOPUP_PACKAGES: TopUpPackage[] = [
   {
     id: 'am-weekly',
     platform: 'alight-motion',
-    name: 'VIP Paket A (Tools & Media)',
+    name: 'VIP Weekly Pro',
     tag: '7 HARI',
     durationLabel: '7 Hari Aktif Real-Time',
     durationDays: 7,

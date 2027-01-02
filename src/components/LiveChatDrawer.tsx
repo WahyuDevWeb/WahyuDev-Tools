@@ -8,6 +8,7 @@ import {
   Loader2,
   Power,
   Send,
+  Trash2,
   User as UserIcon,
   X,
   ZoomIn,
@@ -80,6 +81,10 @@ export function LiveChatDrawer({
   const [aiTyping, setAiTyping] = useState(false);
   const [loading, setLoading] = useState(false);
   const [togglingOnline, setTogglingOnline] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingThread, setClearingThread] = useState(false);
+  const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -177,7 +182,7 @@ export function LiveChatDrawer({
     const interval = window.setInterval(() => {
       if (isAdmin) fetchThreads();
       fetchMessages(true);
-    }, 5000);
+    }, 3000);
     return () => window.clearInterval(interval);
   }, [open, isAdmin, activeEmail, fetchThreads, fetchMessages]);
 
@@ -333,6 +338,70 @@ export function LiveChatDrawer({
       await onToggleAdminOnline(!adminOnline24h);
     } finally {
       setTogglingOnline(false);
+    }
+  };
+
+  const handleClearThreadForEveryone = async () => {
+    if (!isAdmin || !activeEmail || clearingThread) return;
+    setClearingThread(true);
+    setError('');
+    setNotice('');
+    try {
+      const resp = await fetch(
+        `/api/chat/messages?threadEmail=${encodeURIComponent(activeEmail)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: buildHeaders(),
+        }
+      );
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setError(data.error || 'Gagal menghapus seluruh chat.');
+        return;
+      }
+      setMessages([]);
+      setConfirmClearAll(false);
+      if (typeof data.totalQueue === 'number') setTotalQueue(data.totalQueue);
+      setNotice('Chat dihapus bersih untuk semua orang (Admin & User).');
+      void fetchThreads();
+      onChatReadRef.current?.();
+    } catch {
+      setError('Gagal menghubungi server untuk menghapus chat.');
+    } finally {
+      setClearingThread(false);
+    }
+  };
+
+  const handleDeleteMessageForEveryone = async (messageId: string) => {
+    if (!isAdmin || !messageId || messageId.startsWith('tmp_') || deletingMsgId) return;
+    setDeletingMsgId(messageId);
+    setError('');
+    const prevMessages = messages;
+    setMessages((curr) => curr.filter((m) => m.id !== messageId));
+    try {
+      const resp = await fetch(
+        `/api/chat/messages/${encodeURIComponent(messageId)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: buildHeaders(),
+        }
+      );
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setMessages(prevMessages);
+        setError(data.error || 'Gagal menghapus pesan.');
+        return;
+      }
+      if (typeof data.totalQueue === 'number') setTotalQueue(data.totalQueue);
+      setNotice('Pesan dihapus untuk semua orang.');
+      void fetchThreads();
+    } catch {
+      setMessages(prevMessages);
+      setError('Gagal menghubungi server untuk menghapus pesan.');
+    } finally {
+      setDeletingMsgId(null);
     }
   };
 
@@ -561,6 +630,18 @@ export function LiveChatDrawer({
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
+                {isAdmin && !mobileShowList && activeEmail && messages.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={clearingThread}
+                    onClick={() => setConfirmClearAll(true)}
+                    aria-label="Hapus chat semua orang"
+                    title="Hapus Chat Semua Orang (Admin & User bersih total)"
+                    className="p-2 border-2 border-[#EF4444]/80 bg-[#7F1D1D] text-white hover:bg-[#DC2626] cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 {isAdmin && onToggleAdminOnline && (
                   <button
                     type="button"
@@ -645,6 +726,18 @@ export function LiveChatDrawer({
                   </div>
                 )}
 
+                {/* Top Alert / Success Notice inside chat pane */}
+                <div className={notice ? 'px-3 pt-2 bg-[#FAF8F3] dark:bg-[#0B0D10] shrink-0' : 'shrink-0'}>
+                  <AutoDismissAlert
+                    show={Boolean(notice)}
+                    messageKey={notice}
+                    variant="ok"
+                    onDismiss={() => setNotice('')}
+                  >
+                    {notice}
+                  </AutoDismissAlert>
+                </div>
+
                 {/* Scrollable Message History */}
                 <div className="flex-1 min-h-0 overflow-y-auto screentone-light p-3.5 sm:p-4 space-y-3">
                   {loading && messages.length === 0 ? (
@@ -726,9 +819,23 @@ export function LiveChatDrawer({
 
                             {m.text && m.text.replace(/\*\*/g, '')}
                           </div>
-                          <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#8B95A7] mt-1">
-                            {formatClock(m.createdAt)}
-                          </span>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#8B95A7]">
+                              {formatClock(m.createdAt)}
+                            </span>
+                            {isAdmin && !m.id.startsWith('tmp_') && (
+                              <button
+                                type="button"
+                                disabled={deletingMsgId === m.id}
+                                onClick={() => void handleDeleteMessageForEveryone(m.id)}
+                                aria-label="Hapus pesan untuk semua orang"
+                                title="Hapus pesan ini untuk Admin & User"
+                                className="p-0.5 text-[#52504A] dark:text-[#8B95A7] hover:text-[#EF4444] cursor-pointer disabled:opacity-40"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
                         </motion.div>
                       );
                     })
@@ -900,6 +1007,66 @@ export function LiveChatDrawer({
                     className="max-h-[82vh] w-auto object-contain border border-[#0A0A0A] dark:border-[#2E3646]"
                   />
                 </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {/* Delete-For-Everyone Confirmation Dialog */}
+          <AnimatePresence>
+            {confirmClearAll && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!clearingThread) setConfirmClearAll(false);
+                }}
+                className="fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94, y: 10 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-sm bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[8px_8px_0px_#EF4444] p-5 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF]"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 bg-[#DC2626] text-white border-2 border-[#0A0A0A] flex items-center justify-center shrink-0">
+                      <Trash2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="font-display text-base leading-tight">
+                        Hapus Chat Semua Orang?
+                      </h3>
+                      <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium">
+                        Seluruh pesan dengan <strong>{activeThread?.name || activeEmail}</strong> akan dihapus <strong>total bersih di sisi Admin dan User</strong> secara permanen.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={clearingThread}
+                      onClick={() => setConfirmClearAll(false)}
+                      className="manga-btn-paper px-4 py-2 text-xs cursor-pointer disabled:opacity-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      disabled={clearingThread}
+                      onClick={() => void handleClearThreadForEveryone()}
+                      className="px-4 py-2 bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-xs border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      {clearingThread ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>{clearingThread ? 'Menghapus...' : 'Hapus Total'}</span>
+                    </button>
+                  </div>
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>

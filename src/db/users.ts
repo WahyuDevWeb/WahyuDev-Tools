@@ -499,6 +499,52 @@ export async function markDbChatThreadRead(threadEmail: string, byAdmin: boolean
   }
 }
 
+export async function deleteDbChatThread(threadEmail: string): Promise<void> {
+  const cleanEmail = threadEmail.trim().toLowerCase();
+  if (!cleanEmail) return;
+  if (isD1Configured()) {
+    try {
+      await d1Query(`DELETE FROM chat_messages WHERE thread_email = ?`, [cleanEmail]);
+      return;
+    } catch (error) {
+      console.error('Database chat thread delete failed:', formatPgErrorSummary(error));
+      throw new Error('Database operation failed. Please try again later.', { cause: error });
+    }
+  }
+
+  if (!isPgConfigured()) return;
+  try {
+    await withPgRetry(() =>
+      db.delete(chatMessages).where(eq(chatMessages.threadEmail, cleanEmail))
+    );
+  } catch (error) {
+    console.error('Database chat thread delete failed:', formatPgErrorSummary(error));
+    throw new Error('Database operation failed. Please try again later.', { cause: error });
+  }
+}
+
+export async function deleteDbChatMessageById(messageId: string): Promise<void> {
+  const cleanId = messageId.trim();
+  if (!cleanId) return;
+  if (isD1Configured()) {
+    try {
+      await d1Query(`DELETE FROM chat_messages WHERE id = ?`, [cleanId]);
+      return;
+    } catch (error) {
+      console.error('Database chat message delete failed:', formatPgErrorSummary(error));
+      throw new Error('Database operation failed. Please try again later.', { cause: error });
+    }
+  }
+
+  if (!isPgConfigured()) return;
+  try {
+    await withPgRetry(() => db.delete(chatMessages).where(eq(chatMessages.id, cleanId)));
+  } catch (error) {
+    console.error('Database chat message delete failed:', formatPgErrorSummary(error));
+    throw new Error('Database operation failed. Please try again later.', { cause: error });
+  }
+}
+
 export async function insertDbNotification(notif: DbNotificationInput): Promise<void> {
   if (isD1Configured()) {
     const createdIso = notif.createdAt ? toDate(notif.createdAt).toISOString() : new Date().toISOString();

@@ -166,10 +166,12 @@ export function AboutDeveloperSection({
                 href={DEVELOPER.whatsappChannel}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="manga-btn-ink px-4 py-2.5 text-xs inline-flex items-center gap-2 whitespace-nowrap"
+                title={DEVELOPER.whatsappChannelName}
+                aria-label={DEVELOPER.whatsappChannelName}
+                className="manga-btn-ink px-4 py-2.5 text-xs inline-flex items-center gap-2 max-w-full"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#19C37D]" />
-                <span>Saluran WA</span>
+                <MessageCircle className="w-3.5 h-3.5 text-[#19C37D] shrink-0" />
+                <span className="truncate">{DEVELOPER.whatsappChannelName}</span>
               </motion.a>
             </div>
           </div>

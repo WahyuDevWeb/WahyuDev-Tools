@@ -1148,7 +1148,7 @@ export function ToolRunnerView({
               {tool.title} Terkunci
             </h3>
             <p className="text-xs sm:text-sm text-[#52504A] dark:text-[#8B95A7] font-medium leading-relaxed">
-              Seluruh tools di WahyuDev Tools hanya bisa digunakan oleh akun <strong>Akses Vip / Centang Biru</strong> (VIP Paket A atau Vip Permanen). Upgrade akun Anda sekarang untuk langsung membuka semua tools tanpa batas.
+              Seluruh tools di WahyuDev Tools hanya bisa digunakan oleh akun <strong>Akses Vip / Centang Biru</strong> (VIP Weekly Pro atau Vip Permanen). Upgrade akun Anda sekarang untuk langsung membuka semua tools tanpa batas.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
