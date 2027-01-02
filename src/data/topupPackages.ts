@@ -24,7 +24,7 @@ export const TOPUP_PACKAGES: TopUpPackage[] = [
   {
     id: 'am-weekly',
     platform: 'alight-motion',
-    name: 'VIP Weekly Pro',
+    name: 'Paket VIP Mingguan',
     tag: '7 HARI',
     durationLabel: '7 Hari Aktif Real-Time',
     durationDays: 7,
@@ -34,16 +34,16 @@ export const TOPUP_PACKAGES: TopUpPackage[] = [
     perks: [
       'Buka akses seluruh tools & fitur media WahyuDev Tools selama 7 hari penuh',
       'Bebas pakai Generator, Downloader HD, Stalker, Komiku, AI & Islami',
-      'Lencana centang biru terverifikasi aktif selama masa langganan',
+      'Lencana centang biru terverifikasi aktif selama masa 7 hari',
       'Durasi dihitung real-time & otomatis terhapus saat masa 7 hari habis',
     ],
   },
   {
     id: 'combo-weekly',
     platform: 'both',
-    name: 'Vip Permanen',
+    name: 'Paket VIP Permanen',
     tag: 'PERMANEN',
-    durationLabel: 'Aktif Selamanya',
+    durationLabel: 'Aktif Selamanya (Tanpa Batas Waktu)',
     durationDays: 0,
     limitAmount: 0,
     priceIdr: 20850,
@@ -53,7 +53,7 @@ export const TOPUP_PACKAGES: TopUpPackage[] = [
       'Akses penuh selamanya ke seluruh 96 tools & Web Bot tanpa batas waktu',
       'Sekali bayar untuk Generator, Downloader HD, Media, Komiku, AI & Islami',
       'Lencana centang biru permanen di sebelah username akun Anda',
-      'Dukungan prioritas 24/7 via Live Chat & Admin Wahyudev Tools',
+      'Tidak ada hitungan mundur — status VIP aktif selamanya tanpa kadaluarsa',
     ],
   },
 ];

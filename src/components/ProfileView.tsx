@@ -416,8 +416,10 @@ export function ProfileView({
     ? 'Aktif Selamanya (Owner)'
     : user.isVip
     ? user.vipExpiresAt === null || user.vipExpiresAt === undefined
-      ? 'Aktif Selamanya (Permanen)'
-      : `Aktif s/d ${formatDateTimeId(user.vipExpiresAt)}`
+      ? 'Aktif Selamanya (Paket VIP Permanen)'
+      : user.vipExpiresAt > Date.now()
+        ? `Aktif s/d ${formatDateTimeId(user.vipExpiresAt)}`
+        : 'Masa Habis · Auto-hapus'
     : 'Tidak Aktif (Non-VIP)';
 
   return (

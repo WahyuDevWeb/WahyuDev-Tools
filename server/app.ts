@@ -93,6 +93,7 @@ interface GlobalConfig {
   adminOnline24h: boolean;
   aiAutoReplyEnabled: boolean;
   maintenanceMode: boolean;
+  maintenanceUntil: number | null;
   updatedAt: string;
 }
 
@@ -491,6 +492,7 @@ const globalConfig: GlobalConfig = {
   adminOnline24h: true,
   aiAutoReplyEnabled: false,
   maintenanceMode: false,
+  maintenanceUntil: null,
   updatedAt: new Date().toISOString(),
 };
 const chatMessages: ChatMessage[] = [];
@@ -1220,19 +1222,22 @@ function getVipInfoFromMap(email: string, vipMap: Record<string, VipRecord>): Co
     };
   }
 
-  const vipTier: ComputedVipInfo['vipTier'] =
-    amActive && ccActive ? 'both' : amActive ? 'am-weekly' : 'capcut-weekly';
-  const vipLabel =
-    amActive && ccActive
-      ? 'Vip Permanen'
-      : amActive
-        ? 'VIP Weekly Pro'
-        : 'Vip Permanen';
+  const isPermanent = (amActive && amExp === null) || (ccActive && ccExp === null);
+  const vipTier: ComputedVipInfo['vipTier'] = isPermanent
+    ? 'both'
+    : amActive
+      ? 'am-weekly'
+      : 'capcut-weekly';
+  const vipLabel = isPermanent ? 'Paket VIP Permanen' : 'Paket VIP Mingguan';
   const numericExps = [
     amActive && typeof amExp === 'number' ? amExp : null,
     ccActive && typeof ccExp === 'number' ? ccExp : null,
   ].filter((x): x is number => x !== null);
-  const vipExpiresAt = numericExps.length > 0 ? Math.max(...numericExps) : null;
+  const vipExpiresAt = isPermanent
+    ? null
+    : numericExps.length > 0
+      ? Math.max(...numericExps)
+      : null;
 
   return {
     isVip: true,
@@ -1260,24 +1265,33 @@ async function grantVipPackage(
 
   let nextAm = existing.alightMotionExpiresAt;
   let nextCc = existing.capcutExpiresAt;
+  const alreadyPermanent = nextAm === null || nextCc === null;
 
   if (pkgOrMode === 'am-weekly') {
-    const base = typeof nextAm === 'number' && nextAm > now ? nextAm : now;
-    nextAm = base + SEVEN_DAYS_MS;
+    if (!alreadyPermanent) {
+      const base = typeof nextAm === 'number' && nextAm > now ? nextAm : now;
+      nextAm = base + SEVEN_DAYS_MS;
+    }
   } else if (pkgOrMode === 'capcut-weekly') {
-    const base = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
-    nextCc = base + SEVEN_DAYS_MS;
+    if (!alreadyPermanent) {
+      const base = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
+      nextCc = base + SEVEN_DAYS_MS;
+    }
   } else if (pkgOrMode === 'combo-weekly' || pkgOrMode === 'both') {
     nextAm = null;
     nextCc = null;
   } else if (pkgOrMode === 'plus') {
-    const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
-    nextCc = baseCc + SEVEN_DAYS_MS;
+    if (!alreadyPermanent) {
+      const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
+      nextCc = baseCc + SEVEN_DAYS_MS;
+    }
   } else if (pkgOrMode === 'pro') {
-    const baseAm = typeof nextAm === 'number' && nextAm > now ? nextAm : now;
-    const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
-    nextAm = baseAm + 30 * 24 * 60 * 60 * 1000;
-    nextCc = baseCc + 30 * 24 * 60 * 60 * 1000;
+    if (!alreadyPermanent) {
+      const baseAm = typeof nextAm === 'number' && nextAm > now ? nextAm : now;
+      const baseCc = typeof nextCc === 'number' && nextCc > now ? nextCc : now;
+      nextAm = baseAm + 30 * 24 * 60 * 60 * 1000;
+      nextCc = baseCc + 30 * 24 * 60 * 60 * 1000;
+    }
   } else {
     nextAm = null;
     nextCc = null;
@@ -1347,7 +1361,7 @@ async function revokeVipForEmail(email: string): Promise<void> {
 if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
   setInterval(() => {
     void readVipMap().catch(() => {});
-  }, 5 * 60 * 1000).unref();
+  }, 60 * 1000).unref();
 }
 
 async function purgeAllUserData(email: string): Promise<void> {
@@ -1388,6 +1402,22 @@ async function purgeAllUserData(email: string): Promise<void> {
   invalidatePresenceCache();
 }
 
+function syncMaintenanceExpiry(): boolean {
+  if (
+    globalConfig.maintenanceMode &&
+    typeof globalConfig.maintenanceUntil === 'number' &&
+    Number.isFinite(globalConfig.maintenanceUntil) &&
+    Date.now() >= globalConfig.maintenanceUntil
+  ) {
+    globalConfig.maintenanceMode = false;
+    globalConfig.maintenanceUntil = null;
+    globalConfig.updatedAt = new Date().toISOString();
+    void persistAdminLiveConfigToDb().catch(() => {});
+    return true;
+  }
+  return false;
+}
+
 async function persistAdminLiveConfigToDb(): Promise<void> {
   if (!isSqlConfigured()) return;
   try {
@@ -1397,6 +1427,10 @@ async function persistAdminLiveConfigToDb(): Promise<void> {
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
         maintenanceMode: Boolean(globalConfig.maintenanceMode),
+        maintenanceUntil:
+          globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
+            ? globalConfig.maintenanceUntil
+            : null,
         maxRegisteredUsers: Math.max(0, Math.floor(Number(globalConfig.maxRegisteredUsers || 0))),
       })
     );
@@ -1555,6 +1589,12 @@ function loadStoreFromDisk(): void {
       if (typeof gc.maintenanceMode === 'boolean') {
         globalConfig.maintenanceMode = gc.maintenanceMode;
       }
+      if (typeof gc.maintenanceUntil === 'number' && Number.isFinite(gc.maintenanceUntil)) {
+        globalConfig.maintenanceUntil = gc.maintenanceUntil;
+      } else if (gc.maintenanceUntil === null || !globalConfig.maintenanceMode) {
+        globalConfig.maintenanceUntil = null;
+      }
+      syncMaintenanceExpiry();
       globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
       if (typeof gc.updatedAt === 'string') {
         globalConfig.updatedAt = gc.updatedAt;
@@ -1719,6 +1759,7 @@ async function ensureDbHydrated(): Promise<void> {
             adminOnline24h?: boolean;
             aiAutoReplyEnabled?: boolean;
             maintenanceMode?: boolean;
+            maintenanceUntil?: number | null;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
@@ -1727,6 +1768,12 @@ async function ensureDbHydrated(): Promise<void> {
           if (typeof parsed.maintenanceMode === 'boolean') {
             globalConfig.maintenanceMode = parsed.maintenanceMode;
           }
+          if (typeof parsed.maintenanceUntil === 'number' && Number.isFinite(parsed.maintenanceUntil)) {
+            globalConfig.maintenanceUntil = parsed.maintenanceUntil;
+          } else if (parsed.maintenanceUntil === null || !globalConfig.maintenanceMode) {
+            globalConfig.maintenanceUntil = null;
+          }
+          syncMaintenanceExpiry();
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
             globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
           }
@@ -1980,6 +2027,7 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
           const parsed = JSON.parse(dbLiveCfgRaw) as {
             adminOnline24h?: boolean;
             maintenanceMode?: boolean;
+            maintenanceUntil?: number | null;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
@@ -1989,6 +2037,12 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
           if (typeof parsed.maintenanceMode === 'boolean') {
             globalConfig.maintenanceMode = parsed.maintenanceMode;
           }
+          if (typeof parsed.maintenanceUntil === 'number' && Number.isFinite(parsed.maintenanceUntil)) {
+            globalConfig.maintenanceUntil = parsed.maintenanceUntil;
+          } else if (parsed.maintenanceUntil === null || !globalConfig.maintenanceMode) {
+            globalConfig.maintenanceUntil = null;
+          }
+          syncMaintenanceExpiry();
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
             globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
           }
@@ -3004,6 +3058,7 @@ export function createApp() {
     setNoStoreHeaders(res);
     const emailProvider = getEmailProvider();
     const envAdminSet = (process.env.ADMIN_PASSWORD || '').trim().length >= 6;
+    syncMaintenanceExpiry();
     const registrationLimit = await getRegistrationCapStatus();
     res.json({
       ok: true,
@@ -3013,6 +3068,10 @@ export function createApp() {
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
       maintenanceMode: Boolean(globalConfig.maintenanceMode),
+      maintenanceUntil:
+        globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
+          ? globalConfig.maintenanceUntil
+          : null,
       adminEmail: getAdminEmail(),
       adminPasswordConfigured: envAdminSet || Boolean(claimedAdminPasswordHash),
       databaseConnected: isSqlConfigured(),
@@ -3024,12 +3083,17 @@ export function createApp() {
   // Real-time Admin Online 24H, AI Auto-Reply & Maintenance Mode readiness
   app.get('/api/status/admin-live', async (_req, res) => {
     await refreshSharedServerConfigIfStale();
+    syncMaintenanceExpiry();
     setNoStoreHeaders(res);
     res.json({
       ok: true,
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
       maintenanceMode: Boolean(globalConfig.maintenanceMode),
+      maintenanceUntil:
+        globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
+          ? globalConfig.maintenanceUntil
+          : null,
     });
   });
 
@@ -3276,6 +3340,7 @@ export function createApp() {
 
   async function isMaintenanceBlockedForEmail(targetEmail: string): Promise<boolean> {
     await refreshSharedServerConfigIfStale(false);
+    syncMaintenanceExpiry();
     return Boolean(globalConfig.maintenanceMode && !isAdminEmail((targetEmail || '').trim().toLowerCase()));
   }
 
@@ -5324,7 +5389,7 @@ export function createApp() {
     const proofImage = sanitizeProofImageDataUrl(req.body?.proofImage);
     const pkg = TOPUP_PACKAGES.find((p) => p.id === packageId);
     if (!pkg) {
-      res.status(400).json({ error: 'Pilih paket VIP yang valid (VIP Weekly Pro atau Vip Permanen).' });
+      res.status(400).json({ error: 'Pilih paket VIP yang valid (Paket VIP Mingguan atau Paket VIP Permanen).' });
       return;
     }
     if (!senderName) {
@@ -5468,10 +5533,13 @@ export function createApp() {
         }
       }
       lastSharedConfigSyncMs = Date.now();
-      const pkgLabel =
-        order.packageName ||
-        (pkgId === 'am-weekly' ? 'VIP Weekly Pro' : 'Vip Permanen');
       const isPermanentPkg = pkgId === 'combo-weekly' || pkgId === 'max';
+      const pkgLabel =
+        pkgId === 'am-weekly'
+          ? 'Paket VIP Mingguan'
+          : isPermanentPkg
+            ? 'Paket VIP Permanen'
+            : order.packageName || 'Paket VIP';
       const platformScopeText =
         pkgId === 'am-weekly' ? 'tools Generator & Media' : 'seluruh 96 tools';
       const buyerAcc = await resolveExistingAccount(req, targetEmail).catch(() => undefined);
@@ -5481,7 +5549,7 @@ export function createApp() {
         `${pkgLabel} Aktif untuk ${targetUserName}!`,
         isPermanentPkg
           ? `Halo ${targetUserName}, ${pkgLabel} (Aktif Selamanya) pada akun Anda telah disetujui Admin. Akses prioritas ${platformScopeText} kini aktif permanen.`
-          : `Halo ${targetUserName}, ${pkgLabel} (7 Hari Aktif) pada akun Anda telah disetujui Admin. Akses prioritas ${platformScopeText} kini aktif.`,
+          : `Halo ${targetUserName}, ${pkgLabel} (7 Hari Aktif Real-Time) pada akun Anda telah disetujui Admin. Akses prioritas ${platformScopeText} kini aktif dan otomatis berakhir saat masa 7 hari habis.`,
         'topup'
       );
       flushStoreSync();
@@ -5649,7 +5717,7 @@ export function createApp() {
     res.json({ ok: true, deletedCount });
   });
 
-  // Admin-only: Single unified toggle (Admin ON => AI OFF, Admin OFF => AI ON) + Maintenance Mode
+  // Admin-only: Single unified toggle (Admin ON => AI OFF, Admin OFF => AI ON) + Maintenance Mode with duration
   app.post('/api/admin/live-status', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
     if (typeof req.body?.adminOnline24h === 'boolean') {
       globalConfig.adminOnline24h = req.body.adminOnline24h;
@@ -5658,6 +5726,20 @@ export function createApp() {
     }
     if (typeof req.body?.maintenanceMode === 'boolean') {
       globalConfig.maintenanceMode = req.body.maintenanceMode;
+      if (!req.body.maintenanceMode) {
+        globalConfig.maintenanceUntil = null;
+      } else {
+        const rawDays = Number(req.body?.maintenanceDays);
+        const rawUntil = Number(req.body?.maintenanceUntil);
+        if (Number.isFinite(rawDays) && rawDays >= 1) {
+          const clampedDays = Math.max(1, Math.min(365, Math.floor(rawDays)));
+          globalConfig.maintenanceUntil = Date.now() + clampedDays * 86_400_000;
+        } else if (Number.isFinite(rawUntil) && rawUntil > Date.now()) {
+          globalConfig.maintenanceUntil = Math.floor(rawUntil);
+        } else {
+          globalConfig.maintenanceUntil = Date.now() + 86_400_000;
+        }
+      }
     }
     globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
     globalConfig.updatedAt = new Date().toISOString();
@@ -5669,6 +5751,10 @@ export function createApp() {
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
       maintenanceMode: Boolean(globalConfig.maintenanceMode),
+      maintenanceUntil:
+        globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
+          ? globalConfig.maintenanceUntil
+          : null,
     });
   });
 
@@ -5681,6 +5767,7 @@ export function createApp() {
       refreshChatsAndNotifsIfStale(false),
       refreshUserRosterIfStale(false),
     ]);
+    syncMaintenanceExpiry();
     setNoStoreHeaders(res);
     const dedupedByCanonical = new Map<string, StoredAccount>();
     for (const u of accountsByEmail.values()) {
@@ -5780,6 +5867,10 @@ export function createApp() {
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
         maintenanceMode: Boolean(globalConfig.maintenanceMode),
+        maintenanceUntil:
+          globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
+            ? globalConfig.maintenanceUntil
+            : null,
         databaseConnected: isSqlConfigured(),
         totalUserLimitsDistributed,
         totalUserLimitsUsed,

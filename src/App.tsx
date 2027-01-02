@@ -515,6 +515,7 @@ export default function App() {
   const [adminOnline24h, setAdminOnline24h] = useState<boolean>(true);
   const [aiAutoReplyEnabled, setAiAutoReplyEnabled] = useState<boolean>(false);
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
+  const [maintenanceUntil, setMaintenanceUntil] = useState<number | null>(null);
   const [maintenanceAdminLoginOpen, setMaintenanceAdminLoginOpen] = useState<boolean>(false);
 
   // Load saved favorite tool IDs per user
@@ -534,6 +535,42 @@ export default function App() {
     });
   }, []);
 
+  const syncMaintenanceFromPayload = useCallback(
+    (payload: { maintenanceMode?: unknown; maintenanceUntil?: unknown }) => {
+      if (typeof payload.maintenanceMode === 'boolean') {
+        const nextMaint = payload.maintenanceMode;
+        setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
+        if (!nextMaint) {
+          setMaintenanceUntil(null);
+          setMaintenanceAdminLoginOpen(false);
+        } else if ('maintenanceUntil' in payload) {
+          const nextUntil =
+            typeof payload.maintenanceUntil === 'number' && Number.isFinite(payload.maintenanceUntil)
+              ? payload.maintenanceUntil
+              : null;
+          setMaintenanceUntil((prev) => (prev === nextUntil ? prev : nextUntil));
+        }
+      }
+    },
+    []
+  );
+
+  const checkMaintenanceStatusNow = useCallback(async () => {
+    try {
+      const resp = await fetch('/api/status/admin-live', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (typeof data.adminOnline24h === 'boolean') {
+        const nextOnline = data.adminOnline24h;
+        setAdminOnline24h((prev) => (prev === nextOnline ? prev : nextOnline));
+        setAiAutoReplyEnabled((prev) => (prev === !nextOnline ? prev : !nextOnline));
+      }
+      syncMaintenanceFromPayload(data);
+    } catch {
+      // Ignore transient errors
+    }
+  }, [syncMaintenanceFromPayload]);
+
   useEffect(() => {
     void fetchNexaHealth().then((h) => {
       if (h) setNexaHealth(h);
@@ -545,14 +582,12 @@ export default function App() {
           setAdminOnline24h(sData.adminOnline24h);
           setAiAutoReplyEnabled(!sData.adminOnline24h);
         }
-        if (sData && typeof sData.maintenanceMode === 'boolean') {
-          const nextMaint = sData.maintenanceMode;
-          setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
-          if (!nextMaint) setMaintenanceAdminLoginOpen(false);
+        if (sData) {
+          syncMaintenanceFromPayload(sData);
         }
       })
       .catch(() => {});
-  }, [sessionEmailKey]);
+  }, [sessionEmailKey, syncMaintenanceFromPayload]);
 
   // Fast real-time maintenance auto-unlock watcher (runs for everyone while maintenance is active, and for logged-out visitors)
   useEffect(() => {
@@ -569,11 +604,7 @@ export default function App() {
           setAdminOnline24h((prev) => (prev === nextOnline ? prev : nextOnline));
           setAiAutoReplyEnabled((prev) => (prev === !nextOnline ? prev : !nextOnline));
         }
-        if (typeof data.maintenanceMode === 'boolean') {
-          const nextMaint = data.maintenanceMode;
-          setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
-          if (!nextMaint) setMaintenanceAdminLoginOpen(false);
-        }
+        syncMaintenanceFromPayload(data);
       } catch {
         // Ignore transient errors
       }
@@ -597,7 +628,7 @@ export default function App() {
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [sessionEmailKey, maintenanceMode]);
+  }, [sessionEmailKey, maintenanceMode, syncMaintenanceFromPayload]);
 
   // Real-time sync for Admin Online/AI status, maintenance mode & active session
   useEffect(() => {
@@ -617,11 +648,7 @@ export default function App() {
               setAdminOnline24h((prev) => (prev === nextOnline ? prev : nextOnline));
               setAiAutoReplyEnabled((prev) => (prev === !nextOnline ? prev : !nextOnline));
             }
-            if (typeof data.maintenanceMode === 'boolean') {
-              const nextMaint = data.maintenanceMode;
-              setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
-              if (!nextMaint) setMaintenanceAdminLoginOpen(false);
-            }
+            syncMaintenanceFromPayload(data);
           }
         } catch {
           // Ignore transient errors
@@ -1519,16 +1546,25 @@ export default function App() {
     ({
       adminOnline24h: nextOn,
       maintenanceMode: nextMaint,
+      maintenanceUntil: nextUntil,
     }: {
       adminOnline24h: boolean;
       aiAutoReplyEnabled: boolean;
       maintenanceMode?: boolean;
+      maintenanceUntil?: number | null;
     }) => {
       setAdminOnline24h((prev) => (prev === nextOn ? prev : nextOn));
       setAiAutoReplyEnabled((prev) => (prev === !nextOn ? prev : !nextOn));
       if (typeof nextMaint === 'boolean') {
         setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
-        if (!nextMaint) setMaintenanceAdminLoginOpen(false);
+        if (!nextMaint) {
+          setMaintenanceUntil(null);
+          setMaintenanceAdminLoginOpen(false);
+        } else if (nextUntil !== undefined) {
+          const normalized =
+            typeof nextUntil === 'number' && Number.isFinite(nextUntil) ? nextUntil : null;
+          setMaintenanceUntil((prev) => (prev === normalized ? prev : normalized));
+        }
       }
     },
     []
@@ -1554,6 +1590,7 @@ export default function App() {
         } else {
           setMaintenanceMode(false);
         }
+        setMaintenanceUntil(null);
         setMaintenanceAdminLoginOpen(false);
       }
     } catch {
@@ -1808,13 +1845,15 @@ export default function App() {
         <MaintenanceScreen
           isSignedInUser={Boolean(sessionUser)}
           userEmail={sessionUser?.email}
+          maintenanceUntil={maintenanceUntil}
+          onExpired={() => void checkMaintenanceStatusNow()}
           onOpenAdminLogin={() => setMaintenanceAdminLoginOpen(true)}
           onSignOut={sessionUser ? handleSignOut : undefined}
         />
       ) : !sessionUser ? (
         <div className="min-h-[100dvh] flex flex-col">
           {maintenanceMode && maintenanceAdminLoginOpen && (
-            <div className="bg-[#DC2626] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono font-bold z-40">
+            <div className="bg-[#0077FF] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono font-bold z-40">
               <span>Mode Maintenance aktif — halaman ini khusus login Pemilik/Admin</span>
               <button
                 type="button"
@@ -1848,7 +1887,7 @@ export default function App() {
           <VideoBackground />
 
           {isAdmin && maintenanceMode && (
-            <div className="bg-[#DC2626] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-mono font-bold z-40">
+            <div className="bg-[#0077FF] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-mono font-bold z-40">
               <span className="inline-flex items-center gap-1.5">
                 <Wrench className="w-3.5 h-3.5 shrink-0" />
                 <span>MODE MAINTENANCE AKTIF — Pengunjung tidak dapat membuka website</span>
@@ -1856,7 +1895,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => void handleQuickDisableMaintenance()}
-                className="px-2.5 py-0.5 bg-[#0A0A0A] hover:bg-[#1F2937] text-white border border-white/40 cursor-pointer shrink-0"
+                className="px-2.5 py-0.5 bg-[#0A0A0A] hover:bg-[#152238] text-white border border-white/40 cursor-pointer shrink-0"
               >
                 Matikan Maintenance
               </button>

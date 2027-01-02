@@ -341,18 +341,21 @@ export function TopUpView({
 
   const hasAnyVip = isAdmin || isVip || vipAlightMotion || vipCapcut;
   const isPermanentVip =
-    (vipAlightMotion && vipAlightMotionExpiresAt === null) ||
-    (vipCapcut && vipCapcutExpiresAt === null) ||
+    isAdmin ||
+    Boolean(vipAlightMotion && vipAlightMotionExpiresAt === null) ||
+    Boolean(vipCapcut && vipCapcutExpiresAt === null) ||
     vipLabel?.toLowerCase().includes('permanen');
   const vipSummaryLine = isAdmin
     ? 'Akses Penuh Pemilik'
     : !hasAnyVip
       ? 'Akses Terkunci · Upgrade VIP'
       : isPermanentVip
-        ? 'Vip Permanen · Aktif Selamanya'
-        : vipAlightMotion
-          ? `VIP Weekly Pro s/d ${formatDateShort(vipAlightMotionExpiresAt) || '7 Hari'}`
-          : 'VIP Aktif';
+        ? 'Paket VIP Permanen · Aktif Selamanya'
+        : vipAlightMotion && typeof vipAlightMotionExpiresAt === 'number'
+          ? `Paket VIP Mingguan s/d ${formatDateShort(vipAlightMotionExpiresAt)}`
+          : vipCapcut && typeof vipCapcutExpiresAt === 'number'
+            ? `Paket VIP Mingguan s/d ${formatDateShort(vipCapcutExpiresAt)}`
+            : 'VIP Aktif';
 
   const renderConfirmationForm = (method: 'seabank' | 'qris') => {
     if (!selectedPkg) return null;
@@ -598,7 +601,7 @@ export function TopUpView({
               Upgrade VIP WahyuDev Tools
             </h1>
             <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] leading-relaxed font-medium max-w-2xl">
-              Seluruh <strong>{TOOLS.length} tools web WahyuDev Tools</strong> kini khusus untuk akun <strong>Akses Vip / Centang Biru</strong>. Pilih <strong>VIP Weekly Pro</strong> (7 Hari, otomatis terhapus saat masa habis) atau <strong>Vip Permanen</strong> (Rp 20.850, aktif selamanya) untuk membuka semuanya!
+              Seluruh <strong>{TOOLS.length} tools web WahyuDev Tools</strong> kini khusus untuk akun <strong>Akses Vip / Centang Biru</strong>. Pilih <strong>Paket VIP Mingguan</strong> (7 Hari, otomatis terhapus saat masa habis) atau <strong>Paket VIP Permanen</strong> (Rp 20.850, aktif selamanya tanpa kadaluarsa) untuk membuka semuanya!
             </p>
           </div>
 
@@ -641,7 +644,7 @@ export function TopUpView({
         </div>
       </motion.section>
 
-      {/* Step 1: 2 Manga Pricing Cards (VIP Weekly Pro & Vip Permanen) */}
+      {/* Step 1: 2 Manga Pricing Cards (Paket VIP Mingguan & Paket VIP Permanen) */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-[3px] border-[#0A0A0A] dark:border-[#2E3646] pb-3">
           <h2 className="font-display text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">1. Pilih Paket VIP</h2>
@@ -653,23 +656,16 @@ export function TopUpView({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
           {TOPUP_PACKAGES.map((pkg, idx) => {
             const active = selectedPkg?.id === pkg.id;
+            const isPermCard = pkg.durationDays === 0;
             const platformActive =
               isAdmin ||
-              (pkg.platform === 'both'
-                ? vipAlightMotion && vipCapcut
-                : pkg.platform === 'alight-motion'
-                  ? vipAlightMotion
-                  : vipCapcut);
+              (isPermCard
+                ? isPermanentVip
+                : vipAlightMotion && !isPermanentVip && typeof vipAlightMotionExpiresAt === 'number' && vipAlightMotionExpiresAt > Date.now());
             const platformExp =
-              pkg.platform === 'both'
-                ? vipAlightMotion && vipCapcut
-                  ? vipAlightMotionExpiresAt && vipCapcutExpiresAt
-                    ? Math.min(vipAlightMotionExpiresAt, vipCapcutExpiresAt)
-                    : vipAlightMotionExpiresAt || vipCapcutExpiresAt
-                  : null
-                : pkg.platform === 'alight-motion'
-                  ? vipAlightMotionExpiresAt
-                  : vipCapcutExpiresAt;
+              !isPermCard && typeof vipAlightMotionExpiresAt === 'number'
+                ? vipAlightMotionExpiresAt
+                : null;
             return (
               <motion.button
                 key={pkg.id}
@@ -700,18 +696,20 @@ export function TopUpView({
                       {pkg.tag}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      {platformActive && (
-                        <span className="font-mono text-[9px] font-bold px-2 py-0.5 bg-[#0F7B53] text-white border border-[#0A0A0A] dark:border-[#2E3646]">
+                      {(platformActive || (!isPermCard && isPermanentVip)) && (
+                        <span className="font-mono text-[9px] font-bold px-2 py-0.5 bg-[#0077FF] text-white border border-[#0A0A0A] dark:border-[#2E3646]">
                           {isAdmin
                             ? 'OWNER'
-                            : pkg.durationDays === 0
-                              ? 'PERMANEN'
+                            : isPermanentVip
+                              ? isPermCard
+                                ? 'PERMANEN'
+                                : 'SUDAH PERMANEN'
                               : platformExp
                                 ? `AKTIF S/D ${formatDateShort(platformExp)}`
                                 : 'AKTIF'}
                         </span>
                       )}
-                      {active && <CheckCircle2 className="w-5 h-5 text-[#19C37D] shrink-0" />}
+                      {active && <CheckCircle2 className="w-5 h-5 text-[#38BDF8] shrink-0" />}
                     </div>
                   </div>
 
