@@ -398,12 +398,13 @@ export function AdminDashboardView({
   onNotificationsChanged,
   onPresenceChanged,
 }: AdminDashboardViewProps) {
-  type AdminTabId = 'overview' | 'api' | 'users' | 'vip' | 'notifications';
+  type AdminTabId = 'overview' | 'maintenance' | 'api' | 'users' | 'vip' | 'notifications';
   const [adminTab, setAdminTab] = useState<AdminTabId>(() => {
     try {
       const saved = sessionStorage.getItem('wd_admin_tab');
       if (
         saved === 'overview' ||
+        saved === 'maintenance' ||
         saved === 'api' ||
         saved === 'users' ||
         saved === 'vip' ||
@@ -992,7 +993,6 @@ export function AdminDashboardView({
   }, [adminTab, loadVipOrders]);
 
   const [togglingMaintenance, setTogglingMaintenance] = useState(false);
-  const [confirmMaintenanceOpen, setConfirmMaintenanceOpen] = useState(false);
   const [maintenanceDays, setMaintenanceDays] = useState<number>(1);
   const [maintenanceCustomDays, setMaintenanceCustomDays] = useState<string>('');
   const maintenanceTickMs = useSharedSecondTick();
@@ -1116,7 +1116,6 @@ export function AdminDashboardView({
         maintenanceMode: resolvedMaint,
         maintenanceUntil: resolvedUntil,
       });
-      setConfirmMaintenanceOpen(false);
       setBanner({
         type: 'ok',
         text: resolvedMaint
@@ -1463,6 +1462,12 @@ export function AdminDashboardView({
   }> = [
     { id: 'overview', label: 'Ringkasan', icon: Activity },
     {
+      id: 'maintenance',
+      label: 'Maintenance',
+      icon: Wrench,
+      meta: maintenanceModeActive ? 'ON' : 'OFF',
+    },
+    {
       id: 'api',
       label: 'Login & API',
       icon: KeyRound,
@@ -1514,101 +1519,53 @@ export function AdminDashboardView({
           className="overflow-x-auto pb-2.5 -mx-1 px-1"
         >
           <div className="flex items-center gap-2.5 min-w-max">
-            {adminNavItems.map((item, idx) => {
+            {adminNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = adminTab === item.id;
               return (
-                <div key={item.id} className="contents">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectAdminTab(item.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectAdminTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF]'
+                      : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28]'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
                       isActive
-                        ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF]'
-                        : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28]'
+                        ? 'text-[#38BDF8]'
+                        : 'text-[#52504A] dark:text-[#8B95A7]'
                     }`}
-                  >
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        isActive
-                          ? 'text-[#38BDF8]'
-                          : 'text-[#52504A] dark:text-[#8B95A7]'
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                    {item.meta !== undefined && (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className={isActive ? 'text-[#FAF8F3]/40' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}
-                        >
-                          ·
-                        </span>
-                        <span
-                          className={`tabular-nums text-[11px] ${
-                            item.metaHighlight
-                              ? isActive
-                                ? 'text-[#38BDF8]'
-                                : 'text-[#0077FF] dark:text-[#38BDF8]'
-                              : isActive
-                                ? 'text-[#FAF8F3]/85 dark:text-[#C2C8D4]'
-                                : 'text-[#52504A] dark:text-[#8B95A7]'
-                          }`}
-                        >
-                          {item.meta}
-                        </span>
-                      </>
-                    )}
-                  </button>
-
-                  {idx === 0 && (
-                    <button
-                      type="button"
-                      disabled={togglingMaintenance}
-                      onClick={() => setConfirmMaintenanceOpen(true)}
-                      aria-pressed={maintenanceModeActive}
-                      title={
-                        maintenanceModeActive
-                          ? 'Mode Maintenance sedang AKTIF — klik untuk atur durasi atau matikan'
-                          : 'Mode Maintenance nonaktif — klik untuk pilih durasi maintenance'
-                      }
-                      className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${
-                        maintenanceModeActive
-                          ? 'bg-[#0077FF] text-white border-[#0A0A0A] shadow-[3px_3px_0px_#003E8A]'
-                          : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#EBF4FF] dark:hover:bg-[#152238]'
-                      }`}
-                    >
-                      <Wrench
-                        className={`w-4 h-4 shrink-0 ${
-                          maintenanceModeActive
-                            ? 'text-white animate-pulse'
-                            : 'text-[#0077FF] dark:text-[#38BDF8]'
-                        }`}
-                      />
-                      <span>Maintenance</span>
+                  />
+                  <span>{item.label}</span>
+                  {item.meta !== undefined && (
+                    <>
                       <span
                         aria-hidden="true"
-                        className={
-                          maintenanceModeActive
-                            ? 'text-white/70'
-                            : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'
-                        }
+                        className={isActive ? 'text-[#FAF8F3]/40' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}
                       >
                         ·
                       </span>
                       <span
-                        className={`text-[11px] font-bold ${
-                          maintenanceModeActive
-                            ? 'text-white'
-                            : 'text-[#52504A] dark:text-[#8B95A7]'
+                        className={`tabular-nums text-[11px] ${
+                          item.metaHighlight
+                            ? isActive
+                              ? 'text-[#38BDF8]'
+                              : 'text-[#0077FF] dark:text-[#38BDF8]'
+                            : isActive
+                              ? 'text-[#FAF8F3]/85 dark:text-[#C2C8D4]'
+                              : 'text-[#52504A] dark:text-[#8B95A7]'
                         }`}
                       >
-                        {maintenanceModeActive ? 'ON' : 'OFF'}
+                        {item.meta}
                       </span>
-                    </button>
+                    </>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1626,6 +1583,202 @@ export function AdminDashboardView({
       </AutoDismissAlert>
 
       <div className="space-y-6 mt-2 pb-16">
+        {adminTab === 'maintenance' && (
+          <div className="space-y-6">
+            <section>
+              <div className="manga-panel manga-crop-panel screentone-light p-5 sm:p-6 bg-[#FFFFFF] dark:bg-[#12151B] space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#0A0A0A]/15 dark:border-[#2E3646] pb-4">
+                  <div className="space-y-2">
+                    <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]">
+                      <Wrench
+                        className={`w-3.5 h-3.5 ${
+                          maintenanceModeActive
+                            ? 'text-[#0077FF] dark:text-[#38BDF8]'
+                            : 'text-[#52504A] dark:text-[#8B95A7]'
+                        }`}
+                      />
+                      <span>Pengaturan Mode Maintenance · Otomatis</span>
+                    </div>
+                    <div className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
+                      {maintenanceModeActive
+                        ? 'Maintenance Aktif · Website Ditutup'
+                        : 'Maintenance Nonaktif · Website Terbuka'}
+                    </div>
+                    <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
+                      {maintenanceModeActive
+                        ? 'Pengunjung dan user biasa tidak dapat membuka website selama masa maintenance. Setelah waktu selesai, website otomatis terbuka kembali.'
+                        : 'Pilih berapa hari maintenance di bawah ini, lalu klik tombol aktifkan untuk menutup website sementara bagi pengunjung dan user biasa.'}
+                    </p>
+                    <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
+                      Status:{' '}
+                      <strong
+                        className={
+                          maintenanceModeActive
+                            ? 'text-[#0077FF] dark:text-[#38BDF8]'
+                            : 'text-[#0A0A0A] dark:text-[#E6E9EF]'
+                        }
+                      >
+                        {maintenanceModeActive ? 'ON (Aktif)' : 'OFF (Normal)'}
+                      </strong>
+                      {maintenanceModeActive && (
+                        <>
+                          <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#8B95A7]/60">
+                            ·
+                          </span>
+                          <span className="text-[#0077FF] dark:text-[#38BDF8] font-bold tabular-nums">
+                            {formatMaintenanceRemaining(stats?.maintenanceUntil, maintenanceTickMs)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {maintenanceModeActive && (
+                    <motion.button
+                      type="button"
+                      disabled={togglingMaintenance}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => void handleToggleMaintenance(false)}
+                      className="w-full sm:w-auto px-6 py-3.5 text-xs sm:text-sm font-mono font-bold bg-[#0077FF] hover:bg-[#0095FF] text-white border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      {togglingMaintenance ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Wrench className="w-4 h-4" />
+                      )}
+                      <span>{togglingMaintenance ? 'Menyimpan...' : 'MATIKAN MAINTENANCE'}</span>
+                    </motion.button>
+                  )}
+                </div>
+
+                {maintenanceModeActive && typeof stats?.maintenanceUntil === 'number' && (
+                  <div className="bg-[#EBF4FF] dark:bg-[#070B14] border-2 border-[#0077FF]/60 p-3.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                    <div className="inline-flex items-center gap-1.5 text-[#0077FF] dark:text-[#38BDF8] font-bold">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>{formatMaintenanceRemaining(stats.maintenanceUntil, maintenanceTickMs)}</span>
+                    </div>
+                    <div className="text-[10px] text-[#52504A] dark:text-[#8B95A7]">
+                      Berakhir otomatis:{' '}
+                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                        {new Date(stats.maintenanceUntil).toLocaleString('id-ID', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <div className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#38BDF8]">
+                    {maintenanceModeActive ? 'Perbarui Durasi Maintenance (1 – 30 Hari)' : 'Pilih Durasi Maintenance (1 – 30 Hari)'}
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                    {MAINTENANCE_DAY_PRESETS.map((d) => {
+                      const selected = !maintenanceCustomDays.trim() && maintenanceDays === d;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          disabled={togglingMaintenance}
+                          onClick={() => {
+                            setMaintenanceDays(d);
+                            setMaintenanceCustomDays('');
+                          }}
+                          className={`py-2.5 px-2 border-2 font-mono text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 ${
+                            selected
+                              ? 'bg-[#0077FF] text-white border-[#0A0A0A] shadow-[2px_2px_0px_#003E8A]'
+                              : 'bg-[#FAF8F3] dark:bg-[#070B14] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#25344D] hover:border-[#0077FF]'
+                          }`}
+                        >
+                          {d} Hari
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="maintenance-custom-days-panel"
+                        className="block font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]"
+                      >
+                        Atau Isi Custom Hari (1 – 365)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="maintenance-custom-days-panel"
+                          type="number"
+                          min={1}
+                          max={365}
+                          inputMode="numeric"
+                          value={maintenanceCustomDays}
+                          disabled={togglingMaintenance}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
+                            setMaintenanceCustomDays(raw);
+                          }}
+                          placeholder="Contoh: 5"
+                          className="flex-1 px-3 py-2.5 bg-[#FAF8F3] dark:bg-[#070B14] border-2 border-[#0A0A0A] dark:border-[#25344D] font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] focus:outline-none focus:border-[#0077FF]"
+                        />
+                        <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] shrink-0">
+                          Hari
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col justify-end">
+                      <div className="bg-[#FAF8F3] dark:bg-[#070B14] border-2 border-[#0A0A0A]/25 dark:border-[#25344D] px-3.5 py-2.5 font-mono text-[11px] text-[#52504A] dark:text-[#8B95A7]">
+                        Durasi dipilih:{' '}
+                        <strong className="text-[#0077FF] dark:text-[#38BDF8]">
+                          {resolvedMaintenanceDays} Hari
+                        </strong>
+                        <div className="text-[10px] mt-0.5">
+                          Estimasi selesai:{' '}
+                          <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
+                            {formatMaintenanceEndPreview(resolvedMaintenanceDays)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t-2 border-[#0A0A0A]/15 dark:border-[#2E3646]">
+                  <motion.button
+                    type="button"
+                    disabled={togglingMaintenance}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => void handleToggleMaintenance(true, resolvedMaintenanceDays)}
+                    className="px-5 py-3 bg-[#0077FF] hover:bg-[#0095FF] text-white font-mono font-bold text-xs border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+                  >
+                    {togglingMaintenance ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : maintenanceModeActive ? (
+                      <Timer className="w-4 h-4" />
+                    ) : (
+                      <Wrench className="w-4 h-4" />
+                    )}
+                    <span>
+                      {togglingMaintenance
+                        ? 'Menyimpan...'
+                        : maintenanceModeActive
+                          ? `PERBARUI DURASI ${resolvedMaintenanceDays} HARI`
+                          : `AKTIFKAN MAINTENANCE ${resolvedMaintenanceDays} HARI`}
+                    </span>
+                  </motion.button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
         {adminTab === 'overview' && (
           <div className="space-y-6">
         {/* Unified Admin Online + AI Auto-Reply Single Toggle Panel */}
@@ -3192,211 +3345,6 @@ export function AdminDashboardView({
                 />
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Maintenance Mode Duration Picker Modal (Native Cyber-Blue Theme) */}
-      <AnimatePresence>
-        {confirmMaintenanceOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => {
-              if (!togglingMaintenance) setConfirmMaintenanceOpen(false);
-            }}
-            className="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Atur Durasi Mode Maintenance"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 10 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#FFFFFF] dark:bg-[#0F1522] border-[3px] border-[#0A0A0A] dark:border-[#25344D] shadow-[8px_8px_0px_#0077FF] p-5 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 bg-[#0077FF] border-2 border-[#0A0A0A] text-white flex items-center justify-center shrink-0">
-                    <Wrench className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <h3 className="font-display text-base sm:text-lg leading-tight">
-                      {maintenanceModeActive
-                        ? 'Pengaturan Mode Maintenance'
-                        : 'Pilih Durasi Maintenance'}
-                    </h3>
-                    <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium">
-                      {maintenanceModeActive
-                        ? 'Website sedang ditutup sementara untuk pengunjung. Anda dapat memperbarui durasi atau langsung membuka website kembali.'
-                        : 'Pilih berapa hari website ditutup. Setelah durasi selesai, website otomatis terbuka kembali.'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={togglingMaintenance}
-                  onClick={() => setConfirmMaintenanceOpen(false)}
-                  aria-label="Tutup modal maintenance"
-                  className="w-7 h-7 bg-[#FAF8F3] dark:bg-[#12151B] border-2 border-[#0A0A0A] dark:border-[#25344D] flex items-center justify-center cursor-pointer shrink-0 hover:border-[#0077FF]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {maintenanceModeActive && (
-                <div className="bg-[#EBF4FF] dark:bg-[#070B14] border-2 border-[#0077FF]/60 p-3 space-y-1 font-mono text-[11px]">
-                  <div className="flex items-center gap-1.5 text-[#0077FF] dark:text-[#38BDF8] font-bold">
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                    <span>{formatMaintenanceRemaining(stats?.maintenanceUntil, maintenanceTickMs)}</span>
-                  </div>
-                  {typeof stats?.maintenanceUntil === 'number' && (
-                    <div className="text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                      Berakhir otomatis:{' '}
-                      <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                        {new Date(stats.maintenanceUntil).toLocaleString('id-ID', {
-                          weekday: 'short',
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="space-y-2.5">
-                <div className="font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#38BDF8]">
-                  Pilih Cepat (1 – 30 Hari)
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {MAINTENANCE_DAY_PRESETS.map((d) => {
-                    const selected = !maintenanceCustomDays.trim() && maintenanceDays === d;
-                    return (
-                      <button
-                        key={d}
-                        type="button"
-                        disabled={togglingMaintenance}
-                        onClick={() => {
-                          setMaintenanceDays(d);
-                          setMaintenanceCustomDays('');
-                        }}
-                        className={`py-2 px-2 border-2 font-mono text-xs font-bold cursor-pointer transition-colors disabled:opacity-50 ${
-                          selected
-                            ? 'bg-[#0077FF] text-white border-[#0A0A0A] shadow-[2px_2px_0px_#003E8A]'
-                            : 'bg-[#FAF8F3] dark:bg-[#070B14] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#25344D] hover:border-[#0077FF]'
-                        }`}
-                      >
-                        {d} Hari
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <label
-                    htmlFor="maintenance-custom-days"
-                    className="block font-mono text-[10px] font-bold uppercase text-[#52504A] dark:text-[#8B95A7]"
-                  >
-                    Atau Isi Custom Hari (1 – 365)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="maintenance-custom-days"
-                      type="number"
-                      min={1}
-                      max={365}
-                      inputMode="numeric"
-                      value={maintenanceCustomDays}
-                      disabled={togglingMaintenance}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/[^\d]/g, '').slice(0, 3);
-                        setMaintenanceCustomDays(raw);
-                      }}
-                      placeholder="Contoh: 5"
-                      className="flex-1 px-3 py-2 bg-[#FAF8F3] dark:bg-[#070B14] border-2 border-[#0A0A0A] dark:border-[#25344D] font-mono text-xs font-bold text-[#0A0A0A] dark:text-[#E6E9EF] focus:outline-none focus:border-[#0077FF]"
-                    />
-                    <span className="font-mono text-xs font-bold text-[#52504A] dark:text-[#8B95A7] shrink-0">
-                      Hari
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-[#FAF8F3] dark:bg-[#070B14] border border-[#0A0A0A]/25 dark:border-[#25344D] px-3 py-2 font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                  Durasi dipilih:{' '}
-                  <span className="font-bold text-[#0077FF] dark:text-[#38BDF8]">
-                    {resolvedMaintenanceDays} Hari
-                  </span>{' '}
-                  · Estimasi selesai:{' '}
-                  <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                    {formatMaintenanceEndPreview(resolvedMaintenanceDays)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                {maintenanceModeActive ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={togglingMaintenance}
-                      onClick={() => void handleToggleMaintenance(true, resolvedMaintenanceDays)}
-                      className="manga-btn-paper px-3.5 py-2 text-xs font-mono font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                    >
-                      <Timer className="w-3.5 h-3.5 text-[#38BDF8]" />
-                      <span>Perbarui {resolvedMaintenanceDays} Hari</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={togglingMaintenance}
-                      onClick={() => void handleToggleMaintenance(false)}
-                      className="px-4 py-2 bg-[#0077FF] hover:bg-[#0095FF] text-white font-bold text-xs border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                    >
-                      {togglingMaintenance ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Wrench className="w-3.5 h-3.5" />
-                      )}
-                      <span>{togglingMaintenance ? 'Menyimpan...' : 'Matikan Maintenance'}</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled={togglingMaintenance}
-                      onClick={() => setConfirmMaintenanceOpen(false)}
-                      className="manga-btn-paper px-4 py-2 text-xs cursor-pointer disabled:opacity-50"
-                    >
-                      Batal
-                    </button>
-                    <button
-                      type="button"
-                      disabled={togglingMaintenance}
-                      onClick={() => void handleToggleMaintenance(true, resolvedMaintenanceDays)}
-                      className="px-4 py-2 bg-[#0077FF] hover:bg-[#0095FF] text-white font-bold text-xs border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                    >
-                      {togglingMaintenance ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Wrench className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {togglingMaintenance
-                          ? 'Menyimpan...'
-                          : `Aktifkan ${resolvedMaintenanceDays} Hari`}
-                      </span>
-                    </button>
-                  </>
-                )}
-              </div>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
