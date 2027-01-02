@@ -62,7 +62,7 @@ export function LiveChatDrawer({
   authHeader,
   initialTargetEmail,
   adminOnline24h = true,
-  aiAutoReplyEnabled = !adminOnline24h,
+  aiAutoReplyEnabled: _aiAutoReplyEnabled = !adminOnline24h,
   onToggleAdminOnline,
   onClose,
   onChatRead,
@@ -81,7 +81,7 @@ export function LiveChatDrawer({
   const [aiTyping, setAiTyping] = useState(false);
   const [loading, setLoading] = useState(false);
   const [togglingOnline, setTogglingOnline] = useState(false);
-  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearTarget, setClearTarget] = useState<{ email: string; name: string } | null>(null);
   const [clearingThread, setClearingThread] = useState(false);
   const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -342,13 +342,14 @@ export function LiveChatDrawer({
   };
 
   const handleClearThreadForEveryone = async () => {
-    if (!isAdmin || !activeEmail || clearingThread) return;
+    const targetEmail = clearTarget?.email || activeEmail;
+    if (!isAdmin || !targetEmail || clearingThread) return;
     setClearingThread(true);
     setError('');
     setNotice('');
     try {
       const resp = await fetch(
-        `/api/chat/messages?threadEmail=${encodeURIComponent(activeEmail)}`,
+        `/api/chat/messages?threadEmail=${encodeURIComponent(targetEmail)}`,
         {
           method: 'DELETE',
           credentials: 'same-origin',
@@ -360,8 +361,11 @@ export function LiveChatDrawer({
         setError(data.error || 'Gagal menghapus seluruh chat.');
         return;
       }
-      setMessages([]);
-      setConfirmClearAll(false);
+      if (targetEmail.toLowerCase() === activeEmail.toLowerCase()) {
+        setMessages([]);
+      }
+      setThreads((prev) => prev.filter((t) => t.email.toLowerCase() !== targetEmail.toLowerCase()));
+      setClearTarget(null);
       if (typeof data.totalQueue === 'number') setTotalQueue(data.totalQueue);
       setNotice('Chat dihapus bersih untuk semua orang (Admin & User).');
       void fetchThreads();
@@ -469,89 +473,106 @@ export function LiveChatDrawer({
             const active = !mobileShowList && activeEmail.toLowerCase() === t.email.toLowerCase();
             const isNext = Boolean(t.waitingReply && t.queueNumber === 1);
             return (
-              <button
+              <div
                 key={t.email}
-                type="button"
-                onClick={() => {
-                  setActiveEmail(t.email);
-                  onPicked();
-                }}
-                className={`w-full text-left px-3 py-3 flex items-center gap-2.5 cursor-pointer transition-colors ${
+                className={`w-full flex items-center transition-colors ${
                   active
                     ? 'bg-[#0A0A0A] text-[#FAF8F3]'
                     : isNext
-                    ? 'bg-[#0F7B53]/12 dark:bg-[#0F7B53]/18 text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#0F7B53]/20'
+                    ? 'bg-[#0F7B53]/12 dark:bg-[#0F7B53]/18 text-[#0A0A0A] dark:text-[#E6E9EF]'
                     : 'bg-transparent text-[#0A0A0A] dark:text-[#E6E9EF] hover:bg-[#ECEAE3] dark:hover:bg-[#1A202B]'
                 }`}
               >
-                {/* WhatsApp-style Circular Avatar */}
-                <div className="relative shrink-0">
-                  <div
-                    className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-display text-sm font-black select-none ${
-                      isNext
-                        ? 'bg-[#0F7B53] text-white border-[#0F7B53]'
-                        : active
-                        ? 'bg-[#0077FF] text-white border-white'
-                        : 'bg-[#0077FF] text-white border-[#0A0A0A] dark:border-[#2E3646]'
-                    }`}
-                  >
-                    {getInitial(t.name)}
-                  </div>
-                  {t.waitingReply && typeof t.queueNumber === 'number' && (
-                    <span
-                      className={`absolute -top-1 -right-1 min-w-[20px] h-[18px] px-1 rounded-full border border-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center tabular-nums ${
-                        isNext ? 'bg-[#FFD166] text-[#0A0A0A]' : 'bg-[#0077FF] text-white'
-                      }`}
-                      title={`Nomor Antrian #${t.queueNumber}`}
-                    >
-                      #{t.queueNumber}
-                    </span>
-                  )}
-                </div>
-
-                {/* Name + Last Message + Time + Unread */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold truncate">{t.name}</span>
-                    <span
-                      className={`font-mono text-[9px] shrink-0 tabular-nums ${
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveEmail(t.email);
+                    onPicked();
+                  }}
+                  className="flex-1 min-w-0 text-left px-3 py-3 flex items-center gap-2.5 cursor-pointer"
+                >
+                  {/* WhatsApp-style Circular Avatar */}
+                  <div className="relative shrink-0">
+                    <div
+                      className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-display text-sm font-black select-none ${
                         isNext
-                          ? 'text-[#0F7B53] dark:text-[#34D399] font-bold'
+                          ? 'bg-[#0F7B53] text-white border-[#0F7B53]'
                           : active
-                          ? 'text-[#DCDAD2]'
-                          : 'text-[#52504A] dark:text-[#8B95A7]'
+                          ? 'bg-[#0077FF] text-white border-white'
+                          : 'bg-[#0077FF] text-white border-[#0A0A0A] dark:border-[#2E3646]'
                       }`}
                     >
-                      {formatClock(t.lastAt)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <span
-                      className={`text-[11px] truncate ${
-                        active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#8B95A7]'
-                      }`}
-                    >
-                      {t.lastSenderRole === 'admin' ? 'Anda: ' : ''}
-                      {t.lastText}
-                    </span>
-                    {t.unreadCount > 0 ? (
-                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#25D366] text-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center shrink-0 tabular-nums">
-                        {t.unreadCount}
-                      </span>
-                    ) : t.waitingReply ? (
-                      <span className="px-1.5 py-0.5 bg-[#FFD166] text-[#0A0A0A] font-mono text-[8px] font-bold shrink-0">
-                        ANTRI
-                      </span>
-                    ) : null}
-                  </div>
-                  {isNext && (
-                    <div className="mt-1 inline-flex items-center gap-1 font-mono text-[9px] font-bold text-[#0F7B53] dark:text-[#34D399]">
-                      <Clock className="w-2.5 h-2.5 shrink-0" />
-                      <span>ANTRIAN #1 · GILIRAN DIBALAS</span>
+                      {getInitial(t.name)}
                     </div>
-                  )}
-                </div>
-              </button>
+                    {t.waitingReply && typeof t.queueNumber === 'number' && (
+                      <span
+                        className={`absolute -top-1 -right-1 min-w-[20px] h-[18px] px-1 rounded-full border border-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center tabular-nums ${
+                          isNext ? 'bg-[#FFD166] text-[#0A0A0A]' : 'bg-[#0077FF] text-white'
+                        }`}
+                        title={`Nomor Antrian #${t.queueNumber}`}
+                      >
+                        #{t.queueNumber}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Name + Last Message + Time + Unread */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold truncate">{t.name}</span>
+                      <span
+                        className={`font-mono text-[9px] shrink-0 tabular-nums ${
+                          isNext
+                            ? 'text-[#0F7B53] dark:text-[#34D399] font-bold'
+                            : active
+                            ? 'text-[#DCDAD2]'
+                            : 'text-[#52504A] dark:text-[#8B95A7]'
+                        }`}
+                      >
+                        {formatClock(t.lastAt)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span
+                        className={`text-[11px] truncate ${
+                          active ? 'text-[#DCDAD2]' : 'text-[#52504A] dark:text-[#8B95A7]'
+                        }`}
+                      >
+                        {t.lastSenderRole === 'admin' ? 'Anda: ' : ''}
+                        {t.lastText}
+                      </span>
+                      {t.unreadCount > 0 ? (
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#25D366] text-[#0A0A0A] font-mono text-[9px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                          {t.unreadCount}
+                        </span>
+                      ) : t.waitingReply ? (
+                        <span className="px-1.5 py-0.5 bg-[#FFD166] text-[#0A0A0A] font-mono text-[8px] font-bold shrink-0">
+                          ANTRI
+                        </span>
+                      ) : null}
+                    </div>
+                    {isNext && (
+                      <div className="mt-1 inline-flex items-center gap-1 font-mono text-[9px] font-bold text-[#0F7B53] dark:text-[#34D399]">
+                        <Clock className="w-2.5 h-2.5 shrink-0" />
+                        <span>ANTRIAN #1 · GILIRAN DIBALAS</span>
+                      </div>
+                    )}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  disabled={clearingThread}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setClearTarget({ email: t.email, name: t.name });
+                  }}
+                  aria-label={`Hapus semua chat ${t.name}`}
+                  title="Hapus Chat Semua Orang (Admin & User)"
+                  className="mr-2.5 p-2 border border-[#EF4444]/60 bg-[#DC2626]/15 text-[#DC2626] dark:text-[#FCA5A5] hover:bg-[#DC2626] hover:text-white cursor-pointer shrink-0 disabled:opacity-50 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             );
           })
         )}
@@ -630,14 +651,19 @@ export function LiveChatDrawer({
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                {isAdmin && !mobileShowList && activeEmail && messages.length > 0 && (
+                {isAdmin && !mobileShowList && activeEmail && (
                   <button
                     type="button"
                     disabled={clearingThread}
-                    onClick={() => setConfirmClearAll(true)}
+                    onClick={() =>
+                      setClearTarget({
+                        email: activeEmail,
+                        name: activeThread?.name || activeEmail,
+                      })
+                    }
                     aria-label="Hapus chat semua orang"
                     title="Hapus Chat Semua Orang (Admin & User bersih total)"
-                    className="p-2 border-2 border-[#EF4444]/80 bg-[#7F1D1D] text-white hover:bg-[#DC2626] cursor-pointer shrink-0 disabled:opacity-50"
+                    className="p-2 border-2 border-[#EF4444] bg-[#B91C1C] text-white hover:bg-[#DC2626] cursor-pointer shrink-0 disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -689,7 +715,7 @@ export function LiveChatDrawer({
             <div className="flex-1 flex min-h-0 overflow-hidden">
               {/* Desktop Admin WhatsApp-style Queue Sidebar */}
               {isAdmin && (
-                <aside className="hidden sm:block w-[260px] border-r-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0 overflow-hidden">
+                <aside className="hidden sm:block w-[275px] border-r-[3px] border-[#0A0A0A] dark:border-[#2E3646] shrink-0 overflow-hidden">
                   {renderWhatsAppThreadList(() => setMobileShowList(false))}
                 </aside>
               )}
@@ -819,7 +845,7 @@ export function LiveChatDrawer({
 
                             {m.text && m.text.replace(/\*\*/g, '')}
                           </div>
-                          <div className="flex items-center gap-1.5 mt-1">
+                          <div className="flex items-center gap-2 mt-1">
                             <span className="font-mono text-[9px] font-bold text-[#52504A] dark:text-[#8B95A7]">
                               {formatClock(m.createdAt)}
                             </span>
@@ -830,7 +856,7 @@ export function LiveChatDrawer({
                                 onClick={() => void handleDeleteMessageForEveryone(m.id)}
                                 aria-label="Hapus pesan untuk semua orang"
                                 title="Hapus pesan ini untuk Admin & User"
-                                className="p-0.5 text-[#52504A] dark:text-[#8B95A7] hover:text-[#EF4444] cursor-pointer disabled:opacity-40"
+                                className="p-1 border border-[#EF4444]/45 bg-[#DC2626]/10 text-[#DC2626] dark:text-[#FCA5A5] hover:bg-[#DC2626] hover:text-white cursor-pointer disabled:opacity-40 transition-colors"
                               >
                                 <Trash2 className="w-3 h-3" />
                               </button>
@@ -1010,16 +1036,17 @@ export function LiveChatDrawer({
               </motion.div>
             )}
           </AnimatePresence>
+
           {/* Delete-For-Everyone Confirmation Dialog */}
           <AnimatePresence>
-            {confirmClearAll && (
+            {clearTarget && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (!clearingThread) setConfirmClearAll(false);
+                  if (!clearingThread) setClearTarget(null);
                 }}
                 className="fixed inset-0 z-[65] bg-black/80 flex items-center justify-center p-4"
               >
@@ -1039,7 +1066,7 @@ export function LiveChatDrawer({
                         Hapus Chat Semua Orang?
                       </h3>
                       <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium">
-                        Seluruh pesan dengan <strong>{activeThread?.name || activeEmail}</strong> akan dihapus <strong>total bersih di sisi Admin dan User</strong> secara permanen.
+                        Seluruh pesan dengan <strong>{clearTarget.name || clearTarget.email}</strong> akan dihapus <strong>total bersih di sisi Admin dan User</strong> secara permanen.
                       </p>
                     </div>
                   </div>
@@ -1047,7 +1074,7 @@ export function LiveChatDrawer({
                     <button
                       type="button"
                       disabled={clearingThread}
-                      onClick={() => setConfirmClearAll(false)}
+                      onClick={() => setClearTarget(null)}
                       className="manga-btn-paper px-4 py-2 text-xs cursor-pointer disabled:opacity-50"
                     >
                       Batal

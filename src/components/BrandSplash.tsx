@@ -144,8 +144,8 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      width = window.innerWidth || document.documentElement.clientWidth || 360;
+      height = window.innerHeight || document.documentElement.clientHeight || 640;
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -153,6 +153,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('orientationchange', resize, { passive: true });
 
     let rafId = 0;
     let finishTimer = 0;
@@ -384,10 +385,13 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       rafId = window.requestAnimationFrame(tick);
     };
 
+    renderScene(0, 0, 0);
+    updateDomReadout(0);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
       window.cancelAnimationFrame(rafId);
       if (finishTimer) window.clearTimeout(finishTimer);
     };
@@ -399,7 +403,7 @@ export function BrandSplash({ ready, onFinished }: BrandSplashProps) {
       aria-live="polite"
       aria-label="Memuat WahyuDev Tools"
       data-gh-splash="true"
-      className={`fixed inset-0 w-full h-[100dvh] z-[120] overflow-hidden overscroll-none touch-none select-none ${
+      className={`fixed inset-0 w-full h-[100dvh] z-[120] overflow-hidden overscroll-none touch-none select-none bg-[#FAF8F3] dark:bg-[#070B14] ${
         exiting ? 'gh-splash-exit-shell' : 'gh-splash-enter-shell'
       }`}
     >

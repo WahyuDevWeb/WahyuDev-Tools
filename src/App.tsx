@@ -1707,7 +1707,7 @@ export default function App() {
       {splashMounted && <BrandSplash ready={authReady} onFinished={handleSplashFinished} />}
 
       {!authReady ? (
-        <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#0B0D10]" aria-hidden="true" />
+        <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#070B14]" aria-hidden="true" />
       ) : !sessionUser ? (
         <AuthGate
           onEmailAuthenticated={handleEmailAuthenticated}

@@ -7,8 +7,6 @@ import {
   Bot,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Copy,
   Crown,
@@ -21,7 +19,6 @@ import {
   Loader2,
   Lock,
   MessageSquare,
-  Radar,
   Radio,
   RefreshCw,
   Search,
@@ -115,85 +112,6 @@ interface AdminNotificationRow {
   body: string;
   type: 'system' | 'topup' | 'chat' | 'purchase_request';
   createdAt: string;
-}
-
-interface NexaParamSpec {
-  n: string;
-  t: string;
-  r: number;
-  d: string;
-}
-
-interface NexaFieldDiff {
-  field: string;
-  before: string;
-  after: string;
-}
-
-interface NexaEndpointChange {
-  type: 'added' | 'modified' | 'removed';
-  uid: string;
-  id: string;
-  source: 'builtin' | 'custom';
-  name: string;
-  method: string;
-  path: string;
-  folder: string;
-  subfolder: string;
-  outputType: string;
-  needKey: boolean;
-  params: NexaParamSpec[];
-  desc: string;
-  ex: string;
-  updatedAt: string;
-  inLocalProxy: boolean;
-  changedFields: NexaFieldDiff[];
-}
-
-interface NexaCategoryChange {
-  type: 'added' | 'modified' | 'removed';
-  key: string;
-  label: string;
-  detail: string;
-}
-
-interface NexaLocalKeyMismatch {
-  path: string;
-  name: string;
-  remoteNeedKey: boolean;
-  localNeedKey: boolean;
-}
-
-interface NexaUpdateScanResult {
-  ok: boolean;
-  checkedAt: string;
-  latencyMs: number;
-  upstream: string;
-  upstreamReachable: boolean;
-  baselineCapturedAt: string;
-  baselineSource: 'database' | 'bundled-seed';
-  hasUpdates: boolean;
-  summary: {
-    added: number;
-    modified: number;
-    removed: number;
-    categoryChanges: number;
-    webScriptChanged: boolean;
-    localKeyMismatches: number;
-    totalRemoteEndpoints: number;
-    totalRemoteBuiltin: number;
-    totalRemoteCustom: number;
-    totalLocalAllowedPaths: number;
-  };
-  changes: NexaEndpointChange[];
-  categoryChanges: NexaCategoryChange[];
-  localKeyMismatches: NexaLocalKeyMismatch[];
-  webScriptChanged: boolean;
-  remoteCatalogHash: string;
-  baselineCatalogHash: string;
-  remotePageHash: string;
-  baselinePageHash: string;
-  copyPayload: string;
 }
 
 interface NexaHistoryPoint {
@@ -443,14 +361,13 @@ export function AdminDashboardView({
   onNotificationsChanged,
   onPresenceChanged,
 }: AdminDashboardViewProps) {
-  type AdminTabId = 'overview' | 'api' | 'updates' | 'users' | 'vip' | 'notifications';
+  type AdminTabId = 'overview' | 'api' | 'users' | 'vip' | 'notifications';
   const [adminTab, setAdminTab] = useState<AdminTabId>(() => {
     try {
       const saved = sessionStorage.getItem('wd_admin_tab');
       if (
         saved === 'overview' ||
         saved === 'api' ||
-        saved === 'updates' ||
         saved === 'users' ||
         saved === 'vip' ||
         saved === 'notifications'
@@ -481,14 +398,6 @@ export function AdminDashboardView({
   const [vipOrders, setVipOrders] = useState<TopUpOrderItem[]>([]);
   const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
   const [proofLightbox, setProofLightbox] = useState<string | null>(null);
-
-  const [nexaScan, setNexaScan] = useState<NexaUpdateScanResult | null>(null);
-  const [nexaScanning, setNexaScanning] = useState(false);
-  const [nexaScanError, setNexaScanError] = useState('');
-  const [nexaSyncingBaseline, setNexaSyncingBaseline] = useState(false);
-  const [nexaCopied, setNexaCopied] = useState(false);
-  const [nexaDetailsExpanded, setNexaDetailsExpanded] = useState(true);
-  const nexaScanInFlightRef = useRef(false);
 
   // NexaDev Auto-Login (login.php) & Real-Time Dashboard (dashboard.php)
   const [nexaAccount, setNexaAccount] = useState<NexaAccountStatusView | null>(null);
@@ -760,116 +669,6 @@ export function AdminDashboardView({
     },
     [buildHeaders, loadVipOrders]
   );
-
-  const handleCheckNexaUpdates = useCallback(
-    async (silent = false) => {
-      if (nexaScanInFlightRef.current) return;
-      nexaScanInFlightRef.current = true;
-      if (!silent) {
-        setNexaScanning(true);
-        setNexaScanError('');
-      }
-      try {
-        const resp = await fetch('/api/admin/nexa-updates/check', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: buildHeaders(),
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || !data.ok) {
-          if (!silent || !nexaScan) {
-            setNexaScanError(
-              data.error || 'Gagal memindai pembaruan dari https://api.nexadev.my.id.'
-            );
-          }
-          return;
-        }
-        const parsed = data as NexaUpdateScanResult;
-        setNexaScan(parsed);
-        setNexaScanError('');
-        if (parsed.hasUpdates) {
-          setNexaDetailsExpanded(true);
-        }
-      } catch {
-        if (!silent || !nexaScan) {
-          setNexaScanError('Koneksi gagal saat memindai https://api.nexadev.my.id.');
-        }
-      } finally {
-        nexaScanInFlightRef.current = false;
-        if (!silent) setNexaScanning(false);
-      }
-    },
-    [buildHeaders, nexaScan]
-  );
-
-  const handleCopyNexaUpdates = async () => {
-    if (!nexaScan?.hasUpdates || !nexaScan.copyPayload) return;
-    const text = nexaScan.copyPayload;
-    let ok = false;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      }
-    } catch {
-      ok = false;
-    }
-    if (!ok) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-      } catch {
-        ok = false;
-      }
-    }
-    if (ok) {
-      setNexaCopied(true);
-      setBanner({
-        type: 'ok',
-        text: 'Semua detail update berhasil disalin! Tinggal tempel ke chat agar langsung diupdate, lalu kamu tinggal push ke GitHub.',
-      });
-      window.setTimeout(() => setNexaCopied(false), 2600);
-    } else {
-      setBanner({
-        type: 'err',
-        text: 'Browser memblokir salin otomatis. Salin manual teks detail update di bawah.',
-      });
-    }
-  };
-
-  const handleAcknowledgeNexaUpdates = async () => {
-    setNexaSyncingBaseline(true);
-    setNexaScanError('');
-    try {
-      const resp = await fetch('/api/admin/nexa-updates/acknowledge', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: buildHeaders(),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) {
-        setNexaScanError(data.error || 'Gagal menandai baseline sudah sinkron.');
-        return;
-      }
-      setNexaScan(data as NexaUpdateScanResult);
-      setNexaCopied(false);
-      setBanner({
-        type: 'ok',
-        text: 'Baseline scanner berhasil disinkronkan ke kondisi terbaru https://api.nexadev.my.id.',
-      });
-    } catch {
-      setNexaScanError('Koneksi gagal saat menyinkronkan baseline scanner.');
-    } finally {
-      setNexaSyncingBaseline(false);
-    }
-  };
 
   const loadNexaAccountStatus = useCallback(
     async (live = true, _silent = false) => {
@@ -1529,13 +1328,6 @@ export function AdminDashboardView({
       metaHighlight: Boolean(nexaAccount?.configured && !nexaAccount.lastSyncOk),
     },
     {
-      id: 'updates',
-      label: 'Update Tools',
-      icon: Radar,
-      meta: nexaScan?.hasUpdates ? 'Baru' : undefined,
-      metaHighlight: Boolean(nexaScan?.hasUpdates),
-    },
-    {
       id: 'users',
       label: 'User & Sandi',
       icon: Users,
@@ -1838,296 +1630,6 @@ export function AdminDashboardView({
         )}
 
           </div>
-        )}
-
-        {/* Real-Time Update Scanner for https://api.nexadev.my.id */}
-        {adminTab === 'updates' && (
-        <section>
-          <div className="manga-panel bg-[#FFFFFF] dark:bg-[#12151B] p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-[#0A0A0A] dark:border-[#2E3646] pb-4">
-              <div className="space-y-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-[#52504A] dark:text-[#8B95A7]">
-                  <span className="font-semibold text-[#0077FF] dark:text-[#38BDF8]">Pemantau Pembaruan</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="break-all">https://api.nexadev.my.id</span>
-                </div>
-                <h2 className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
-                  Cek Update &amp; Penambahan Tools NexaDev
-                </h2>
-                <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
-                  Cek secara manual saat dibutuhkan (klik tombol <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">Chek Update</span>) untuk mendeteksi tools baru, fix/perbaikan endpoint, perubahan parameter, status API key, kategori, hingga pembaruan skrip di{' '}
-                  <span className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">api.nexadev.my.id</span>.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <motion.button
-                  type="button"
-                  disabled={nexaScanning}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => void handleCheckNexaUpdates(false)}
-                  className="manga-btn-ink px-4 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                >
-                  <RefreshCw className={`w-4 h-4 ${nexaScanning ? 'animate-spin' : ''}`} />
-                  <span>{nexaScanning ? 'Memindai...' : 'Chek Update'}</span>
-                </motion.button>
-
-                {nexaScan?.hasUpdates && Boolean(nexaScan.copyPayload) && (
-                  <motion.button
-                    type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={handleCopyNexaUpdates}
-                    className={`px-4 py-2.5 text-xs font-display border-[3px] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0A0A0A] dark:shadow-[3px_3px_0px_#05070A] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap transition-colors ${
-                      nexaCopied
-                        ? 'bg-[#0F7B53] text-white'
-                        : 'bg-[#0077FF] text-white hover:bg-[#005CE6]'
-                    }`}
-                  >
-                    {nexaCopied ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>Tersalin!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" />
-                        <span>Salin Update</span>
-                      </>
-                    )}
-                  </motion.button>
-                )}
-
-                {nexaScan?.hasUpdates && (
-                  <button
-                    type="button"
-                    disabled={nexaSyncingBaseline}
-                    onClick={handleAcknowledgeNexaUpdates}
-                    className="manga-btn-paper px-3.5 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                  >
-                    {nexaSyncingBaseline ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7B53] dark:text-[#34D399]" />
-                    )}
-                    <span>Tandai Sudah Sinkron</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {nexaScanError && (
-              <div className="bg-[#0077FF] text-white border-2 border-[#0A0A0A] dark:border-[#2E3646] p-3 text-xs font-bold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{nexaScanError}</span>
-              </div>
-            )}
-
-            {nexaScan && (
-              <div className="space-y-4">
-                {/* Live status strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] px-3.5 py-2.5 font-mono text-[11px]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-bold ${
-                        nexaScan.hasUpdates
-                          ? 'bg-[#0077FF] text-white'
-                          : 'bg-[#0F7B53] text-white'
-                      }`}
-                    >
-                      {nexaScan.hasUpdates
-                        ? 'UPDATE TERDETEKSI'
-                        : 'SUDAH TERBARU · TANPA PERUBAHAN'}
-                    </span>
-                    <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                      {nexaScan.summary.totalRemoteEndpoints} Endpoint Remote ({nexaScan.summary.totalRemoteBuiltin} Built-in · {nexaScan.summary.totalRemoteCustom} Custom)
-                    </span>
-                    <span className="text-[#52504A] dark:text-[#8B95A7]">
-                      · {nexaScan.latencyMs} ms
-                    </span>
-                  </div>
-                  <div className="text-[#52504A] dark:text-[#8B95A7] text-[10px]">
-                    Scan real-time: {new Date(nexaScan.checkedAt).toLocaleTimeString('id-ID')} · Hash{' '}
-                    {nexaScan.remoteCatalogHash.slice(0, 8)} / {nexaScan.remotePageHash.slice(0, 8)}
-                  </div>
-                </div>
-
-                {!nexaScan.hasUpdates ? (
-                  <div className="p-3.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border-2 border-[#0A0A0A] dark:border-[#2E3646] text-xs font-semibold text-[#0F7B53] dark:text-[#34D399] flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>
-                      Belum ada penambahan tools, fix, atau perubahan baru di https://api.nexadev.my.id. Tombol Salin Update akan muncul otomatis bila sistem mendeteksi pembaruan.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono tabular-nums">
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#0F7B53] dark:text-[#34D399]">Baru</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                          +{nexaScan.summary.added}
-                        </div>
-                      </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">Fix / Ubah</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                          ~{nexaScan.summary.modified}
-                        </div>
-                      </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
-                        <div className="text-[11px] font-semibold text-[#0077FF] dark:text-[#38BDF8]">Dihapus</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                          -{nexaScan.summary.removed}
-                        </div>
-                      </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
-                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">KATEGORI / KEY</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                          {nexaScan.summary.categoryChanges + nexaScan.summary.localKeyMismatches}
-                        </div>
-                      </div>
-                      <div className="border-2 border-[#0A0A0A] dark:border-[#2E3646] bg-[#FAF8F3] dark:bg-[#0B0D10] p-2.5">
-                        <div className="text-[10px] font-bold text-[#52504A] dark:text-[#8B95A7]">SCRIPT HALAMAN</div>
-                        <div className="text-xl font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                          {nexaScan.webScriptChanged ? 'UBAH' : 'SAMA'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Toggle details */}
-                    <button
-                      type="button"
-                      onClick={() => setNexaDetailsExpanded((v) => !v)}
-                      className="w-full px-3.5 py-2 bg-[#FAF8F3] dark:bg-[#0B0D10] hover:bg-[#ECEAE3] dark:hover:bg-[#232935] border-2 border-[#0A0A0A] dark:border-[#2E3646] flex items-center justify-between text-xs font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF] cursor-pointer"
-                    >
-                      <span>
-                        Detail Perubahan Real-Time ({nexaScan.changes.length + nexaScan.categoryChanges.length + nexaScan.localKeyMismatches.length + (nexaScan.webScriptChanged ? 1 : 0)} item)
-                      </span>
-                      {nexaDetailsExpanded ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
-                    </button>
-
-                    {nexaDetailsExpanded && (
-                      <div className="max-h-96 overflow-y-auto border-2 border-[#0A0A0A] dark:border-[#2E3646] divide-y-2 divide-[#0A0A0A] bg-[#FFFFFF] dark:bg-[#12151B]">
-                        {nexaScan.changes.map((c) => (
-                          <div key={c.uid} className="p-3.5 space-y-1.5 text-xs">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`px-2 py-0.5 border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px] font-bold ${
-                                  c.type === 'added'
-                                    ? 'bg-[#0F7B53] text-white'
-                                    : c.type === 'modified'
-                                      ? 'bg-[#ECEAE3] dark:bg-[#181C24] text-[#0A0A0A] dark:text-[#E6E9EF]'
-                                      : 'bg-[#0077FF] text-white'
-                                }`}
-                              >
-                                {c.type === 'added'
-                                  ? 'BARU'
-                                  : c.type === 'modified'
-                                    ? 'FIX / UBAH'
-                                    : 'DIHAPUS'}
-                              </span>
-                              <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{c.name}</span>
-                              <code className="px-1.5 py-0.5 bg-[#FAF8F3] dark:bg-[#0B0D10] border border-[#0A0A0A] dark:border-[#2E3646] font-mono text-[10px]">
-                                {c.method} {c.path}
-                              </code>
-                              <span className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                                [{c.folder || '-'}{c.needKey ? ' · API KEY' : ' · PUBLIK'}]
-                              </span>
-                            </div>
-                            {c.desc && (
-                              <p className="text-[11px] text-[#35332E] dark:text-[#C2C8D4]">{c.desc}</p>
-                            )}
-                            {c.params.length > 0 && (
-                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                                Param:{' '}
-                                {c.params
-                                  .map((p) => `${p.n}:${p.t}${p.r ? '*' : ''}`)
-                                  .join(', ')}
-                              </div>
-                            )}
-                            {c.changedFields.length > 0 && (
-                              <div className="mt-1.5 space-y-1 bg-[#FAF8F3] dark:bg-[#0B0D10] border border-[#0A0A0A]/30 dark:border-[#2E3646]/30 p-2 font-mono text-[10px]">
-                                {c.changedFields.map((diff) => (
-                                  <div key={diff.field} className="break-words">
-                                    <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                                      {diff.field}:{' '}
-                                    </span>
-                                    <span className="text-[#0077FF] dark:text-[#38BDF8] line-through mr-1.5">
-                                      {diff.before}
-                                    </span>
-                                    <span className="text-[#0F7B53] dark:text-[#34D399] font-bold">
-                                      → {diff.after}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-
-                        {nexaScan.categoryChanges.map((cat) => (
-                          <div key={`cat-${cat.key}`} className="p-3.5 text-xs space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 bg-[#0A0A0A] text-white font-mono text-[10px] font-bold">
-                                KATEGORI · {cat.type.toUpperCase()}
-                              </span>
-                              <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                                {cat.label} ({cat.key})
-                              </span>
-                            </div>
-                            <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                              {cat.detail}
-                            </div>
-                          </div>
-                        ))}
-
-                        {nexaScan.localKeyMismatches.map((m) => (
-                          <div key={`key-${m.path}`} className="p-3.5 text-xs space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 bg-[#0077FF] text-white font-mono text-[10px] font-bold">
-                                MISMATCH KEY
-                              </span>
-                              <code className="font-mono font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">{m.path}</code>
-                              <span className="text-[#52504A] dark:text-[#8B95A7]">({m.name})</span>
-                            </div>
-                            <div className="font-mono text-[10px] text-[#35332E] dark:text-[#C2C8D4]">
-                              Lokal: {m.localNeedKey ? 'needKey' : 'publik'} → Remote:{' '}
-                              {m.remoteNeedKey ? 'needKey' : 'publik'}
-                            </div>
-                          </div>
-                        ))}
-
-                        {nexaScan.webScriptChanged &&
-                          nexaScan.changes.length === 0 &&
-                          nexaScan.categoryChanges.length === 0 && (
-                            <div className="p-3.5 text-xs space-y-1">
-                              <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 bg-[#1D9BF0] text-white font-mono text-[10px] font-bold">
-                                  PERUBAHAN WEB / SCRIPT
-                                </span>
-                                <span className="font-bold text-[#0A0A0A] dark:text-[#E6E9EF]">
-                                  Halaman api.nexadev.my.id mengalami pembaruan
-                                </span>
-                              </div>
-                              <div className="font-mono text-[10px] text-[#52504A] dark:text-[#8B95A7]">
-                                Hash halaman berubah: {nexaScan.baselinePageHash.slice(0, 14)} →{' '}
-                                {nexaScan.remotePageHash.slice(0, 14)}
-                              </div>
-                            </div>
-                          )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
         )}
 
         {/* NexaDev Auto-Login (login.php) & Real-Time Limit/API Key Monitor (dashboard.php) */}
