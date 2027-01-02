@@ -131,6 +131,7 @@ export function ProfileView({
   const [copiedApiKey, setCopiedApiKey] = useState(false);
   const onUserUpdatedRef = useRef(onUserUpdated);
   onUserUpdatedRef.current = onUserUpdated;
+  const avatarDirtyRef = useRef(false);
 
   useEffect(() => {
     setName(user.name || '');
@@ -138,7 +139,9 @@ export function ProfileView({
       user.username ||
         (isAdmin ? 'wahyudev' : user.email.split('@')[0].replace(/[^a-z0-9._]/gi, '').toLowerCase())
     );
-    setAvatarUrl(user.avatarUrl || '');
+    if (!avatarDirtyRef.current) {
+      setAvatarUrl(user.avatarUrl || '');
+    }
   }, [user.name, user.username, user.avatarUrl, user.email, isAdmin]);
 
   useEffect(() => {
@@ -216,6 +219,7 @@ export function ProfileView({
     }
     try {
       const dataUrl = await cropAvatarToDataUrl(file);
+      avatarDirtyRef.current = true;
       setAvatarUrl(dataUrl);
       setNotice('Foto profil siap disimpan. Tekan Simpan Profil.');
     } catch (err) {
@@ -266,6 +270,7 @@ export function ProfileView({
         setError(data?.error || 'Gagal menyimpan profil. Silakan coba lagi.');
         return;
       }
+      avatarDirtyRef.current = false;
       onUserUpdated(data.user as AuthSessionUser);
       setNotice('Profil berhasil diperbarui.');
     } catch {
@@ -510,6 +515,7 @@ export function ProfileView({
               <button
                 type="button"
                 onClick={() => {
+                  avatarDirtyRef.current = true;
                   setAvatarUrl('');
                   setActiveTab('edit');
                   setNotice('Foto profil akan dihapus setelah menekan Simpan Profil.');

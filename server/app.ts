@@ -94,6 +94,7 @@ interface GlobalConfig {
   aiAutoReplyEnabled: boolean;
   maintenanceMode: boolean;
   maintenanceUntil: number | null;
+  maintenanceActivatedAt: number | null;
   updatedAt: string;
 }
 
@@ -165,6 +166,7 @@ interface VerifiedSession {
   provider: 'email-otp' | 'google';
   emailVerified: boolean;
   expiresAt: number;
+  issuedAt?: number;
 }
 
 interface PersistedDbSnapshot {
@@ -493,6 +495,7 @@ const globalConfig: GlobalConfig = {
   aiAutoReplyEnabled: false,
   maintenanceMode: false,
   maintenanceUntil: null,
+  maintenanceActivatedAt: null,
   updatedAt: new Date().toISOString(),
 };
 const chatMessages: ChatMessage[] = [];
@@ -784,6 +787,7 @@ async function writeVipMap(nextMap: Record<string, VipRecord>): Promise<void> {
 }
 
 const USER_PROFILES_SETTING_KEY = 'user_profiles';
+const USER_AVATAR_KEY_PREFIX = 'user_avatar:';
 
 interface UserProfileRecord {
   username?: string;
@@ -792,6 +796,7 @@ interface UserProfileRecord {
 }
 
 let memoryProfileMap: Record<string, UserProfileRecord> = {};
+const memoryAvatarMap = new Map<string, string>();
 
 function normalizeUsername(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -819,7 +824,57 @@ function sanitizeAvatarDataUrl(raw: unknown): string {
   return '';
 }
 
+async function readUserAvatar(email: string, legacyProfileMap?: Record<string, UserProfileRecord>): Promise<string | null> {
+  const key = email.trim().toLowerCase();
+  if (!key) return '';
+  if (memoryAvatarMap.has(key)) {
+    const cached = memoryAvatarMap.get(key) || '';
+    if (cached) return cached;
+  }
+  if (isSqlConfigured()) {
+    try {
+      const raw = await getAppSetting(`${USER_AVATAR_KEY_PREFIX}${key}`);
+      if (typeof raw === 'string') {
+        const clean = sanitizeAvatarDataUrl(raw);
+        if (clean) {
+          memoryAvatarMap.set(key, clean);
+          return clean;
+        }
+        // Explicit empty string stored in isolated avatar key means user deleted photo
+        if (raw === '') {
+          memoryAvatarMap.set(key, '');
+          return '';
+        }
+      }
+    } catch {
+      // Transient DB error: return cached avatar if any, otherwise null so callers omit avatarUrl instead of wiping it
+      if (memoryAvatarMap.has(key)) {
+        return memoryAvatarMap.get(key) || '';
+      }
+      const legacyCached = legacyProfileMap?.[key]?.avatarUrl || memoryProfileMap[key]?.avatarUrl || '';
+      return legacyCached ? legacyCached : null;
+    }
+  }
+  const legacyAvatar = legacyProfileMap?.[key]?.avatarUrl || memoryProfileMap[key]?.avatarUrl || '';
+  if (legacyAvatar) {
+    memoryAvatarMap.set(key, legacyAvatar);
+    return legacyAvatar;
+  }
+  return memoryAvatarMap.has(key) ? memoryAvatarMap.get(key) || '' : '';
+}
+
+async function writeUserAvatar(email: string, avatarUrl: string): Promise<void> {
+  const key = email.trim().toLowerCase();
+  if (!key) return;
+  const clean = avatarUrl ? sanitizeAvatarDataUrl(avatarUrl) : '';
+  memoryAvatarMap.set(key, clean);
+  if (isSqlConfigured()) {
+    await setAppSetting(`${USER_AVATAR_KEY_PREFIX}${key}`, clean);
+  }
+}
+
 async function readProfileMap(): Promise<Record<string, UserProfileRecord>> {
+  let dbReadSucceeded = false;
   let sourceMap: Record<string, unknown> = memoryProfileMap;
   if (isSqlConfigured()) {
     try {
@@ -828,26 +883,38 @@ async function readProfileMap(): Promise<Record<string, UserProfileRecord>> {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
           sourceMap = parsed as Record<string, unknown>;
+          dbReadSucceeded = true;
         }
       }
     } catch {
-      // Keep in-memory cache
+      // Keep in-memory cache on transient DB error
+      return memoryProfileMap;
     }
   }
-  const clean: Record<string, UserProfileRecord> = {};
+  const merged: Record<string, UserProfileRecord> = { ...memoryProfileMap };
   for (const [k, v] of Object.entries(sourceMap)) {
     const emailKey = k.trim().toLowerCase();
     if (!emailKey || !v || typeof v !== 'object') continue;
     const obj = v as Record<string, unknown>;
     const username = normalizeUsername(obj.username);
-    const avatarUrl = sanitizeAvatarDataUrl(obj.avatarUrl);
-    clean[emailKey] = {
-      ...(isValidUsernameFormat(username) ? { username } : {}),
+    const parsedAvatar = sanitizeAvatarDataUrl(obj.avatarUrl);
+    const prevRec = memoryProfileMap[emailKey];
+    const hasExplicitAvatarKey = Object.prototype.hasOwnProperty.call(obj, 'avatarUrl');
+    const avatarUrl = parsedAvatar
+      ? parsedAvatar
+      : dbReadSucceeded && hasExplicitAvatarKey && obj.avatarUrl === ''
+      ? ''
+      : prevRec?.avatarUrl || '';
+    if (parsedAvatar && !memoryAvatarMap.has(emailKey)) {
+      memoryAvatarMap.set(emailKey, parsedAvatar);
+    }
+    merged[emailKey] = {
+      ...(isValidUsernameFormat(username) ? { username } : prevRec?.username ? { username: prevRec.username } : {}),
       ...(avatarUrl ? { avatarUrl } : {}),
-      updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
+      updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : prevRec?.updatedAt || Date.now(),
     };
   }
-  memoryProfileMap = clean;
+  memoryProfileMap = merged;
   return memoryProfileMap;
 }
 
@@ -868,9 +935,12 @@ function getProfileDecoration(
   const fallbackHandle = isAdmin
     ? 'wahyudev'
     : key.split('@')[0].replace(/[^a-z0-9._]/gi, '').toLowerCase().slice(0, 24) || 'user';
+  const resolvedAvatar = memoryAvatarMap.has(key)
+    ? memoryAvatarMap.get(key) || ''
+    : rec?.avatarUrl || '';
   return {
     username: rec?.username && isValidUsernameFormat(rec.username) ? rec.username : fallbackHandle,
-    avatarUrl: rec?.avatarUrl || '',
+    avatarUrl: resolvedAvatar,
   };
 }
 
@@ -1431,6 +1501,11 @@ async function persistAdminLiveConfigToDb(): Promise<void> {
           globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
             ? globalConfig.maintenanceUntil
             : null,
+        maintenanceActivatedAt:
+          typeof globalConfig.maintenanceActivatedAt === 'number' &&
+          Number.isFinite(globalConfig.maintenanceActivatedAt)
+            ? globalConfig.maintenanceActivatedAt
+            : null,
         maxRegisteredUsers: Math.max(0, Math.floor(Number(globalConfig.maxRegisteredUsers || 0))),
       })
     );
@@ -1593,6 +1668,9 @@ function loadStoreFromDisk(): void {
         globalConfig.maintenanceUntil = gc.maintenanceUntil;
       } else if (gc.maintenanceUntil === null || !globalConfig.maintenanceMode) {
         globalConfig.maintenanceUntil = null;
+      }
+      if (typeof gc.maintenanceActivatedAt === 'number' && Number.isFinite(gc.maintenanceActivatedAt)) {
+        globalConfig.maintenanceActivatedAt = gc.maintenanceActivatedAt;
       }
       syncMaintenanceExpiry();
       globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
@@ -1760,6 +1838,7 @@ async function ensureDbHydrated(): Promise<void> {
             aiAutoReplyEnabled?: boolean;
             maintenanceMode?: boolean;
             maintenanceUntil?: number | null;
+            maintenanceActivatedAt?: number | null;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
@@ -1772,6 +1851,12 @@ async function ensureDbHydrated(): Promise<void> {
             globalConfig.maintenanceUntil = parsed.maintenanceUntil;
           } else if (parsed.maintenanceUntil === null || !globalConfig.maintenanceMode) {
             globalConfig.maintenanceUntil = null;
+          }
+          if (
+            typeof parsed.maintenanceActivatedAt === 'number' &&
+            Number.isFinite(parsed.maintenanceActivatedAt)
+          ) {
+            globalConfig.maintenanceActivatedAt = parsed.maintenanceActivatedAt;
           }
           syncMaintenanceExpiry();
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
@@ -2028,6 +2113,7 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
             adminOnline24h?: boolean;
             maintenanceMode?: boolean;
             maintenanceUntil?: number | null;
+            maintenanceActivatedAt?: number | null;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
@@ -2041,6 +2127,12 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
             globalConfig.maintenanceUntil = parsed.maintenanceUntil;
           } else if (parsed.maintenanceUntil === null || !globalConfig.maintenanceMode) {
             globalConfig.maintenanceUntil = null;
+          }
+          if (
+            typeof parsed.maintenanceActivatedAt === 'number' &&
+            Number.isFinite(parsed.maintenanceActivatedAt)
+          ) {
+            globalConfig.maintenanceActivatedAt = parsed.maintenanceActivatedAt;
           }
           syncMaintenanceExpiry();
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
@@ -2341,7 +2433,11 @@ function verifyPassword(password: string, stored: string): boolean {
 }
 
 function signSessionToken(payload: VerifiedSession): string {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const stamped: VerifiedSession = {
+    ...payload,
+    issuedAt: typeof payload.issuedAt === 'number' ? payload.issuedAt : Date.now(),
+  };
+  const encoded = Buffer.from(JSON.stringify(stamped)).toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSigningSecret())
     .update(encoded)
@@ -2887,6 +2983,49 @@ async function resolveExistingAccount(req: Request | undefined, email: string): 
   return req ? hydrateAccountFromVault(req, normalized) : undefined;
 }
 
+async function checkMaintenanceForceLogout(
+  email: string,
+  res: Response,
+  tokenIssuedAt?: number
+): Promise<boolean> {
+  if (isAdminEmail((email || '').trim().toLowerCase())) {
+    return false;
+  }
+  await refreshSharedServerConfigIfStale(false);
+  syncMaintenanceExpiry();
+  if (globalConfig.maintenanceMode) {
+    clearSessionCookie(res);
+    res.status(401).json({
+      ok: false,
+      code: 'MAINTENANCE_FORCE_LOGOUT',
+      forceLogout: true,
+      maintenanceMode: true,
+      maintenanceUntil:
+        typeof globalConfig.maintenanceUntil === 'number' ? globalConfig.maintenanceUntil : null,
+      error: 'Website sedang dalam masa maintenance. Sesi Anda otomatis dikeluarkan.',
+    });
+    return true;
+  }
+  if (
+    typeof tokenIssuedAt === 'number' &&
+    typeof globalConfig.maintenanceActivatedAt === 'number' &&
+    Number.isFinite(globalConfig.maintenanceActivatedAt) &&
+    tokenIssuedAt < globalConfig.maintenanceActivatedAt
+  ) {
+    clearSessionCookie(res);
+    res.status(401).json({
+      ok: false,
+      code: 'MAINTENANCE_FORCE_LOGOUT',
+      forceLogout: true,
+      maintenanceMode: false,
+      maintenanceUntil: null,
+      error: 'Sesi Anda diakhiri karena maintenance sistem. Silakan login kembali.',
+    });
+    return true;
+  }
+  return false;
+}
+
 // Middleware: requires valid personal API key, verified HttpOnly cookie, verified Bearer token, or short-lived raw media token
 async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -2902,6 +3041,7 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       if (mappedEmail && !deletedEmails.has(mappedEmail.toLowerCase())) {
         const existingAcc = await resolveExistingAccount(req, mappedEmail);
         if (existingAcc && existingAcc.emailVerified) {
+          if (await checkMaintenanceForceLogout(existingAcc.email, res)) return;
           existingAcc.totalRequests += 1;
           schedulePersist();
           req.authedUser = publicAccount(existingAcc);
@@ -2910,6 +3050,7 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
         }
         // Only recreate if key passed cryptographic HMAC verification AND PostgreSQL is not configured (or admin)
         if (!existingAcc && (!isSqlConfigured() || isAdminEmail(mappedEmail)) && verifySignedApiKey(providedApiKey)) {
+          if (await checkMaintenanceForceLogout(mappedEmail, res)) return;
           const acc = getOrCreateAccount(mappedEmail, mappedEmail.split('@')[0], 'email-otp', true);
           acc.apiKey = providedApiKey;
           apiKeysToEmail.set(providedApiKey, mappedEmail);
@@ -2929,6 +3070,11 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       const otpSession = verifySessionToken(bearerToken);
       if (otpSession && otpSession.emailVerified) {
         const emailLower = otpSession.email.toLowerCase();
+        const tokenIat =
+          typeof otpSession.issuedAt === 'number'
+            ? otpSession.issuedAt
+            : otpSession.expiresAt - SESSION_MAX_AGE_SEC * 1000;
+        if (await checkMaintenanceForceLogout(emailLower, res, tokenIat)) return;
         let acc = await resolveExistingAccount(req, emailLower);
         if (!acc && (isAdminEmail(emailLower) || !isSqlConfigured()) && !deletedEmails.has(emailLower)) {
           acc = getOrCreateAccount(otpSession.email, otpSession.name, otpSession.provider);
@@ -2945,6 +3091,7 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
         const fbUser = await verifyFirebaseIdToken(bearerToken);
         if (fbUser && fbUser.emailVerified) {
           const fbEmail = fbUser.email.toLowerCase();
+          if (await checkMaintenanceForceLogout(fbEmail, res)) return;
           const acc = await resolveExistingAccount(req, fbEmail);
           if (acc && acc.emailVerified) {
             markUserOnline(acc.email);
@@ -2963,6 +3110,11 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       const cookieSession = verifySessionToken(cookieToken);
       if (cookieSession && cookieSession.emailVerified && isSafeCookieMutation(req)) {
         const emailLower = cookieSession.email.toLowerCase();
+        const tokenIat =
+          typeof cookieSession.issuedAt === 'number'
+            ? cookieSession.issuedAt
+            : cookieSession.expiresAt - SESSION_MAX_AGE_SEC * 1000;
+        if (await checkMaintenanceForceLogout(emailLower, res, tokenIat)) return;
         const acc = await resolveExistingAccount(req, emailLower);
         if (acc) {
           markUserOnline(acc.email);
@@ -3094,6 +3246,41 @@ export function createApp() {
         globalConfig.maintenanceMode && typeof globalConfig.maintenanceUntil === 'number'
           ? globalConfig.maintenanceUntil
           : null,
+    });
+  });
+
+  // Edge geo city & timezone detection + authoritative server timestamp for accurate local clock
+  app.get('/api/status/localtime', (req, res) => {
+    setNoStoreHeaders(res);
+    const readHeader = (name: string): string => {
+      const val = req.headers[name];
+      if (Array.isArray(val)) return String(val[0] || '').trim();
+      return typeof val === 'string' ? val.trim() : '';
+    };
+    const decodeSafe = (raw: string): string => {
+      if (!raw) return '';
+      try {
+        return decodeURIComponent(raw).replace(/\+/g, ' ').trim();
+      } catch {
+        return raw.replace(/\+/g, ' ').trim();
+      }
+    };
+    const rawCity =
+      readHeader('x-vercel-ip-city') ||
+      readHeader('cf-ipcity') ||
+      readHeader('x-nf-geo-city') ||
+      '';
+    const rawTz =
+      readHeader('x-vercel-ip-timezone') ||
+      readHeader('cf-timezone') ||
+      '';
+    const city = decodeSafe(rawCity).slice(0, 64);
+    const timeZone = decodeSafe(rawTz).slice(0, 64);
+    res.json({
+      ok: true,
+      city: city || null,
+      timeZone: timeZone || null,
+      serverNowMs: Date.now(),
     });
   });
 
@@ -4046,7 +4233,13 @@ export function createApp() {
         setSessionCookie(res, token);
         const adminProfileMap = await readProfileMap();
         const adminProfileDec = getProfileDecoration(adminAcc.email, true, adminProfileMap);
-        res.json({ ok: true, token, user: { ...publicAccount(adminAcc), ...adminProfileDec } });
+        const adminAvatar = await readUserAvatar(adminAcc.email, adminProfileMap);
+        const adminUserPayload = {
+          ...publicAccount(adminAcc),
+          username: adminProfileDec.username,
+          ...(adminAvatar !== null ? { avatarUrl: adminAvatar } : {}),
+        };
+        res.json({ ok: true, token, user: adminUserPayload });
         return;
       }
     }
@@ -4131,7 +4324,17 @@ export function createApp() {
     const loginVip = getVipInfoFromMap(account.email, loginVipMap);
     const loginProfileMap = await readProfileMap();
     const loginProfileDec = getProfileDecoration(account.email, account.isAdmin, loginProfileMap);
-    res.json({ ok: true, token, user: { ...publicAccount(account), ...loginVip, ...loginProfileDec } });
+    const loginAvatar = await readUserAvatar(account.email, loginProfileMap);
+    res.json({
+      ok: true,
+      token,
+      user: {
+        ...publicAccount(account),
+        ...loginVip,
+        username: loginProfileDec.username,
+        ...(loginAvatar !== null ? { avatarUrl: loginAvatar } : {}),
+      },
+    });
   });
 
   // Google Sign-In / Sign-Up exchange: existing users sign in directly; ALL brand-new registrations require OTP verification
@@ -4305,7 +4508,17 @@ export function createApp() {
     const gVip = getVipInfoFromMap(account.email, gVipMap);
     const gProfileMap = await readProfileMap();
     const gProfileDec = getProfileDecoration(account.email, account.isAdmin, gProfileMap);
-    res.json({ ok: true, token, user: { ...publicAccount(account), ...gVip, ...gProfileDec } });
+    const gAvatar = await readUserAvatar(account.email, gProfileMap);
+    res.json({
+      ok: true,
+      token,
+      user: {
+        ...publicAccount(account),
+        ...gVip,
+        username: gProfileDec.username,
+        ...(gAvatar !== null ? { avatarUrl: gAvatar } : {}),
+      },
+    });
   });
 
   // Logout: ONLY clears session cookie. Registered accounts remain intact & detected in Online Vip until deleted!
@@ -4362,9 +4575,19 @@ export function createApp() {
     const profileDec = currentUser?.email
       ? getProfileDecoration(currentUser.email, Boolean(currentUser.isAdmin), profileMap)
       : { username: '', avatarUrl: '' };
+    const resolvedAvatar = currentUser?.email
+      ? await readUserAvatar(currentUser.email, profileMap)
+      : '';
     res.json({
       ok: true,
-      user: currentUser ? { ...currentUser, ...vipInfo, ...profileDec } : currentUser,
+      user: currentUser
+        ? {
+            ...currentUser,
+            ...vipInfo,
+            username: profileDec.username,
+            ...(resolvedAvatar !== null ? { avatarUrl: resolvedAvatar } : {}),
+          }
+        : currentUser,
       ...vipInfo,
       ...(presence ? { presence } : {}),
     });
@@ -4441,9 +4664,17 @@ export function createApp() {
     }
     flushStoreSync();
 
+    const existingAvatar = await readUserAvatar(email, profileMap);
+    const nextAvatar = hasAvatar
+      ? cleanAvatar
+      : existingAvatar || profileMap[email]?.avatarUrl || '';
+    if (hasAvatar) {
+      await writeUserAvatar(email, cleanAvatar);
+    }
+
     profileMap[email] = {
       username: cleanUsername,
-      avatarUrl: hasAvatar ? cleanAvatar : profileMap[email]?.avatarUrl || '',
+      avatarUrl: nextAvatar,
       updatedAt: Date.now(),
     };
     await writeProfileMap(profileMap);
@@ -4465,7 +4696,7 @@ export function createApp() {
     res.json({
       ok: true,
       token,
-      user: { ...publicAccount(account), ...vipInfo, ...profileDec },
+      user: { ...publicAccount(account), ...vipInfo, ...profileDec, avatarUrl: nextAvatar },
     });
   });
 
@@ -5729,6 +5960,7 @@ export function createApp() {
       if (!req.body.maintenanceMode) {
         globalConfig.maintenanceUntil = null;
       } else {
+        globalConfig.maintenanceActivatedAt = Date.now();
         const rawDays = Number(req.body?.maintenanceDays);
         const rawUntil = Number(req.body?.maintenanceUntil);
         if (Number.isFinite(rawDays) && rawDays >= 1) {

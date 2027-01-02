@@ -145,7 +145,7 @@ export function AboutDeveloperSection({
                   <BlueVerifiedBadge size="sm" />
                 </div>
                 <p className="text-xs sm:text-sm text-[#35332E] dark:text-[#C2C8D4] font-semibold">
-                  {DEVELOPER.role} &amp; Founder WahyuDev Tools · {DEVELOPER.location}
+                  {DEVELOPER.role} · Platform Web Serba Guna
                 </p>
               </div>
             </div>
@@ -236,7 +236,7 @@ export function AboutDeveloperSection({
             Semua kebutuhan web harian dalam satu tempat, langsung jalan tanpa ribet.
           </h2>
           <p className="text-xs sm:text-sm text-[#DCDAD2] leading-[1.7]">
-            {DEVELOPER.bio} WahyuDev Tools dirancang agar siapa saja bisa menjalankan puluhan tools praktis mulai dari generator, downloader, stalker, AI chat, Al-Quran audio, hingga baca komik langsung dari browser Anda.
+            {DEVELOPER.bio} Semua fitur dirancang agar ringan diakses dari ponsel maupun desktop tanpa perlu memasang aplikasi tambahan.
           </p>
         </motion.div>
 

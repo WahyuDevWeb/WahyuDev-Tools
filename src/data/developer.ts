@@ -13,9 +13,9 @@ export const ASSETS = {
 
 export const DEVELOPER = {
   name: 'Wahyu Ramadhan',
-  role: 'Full-Stack Web Developer',
+  role: 'Pembuat & Pengelola WahyuDev Tools',
   location: 'Indonesia',
-  bio: 'Merancang website berkarakter, koleksi tools web siap pakai, dan utilitas kreatif praktis dengan estetika berani yang nyaman dipakai setiap hari.',
+  bio: 'Membangun satu platform web serba guna yang ringan, cepat, dan siap dipakai setiap hari — mulai dari generator kreatif, downloader HD, bot media, AI, Al-Quran, hingga komik langsung dari browser tanpa ribet.',
   email: 'wahyuramadhandev@gmail.com',
   telegram: 'https://t.me/WahyuDevWeb',
   telegramHandle: '@WahyuDevWeb',

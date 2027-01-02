@@ -630,6 +630,51 @@ export default function App() {
     };
   }, [sessionEmailKey, maintenanceMode, syncMaintenanceFromPayload]);
 
+  // Force-logout ALL non-admin users the instant Maintenance Mode is activated
+  useEffect(() => {
+    if (!maintenanceMode || !sessionUser) return;
+    const isCurrentAdmin = Boolean(sessionUser.isAdmin || sessionUser.role === 'admin');
+    if (isCurrentAdmin) return;
+
+    const liveToken = otpToken || firebaseToken || readStoredToken();
+    clearChannelOpenedState(sessionUser.email);
+    clearLocalSession();
+    try {
+      window.sessionStorage.removeItem('gh_presence_cache');
+      window.sessionStorage.removeItem(NAV_STATE_STORAGE_KEY);
+      window.sessionStorage.removeItem('wd_admin_tab');
+      if (window.location.hash) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setDotsMenuOpen(false);
+    setDeleteModalOpen(false);
+    setChatOpen(false);
+    setPresence(null);
+    lastPresenceUpdatedAtRef.current = 0;
+    setChannelGateConfirmed(false);
+    setOtpToken('');
+    setFirebaseUser(null);
+    setFirebaseToken('');
+    setSessionUser(null);
+    setActiveTool(null);
+    setView('home');
+    setMaintenanceAdminLoginOpen(false);
+    signOutFirebase().catch(() => {});
+
+    const logoutHeaders: Record<string, string> = { 'X-Requested-With': 'GalaxyHub' };
+    if (liveToken) {
+      logoutHeaders.Authorization = `Bearer ${liveToken}`;
+    }
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: logoutHeaders,
+    }).catch(() => {});
+  }, [maintenanceMode, sessionUser, otpToken, firebaseToken]);
+
   // Real-time sync for Admin Online/AI status, maintenance mode & active session
   useEffect(() => {
     if (!sessionEmailKey) return;
@@ -676,6 +721,13 @@ export default function App() {
             setOtpToken('');
             setSessionUser(null);
             setActiveTool(null);
+            setChatOpen(false);
+            setView('home');
+            void signOutFirebase().catch(() => {});
+            const errJson = await meResp.json().catch(() => null);
+            if (errJson?.maintenanceMode) {
+              syncMaintenanceFromPayload(errJson);
+            }
             return;
           }
           if (meResp.ok && active) {
@@ -695,7 +747,11 @@ export default function App() {
                 const nextVipExpiresAt = srv.vipExpiresAt ?? null;
                 const nextVipLabel = srv.vipLabel || '';
                 const nextUsername = srv.username || prev.username || '';
-                const nextAvatarUrl = srv.avatarUrl !== undefined ? srv.avatarUrl : prev.avatarUrl || '';
+                // Never wipe an existing avatarUrl with an empty string from a cold/transient poll; explicit deletion clears via ProfileView onUserUpdated
+                const nextAvatarUrl =
+                  typeof srv.avatarUrl === 'string' && srv.avatarUrl.trim().length > 0
+                    ? srv.avatarUrl
+                    : prev.avatarUrl || '';
                 const nextHasPassword =
                   typeof srv.hasPassword === 'boolean' ? srv.hasPassword : prev.hasPassword;
                 const nextLastSeenAt =
@@ -999,7 +1055,12 @@ export default function App() {
             lastSeenAt: serverUser?.lastSeenAt,
             hasPassword: serverUser?.hasPassword,
             username: serverUser?.username,
-            avatarUrl: serverUser?.avatarUrl,
+            avatarUrl:
+              typeof serverUser?.avatarUrl === 'string' && serverUser.avatarUrl.trim().length > 0
+                ? serverUser.avatarUrl
+                : readStoredUser()?.email?.toLowerCase() === (fbUser.email || '').toLowerCase()
+                ? readStoredUser()?.avatarUrl
+                : undefined,
           };
           if (serverToken) setOtpToken(serverToken);
           setSessionUser(nextUser);
@@ -1843,12 +1904,10 @@ export default function App() {
         <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#070B14]" aria-hidden="true" />
       ) : maintenanceMode && !isAdmin && !(maintenanceAdminLoginOpen && !sessionUser) ? (
         <MaintenanceScreen
-          isSignedInUser={Boolean(sessionUser)}
-          userEmail={sessionUser?.email}
+          isSignedInUser={false}
           maintenanceUntil={maintenanceUntil}
           onExpired={() => void checkMaintenanceStatusNow()}
           onOpenAdminLogin={() => setMaintenanceAdminLoginOpen(true)}
-          onSignOut={sessionUser ? handleSignOut : undefined}
         />
       ) : !sessionUser ? (
         <div className="min-h-[100dvh] flex flex-col">
