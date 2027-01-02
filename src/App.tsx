@@ -516,7 +516,6 @@ export default function App() {
   const [aiAutoReplyEnabled, setAiAutoReplyEnabled] = useState<boolean>(false);
   const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
   const [maintenanceAdminLoginOpen, setMaintenanceAdminLoginOpen] = useState<boolean>(false);
-  const [checkingMaintenance, setCheckingMaintenance] = useState<boolean>(false);
 
   // Load saved favorite tool IDs per user
   const sessionEmailKey = sessionUser?.email || '';
@@ -555,9 +554,9 @@ export default function App() {
       .catch(() => {});
   }, [sessionEmailKey]);
 
-  // Poll maintenance & live status for logged-out visitors too so changes take effect immediately
+  // Fast real-time maintenance auto-unlock watcher (runs for everyone while maintenance is active, and for logged-out visitors)
   useEffect(() => {
-    if (sessionEmailKey) return;
+    if (sessionEmailKey && !maintenanceMode) return;
     let active = true;
     const pollPublicStatus = async () => {
       try {
@@ -579,16 +578,26 @@ export default function App() {
         // Ignore transient errors
       }
     };
+    const intervalMs = maintenanceMode ? 2_500 : 5_000;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void pollPublicStatus();
       }
-    }, 10_000);
+    }, intervalMs);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void pollPublicStatus();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [sessionEmailKey]);
+  }, [sessionEmailKey, maintenanceMode]);
 
   // Real-time sync for Admin Online/AI status, maintenance mode & active session
   useEffect(() => {
@@ -1525,28 +1534,6 @@ export default function App() {
     []
   );
 
-  const handleRetryMaintenance = useCallback(async () => {
-    setCheckingMaintenance(true);
-    try {
-      const resp = await fetch('/api/status/admin-live', { cache: 'no-store' });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (typeof data.adminOnline24h === 'boolean') {
-          setAdminOnline24h(data.adminOnline24h);
-          setAiAutoReplyEnabled(!data.adminOnline24h);
-        }
-        if (typeof data.maintenanceMode === 'boolean') {
-          setMaintenanceMode(data.maintenanceMode);
-          if (!data.maintenanceMode) setMaintenanceAdminLoginOpen(false);
-        }
-      }
-    } catch {
-      // Ignore transient network error
-    } finally {
-      setCheckingMaintenance(false);
-    }
-  }, []);
-
   const handleQuickDisableMaintenance = useCallback(async () => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -1819,10 +1806,8 @@ export default function App() {
         <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#070B14]" aria-hidden="true" />
       ) : maintenanceMode && !isAdmin && !(maintenanceAdminLoginOpen && !sessionUser) ? (
         <MaintenanceScreen
-          checking={checkingMaintenance}
           isSignedInUser={Boolean(sessionUser)}
           userEmail={sessionUser?.email}
-          onRetry={() => void handleRetryMaintenance()}
           onOpenAdminLogin={() => setMaintenanceAdminLoginOpen(true)}
           onSignOut={sessionUser ? handleSignOut : undefined}
         />

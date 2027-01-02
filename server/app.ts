@@ -3271,6 +3271,14 @@ export function createApp() {
     return { ok: true };
   }
 
+  const MAINTENANCE_LOGIN_ERROR =
+    'Website sedang dalam masa maintenance. Hanya Admin / Pemilik yang dapat login saat ini.';
+
+  async function isMaintenanceBlockedForEmail(targetEmail: string): Promise<boolean> {
+    await refreshSharedServerConfigIfStale(false);
+    return Boolean(globalConfig.maintenanceMode && !isAdminEmail((targetEmail || '').trim().toLowerCase()));
+  }
+
   // Step 1: Send/Issue mandatory 6-digit OTP verification code (email or anti-bot visual fallback)
   app.post('/api/auth/send-otp', async (req: Request, res: Response) => {
     try {
@@ -3296,6 +3304,10 @@ export function createApp() {
         const fbUser = await verifyFirebaseIdToken(rawToken);
         if (!fbUser || !fbUser.email || !fbUser.emailVerified) {
           res.status(401).json({ error: 'Verifikasi akun Google gagal atau kedaluwarsa. Silakan ulangi login Google.' });
+          return;
+        }
+        if (await isMaintenanceBlockedForEmail(fbUser.email)) {
+          res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
           return;
         }
         if (!isStrictGmailEmail(fbUser.email)) {
@@ -3353,6 +3365,10 @@ export function createApp() {
       }
 
       const normalizedEmail = email.trim().toLowerCase();
+      if (await isMaintenanceBlockedForEmail(normalizedEmail)) {
+        res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
+        return;
+      }
       if (otpPurpose === 'register') {
         const cleanRegUser = normalizeUsername((req.body || {}).username);
         if (!isValidUsernameFormat(cleanRegUser)) {
@@ -3479,6 +3495,10 @@ export function createApp() {
       }
 
       const normalizedEmail = email.trim().toLowerCase();
+      if (await isMaintenanceBlockedForEmail(normalizedEmail)) {
+        res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
+        return;
+      }
       const normalizedUsername = normalizeUsername(rawUsername);
       if (expectedPurpose === 'register') {
         if (typeof name !== 'string' || name.trim().length < 2) {
@@ -3758,6 +3778,10 @@ export function createApp() {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (await isMaintenanceBlockedForEmail(normalizedEmail)) {
+      res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
+      return;
+    }
     if (!isStrictGmailEmail(normalizedEmail)) {
       res.status(400).json({
         code: 'GMAIL_ONLY',
@@ -3879,6 +3903,10 @@ export function createApp() {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (await isMaintenanceBlockedForEmail(normalizedEmail)) {
+      res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
+      return;
+    }
     const loginKey = `${req.ip || 'unknown'}:${normalizedEmail}`;
     const loginWindowMs = 15 * 60 * 1000;
     const nowLogin = Date.now();
@@ -4076,6 +4104,10 @@ export function createApp() {
     }
 
     const normalizedEmail = fbUser.email.toLowerCase();
+    if (await isMaintenanceBlockedForEmail(normalizedEmail)) {
+      res.status(503).json({ code: 'MAINTENANCE_MODE', error: MAINTENANCE_LOGIN_ERROR });
+      return;
+    }
     const requireAdminLogin = req.body?.requireAdmin === true;
     if (requireAdminLogin && !isAdminEmail(normalizedEmail)) {
       res.status(403).json({
