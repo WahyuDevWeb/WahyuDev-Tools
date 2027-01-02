@@ -66,6 +66,7 @@ import { LiveWorldClock } from './components/LiveWorldClock';
 import { ProfileView } from './components/ProfileView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PullToRefresh } from './components/PullToRefresh';
+import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { useTheme } from './hooks/useTheme';
 
 type AppView = 'home' | 'tools' | 'saved' | 'vip' | 'about' | 'admin' | 'profile';
@@ -513,6 +514,9 @@ export default function App() {
   const notifBootstrappedRef = useRef(false);
   const [adminOnline24h, setAdminOnline24h] = useState<boolean>(true);
   const [aiAutoReplyEnabled, setAiAutoReplyEnabled] = useState<boolean>(false);
+  const [maintenanceMode, setMaintenanceMode] = useState<boolean>(false);
+  const [maintenanceAdminLoginOpen, setMaintenanceAdminLoginOpen] = useState<boolean>(false);
+  const [checkingMaintenance, setCheckingMaintenance] = useState<boolean>(false);
 
   // Load saved favorite tool IDs per user
   const sessionEmailKey = sessionUser?.email || '';
@@ -542,11 +546,51 @@ export default function App() {
           setAdminOnline24h(sData.adminOnline24h);
           setAiAutoReplyEnabled(!sData.adminOnline24h);
         }
+        if (sData && typeof sData.maintenanceMode === 'boolean') {
+          const nextMaint = sData.maintenanceMode;
+          setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
+          if (!nextMaint) setMaintenanceAdminLoginOpen(false);
+        }
       })
       .catch(() => {});
   }, [sessionEmailKey]);
 
-  // Real-time sync for Admin Online/AI status & active session
+  // Poll maintenance & live status for logged-out visitors too so changes take effect immediately
+  useEffect(() => {
+    if (sessionEmailKey) return;
+    let active = true;
+    const pollPublicStatus = async () => {
+      try {
+        const resp = await fetch('/api/status/admin-live', { cache: 'no-store' });
+        if (!resp.ok || !active) return;
+        const data = await resp.json();
+        if (!active) return;
+        if (typeof data.adminOnline24h === 'boolean') {
+          const nextOnline = data.adminOnline24h;
+          setAdminOnline24h((prev) => (prev === nextOnline ? prev : nextOnline));
+          setAiAutoReplyEnabled((prev) => (prev === !nextOnline ? prev : !nextOnline));
+        }
+        if (typeof data.maintenanceMode === 'boolean') {
+          const nextMaint = data.maintenanceMode;
+          setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
+          if (!nextMaint) setMaintenanceAdminLoginOpen(false);
+        }
+      } catch {
+        // Ignore transient errors
+      }
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void pollPublicStatus();
+      }
+    }, 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [sessionEmailKey]);
+
+  // Real-time sync for Admin Online/AI status, maintenance mode & active session
   useEffect(() => {
     if (!sessionEmailKey) return;
     let active = true;
@@ -563,6 +607,11 @@ export default function App() {
               const nextOnline = data.adminOnline24h;
               setAdminOnline24h((prev) => (prev === nextOnline ? prev : nextOnline));
               setAiAutoReplyEnabled((prev) => (prev === !nextOnline ? prev : !nextOnline));
+            }
+            if (typeof data.maintenanceMode === 'boolean') {
+              const nextMaint = data.maintenanceMode;
+              setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
+              if (!nextMaint) setMaintenanceAdminLoginOpen(false);
             }
           }
         } catch {
@@ -1458,12 +1507,72 @@ export default function App() {
   );
 
   const handleLiveStatusChanged = useCallback(
-    ({ adminOnline24h: nextOn }: { adminOnline24h: boolean; aiAutoReplyEnabled: boolean }) => {
+    ({
+      adminOnline24h: nextOn,
+      maintenanceMode: nextMaint,
+    }: {
+      adminOnline24h: boolean;
+      aiAutoReplyEnabled: boolean;
+      maintenanceMode?: boolean;
+    }) => {
       setAdminOnline24h((prev) => (prev === nextOn ? prev : nextOn));
       setAiAutoReplyEnabled((prev) => (prev === !nextOn ? prev : !nextOn));
+      if (typeof nextMaint === 'boolean') {
+        setMaintenanceMode((prev) => (prev === nextMaint ? prev : nextMaint));
+        if (!nextMaint) setMaintenanceAdminLoginOpen(false);
+      }
     },
     []
   );
+
+  const handleRetryMaintenance = useCallback(async () => {
+    setCheckingMaintenance(true);
+    try {
+      const resp = await fetch('/api/status/admin-live', { cache: 'no-store' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (typeof data.adminOnline24h === 'boolean') {
+          setAdminOnline24h(data.adminOnline24h);
+          setAiAutoReplyEnabled(!data.adminOnline24h);
+        }
+        if (typeof data.maintenanceMode === 'boolean') {
+          setMaintenanceMode(data.maintenanceMode);
+          if (!data.maintenanceMode) setMaintenanceAdminLoginOpen(false);
+        }
+      }
+    } catch {
+      // Ignore transient network error
+    } finally {
+      setCheckingMaintenance(false);
+    }
+  }, []);
+
+  const handleQuickDisableMaintenance = useCallback(async () => {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'GalaxyHub',
+    };
+    if (authHeader) headers.Authorization = authHeader;
+    try {
+      const resp = await fetch('/api/admin/live-status', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({ maintenanceMode: false }),
+      });
+      if (resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        if (typeof data.maintenanceMode === 'boolean') {
+          setMaintenanceMode(data.maintenanceMode);
+        } else {
+          setMaintenanceMode(false);
+        }
+        setMaintenanceAdminLoginOpen(false);
+      }
+    } catch {
+      // Ignore transient error
+    }
+  }, [authHeader]);
 
   const handleChatRead = useCallback(() => {
     setUnreadChatCount((prev) => (prev === 0 ? prev : 0));
@@ -1708,15 +1817,40 @@ export default function App() {
 
       {!authReady ? (
         <div className="min-h-[100dvh] bg-[#FAF8F3] dark:bg-[#070B14]" aria-hidden="true" />
-      ) : !sessionUser ? (
-        <AuthGate
-          onEmailAuthenticated={handleEmailAuthenticated}
-          pendingGoogleAuth={pendingGoogleAuth}
-          onCancelPendingGoogle={handleCancelPendingGoogle}
-          onGooglePopupBusyChange={handleGooglePopupBusyChange}
-          externalLimitPopup={authLimitPopup}
-          onDismissExternalLimitPopup={() => setAuthLimitPopup(null)}
+      ) : maintenanceMode && !isAdmin && !(maintenanceAdminLoginOpen && !sessionUser) ? (
+        <MaintenanceScreen
+          checking={checkingMaintenance}
+          isSignedInUser={Boolean(sessionUser)}
+          userEmail={sessionUser?.email}
+          onRetry={() => void handleRetryMaintenance()}
+          onOpenAdminLogin={() => setMaintenanceAdminLoginOpen(true)}
+          onSignOut={sessionUser ? handleSignOut : undefined}
         />
+      ) : !sessionUser ? (
+        <div className="min-h-[100dvh] flex flex-col">
+          {maintenanceMode && maintenanceAdminLoginOpen && (
+            <div className="bg-[#DC2626] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono font-bold z-40">
+              <span>Mode Maintenance aktif — halaman ini khusus login Pemilik/Admin</span>
+              <button
+                type="button"
+                onClick={() => setMaintenanceAdminLoginOpen(false)}
+                className="px-2.5 py-0.5 bg-[#0A0A0A] text-white border border-white/40 cursor-pointer"
+              >
+                Kembali
+              </button>
+            </div>
+          )}
+          <div className="flex-1">
+            <AuthGate
+              onEmailAuthenticated={handleEmailAuthenticated}
+              pendingGoogleAuth={pendingGoogleAuth}
+              onCancelPendingGoogle={handleCancelPendingGoogle}
+              onGooglePopupBusyChange={handleGooglePopupBusyChange}
+              externalLimitPopup={authLimitPopup}
+              onDismissExternalLimitPopup={() => setAuthLimitPopup(null)}
+            />
+          </div>
+        </div>
       ) : needsChannelGate ? (
         <ChannelJoinGate
           userName={sessionUser.name}
@@ -1727,6 +1861,22 @@ export default function App() {
       ) : (
         <div className="min-h-screen flex flex-col relative text-[#0A0A0A] dark:text-[#E6E9EF] overflow-x-clip manga-page-bg">
           <VideoBackground />
+
+          {isAdmin && maintenanceMode && (
+            <div className="bg-[#DC2626] text-white border-b-2 border-[#0A0A0A] px-3 py-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[11px] font-mono font-bold z-40">
+              <span className="inline-flex items-center gap-1.5">
+                <Wrench className="w-3.5 h-3.5 shrink-0" />
+                <span>MODE MAINTENANCE AKTIF — Pengunjung tidak dapat membuka website</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleQuickDisableMaintenance()}
+                className="px-2.5 py-0.5 bg-[#0A0A0A] hover:bg-[#1F2937] text-white border border-white/40 cursor-pointer shrink-0"
+              >
+                Matikan Maintenance
+              </button>
+            </div>
+          )}
 
           {/* Top Scroll Progress Bar (Direct 120fps GPU Composited) */}
           <div

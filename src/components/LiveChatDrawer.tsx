@@ -633,19 +633,17 @@ export function LiveChatDrawer({
                   </div>
                   <div
                     className={`font-mono text-[10px] break-words ${
-                      adminOnline24h ? 'text-[#4ADE80]' : 'text-[#FFD166]'
+                      !isAdmin || adminOnline24h ? 'text-[#4ADE80]' : 'text-[#FFD166]'
                     }`}
                   >
                     <span className="break-all">
                       {isAdmin
                         ? mobileShowList
-                          ? `${totalQueue} Antrian Menunggu · ${adminOnline24h ? 'Admin Online' : 'Admin Offline'}`
+                          ? `${totalQueue} Antrian Menunggu · ${adminOnline24h ? 'Admin Online (AI Off)' : 'Admin Offline (AI On)'}`
                           : activeThread?.waitingReply && activeThread.queueNumber
                           ? `Antrian #${activeThread.queueNumber} · ${activeEmail}`
-                          : activeEmail || (adminOnline24h ? 'Admin Online' : 'Admin Offline')
-                        : adminOnline24h
-                        ? 'Admin Online'
-                        : 'Admin Offline'}
+                          : activeEmail || (adminOnline24h ? 'Admin Online (AI Off)' : 'Admin Offline (AI On)')
+                        : 'Admin Online 24 Jam'}
                     </span>
                   </div>
                 </div>
@@ -678,8 +676,8 @@ export function LiveChatDrawer({
                     }`}
                     title={
                       adminOnline24h
-                        ? 'Admin Online — klik untuk matikan Admin agar Assistant auto-reply aktif'
-                        : 'Admin Offline (Assistant Auto-Reply Aktif) — klik untuk aktifkan Admin'
+                        ? 'Admin Online (AI Off) — Di tampilan user tetap Admin Online 24 Jam. Klik untuk aktifkan AI auto-reply.'
+                        : 'Admin Offline (AI On) — Di tampilan user tetap Admin Online 24 Jam. Klik untuk matikan AI auto-reply.'
                     }
                   >
                     <Power className="w-3 h-3" />

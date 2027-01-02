@@ -27,6 +27,7 @@ import {
   Timer,
   Trash2,
   Users,
+  Wrench,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -78,6 +79,7 @@ interface AdminStats {
   registrationLimitReached?: boolean;
   adminOnline24h?: boolean;
   aiAutoReplyEnabled?: boolean;
+  maintenanceMode?: boolean;
   databaseConnected?: boolean;
   unreadAdminChats: number;
   unreadAdminNotifs: number;
@@ -342,7 +344,11 @@ interface AdminDashboardViewProps {
   authHeader: string;
   onOpenChatWithUser: (email: string) => void;
   onTemplatesChanged?: () => void;
-  onLiveStatusChanged?: (status: { adminOnline24h: boolean; aiAutoReplyEnabled: boolean }) => void;
+  onLiveStatusChanged?: (status: {
+    adminOnline24h: boolean;
+    aiAutoReplyEnabled: boolean;
+    maintenanceMode?: boolean;
+  }) => void;
   onNotificationsChanged?: () => void;
   onPresenceChanged?: (presence: {
     onlineCount: number;
@@ -641,6 +647,9 @@ export function AdminDashboardView({
           onLiveStatusChangedRef.current?.({
             adminOnline24h: nextStats.adminOnline24h,
             aiAutoReplyEnabled: !nextStats.adminOnline24h,
+            ...(typeof nextStats?.maintenanceMode === 'boolean'
+              ? { maintenanceMode: nextStats.maintenanceMode }
+              : {}),
           });
         }
         // Refresh full HD orders only when pending order count actually changes
@@ -942,6 +951,9 @@ export function AdminDashboardView({
     }
   }, [adminTab, loadVipOrders]);
 
+  const [togglingMaintenance, setTogglingMaintenance] = useState(false);
+  const [confirmMaintenanceOpen, setConfirmMaintenanceOpen] = useState(false);
+
   const handleToggleAdminOnline = async (nextAdminOnline: boolean) => {
     setTogglingStatus(true);
     setBanner(null);
@@ -965,27 +977,79 @@ export function AdminDashboardView({
       }
       const nextOnline = Boolean(data.adminOnline24h);
       const nextAi = !nextOnline;
+      const nextMaint = typeof data.maintenanceMode === 'boolean' ? data.maintenanceMode : undefined;
       setStats((prev) =>
         prev
           ? {
               ...prev,
               adminOnline24h: nextOnline,
               aiAutoReplyEnabled: nextAi,
+              ...(nextMaint !== undefined ? { maintenanceMode: nextMaint } : {}),
             }
           : prev
       );
       onLiveStatusChanged?.({
         adminOnline24h: nextOnline,
         aiAutoReplyEnabled: nextAi,
+        ...(nextMaint !== undefined ? { maintenanceMode: nextMaint } : {}),
       });
       setBanner({
         type: 'ok',
-        text: `Status diperbarui: Admin ${nextOnline ? 'ON (AI Auto-Reply otomatis OFF)' : 'OFF (AI Auto-Reply otomatis ON)'}.`,
+        text: `Status diperbarui: Admin ${nextOnline ? 'ON (AI Auto-Reply otomatis OFF)' : 'OFF (AI Auto-Reply otomatis ON)'}. Di tampilan user tetap "Admin Online 24 Jam".`,
       });
     } catch {
       setBanner({ type: 'err', text: 'Koneksi gagal saat mengubah status live.' });
     } finally {
       setTogglingStatus(false);
+    }
+  };
+
+  const handleToggleMaintenance = async (nextMaintenance: boolean) => {
+    setTogglingMaintenance(true);
+    setBanner(null);
+    try {
+      const resp = await fetch('/api/admin/live-status', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          ...buildHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          maintenanceMode: nextMaintenance,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        setBanner({ type: 'err', text: data.error || 'Gagal mengubah mode Maintenance.' });
+        return;
+      }
+      const resolvedMaint = Boolean(data.maintenanceMode);
+      const resolvedOnline = typeof data.adminOnline24h === 'boolean' ? data.adminOnline24h : Boolean(stats?.adminOnline24h ?? true);
+      setStats((prev) =>
+        prev
+          ? {
+              ...prev,
+              maintenanceMode: resolvedMaint,
+            }
+          : prev
+      );
+      onLiveStatusChanged?.({
+        adminOnline24h: resolvedOnline,
+        aiAutoReplyEnabled: !resolvedOnline,
+        maintenanceMode: resolvedMaint,
+      });
+      setConfirmMaintenanceOpen(false);
+      setBanner({
+        type: 'ok',
+        text: resolvedMaint
+          ? 'Mode Maintenance DIAKTIFKAN. Pengunjung sekarang melihat halaman pemberitahuan & tombol Saluran WhatsApp.'
+          : 'Mode Maintenance DIMATIKAN. Website kembali dapat dibuka oleh semua pengunjung.',
+      });
+    } catch {
+      setBanner({ type: 'err', text: 'Koneksi gagal saat mengubah mode Maintenance.' });
+    } finally {
+      setTogglingMaintenance(false);
     }
   };
 
@@ -1310,6 +1374,7 @@ export function AdminDashboardView({
 
   const adminOnline = Boolean(stats?.adminOnline24h ?? true);
   const aiAutoReply = !adminOnline;
+  const maintenanceModeActive = Boolean(stats?.maintenanceMode);
   const pendingVipCount = vipOrders.filter((o) => o.status === 'pending').length;
 
   const adminNavItems: Array<{
@@ -1360,7 +1425,7 @@ export function AdminDashboardView({
             Manajemen User, VIP &amp; Notif
           </h1>
           <p className="text-sm text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl">
-            Pilih menu pengaturan di bawah untuk mengelola login NexaDev, API key, cek update, daftar user, order VIP, dan notifikasi tanpa scroll panjang.
+            Pilih menu pengaturan di bawah untuk mengelola status Maintenance, login NexaDev, API key, daftar user, order VIP, dan notifikasi tanpa scroll panjang.
           </p>
         </div>
       </div>
@@ -1372,53 +1437,92 @@ export function AdminDashboardView({
           className="overflow-x-auto pb-2.5 -mx-1 px-1"
         >
           <div className="flex items-center gap-2.5 min-w-max">
-            {adminNavItems.map((item) => {
+            {adminNavItems.map((item, idx) => {
               const Icon = item.icon;
               const isActive = adminTab === item.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectAdminTab(item.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors ${
-                    isActive
-                      ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF]'
-                      : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28]'
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
+                <div key={item.id} className="contents">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAdminTab(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors ${
                       isActive
-                        ? 'text-[#38BDF8]'
-                        : 'text-[#52504A] dark:text-[#8B95A7]'
+                        ? 'bg-[#0A0A0A] dark:bg-[#1E2430] text-[#FAF8F3] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[3px_3px_0px_#0077FF]'
+                        : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#ECEAE3] dark:hover:bg-[#1A1F28]'
                     }`}
-                  />
-                  <span>{item.label}</span>
-                  {item.meta !== undefined && (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className={isActive ? 'text-[#FAF8F3]/40' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}
-                      >
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        isActive
+                          ? 'text-[#38BDF8]'
+                          : 'text-[#52504A] dark:text-[#8B95A7]'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                    {item.meta !== undefined && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className={isActive ? 'text-[#FAF8F3]/40' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}
+                        >
+                          ·
+                        </span>
+                        <span
+                          className={`tabular-nums text-[11px] ${
+                            item.metaHighlight
+                              ? isActive
+                                ? 'text-[#38BDF8]'
+                                : 'text-[#0077FF] dark:text-[#38BDF8]'
+                              : isActive
+                                ? 'text-[#FAF8F3]/85 dark:text-[#C2C8D4]'
+                                : 'text-[#52504A] dark:text-[#8B95A7]'
+                          }`}
+                        >
+                          {item.meta}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {idx === 0 && (
+                    <button
+                      type="button"
+                      disabled={togglingMaintenance}
+                      onClick={() => setConfirmMaintenanceOpen(true)}
+                      aria-pressed={maintenanceModeActive}
+                      title={
+                        maintenanceModeActive
+                          ? 'Mode Maintenance sedang AKTIF — klik untuk menonaktifkan'
+                          : 'Mode Maintenance nonaktif — klik untuk menutup website sementara'
+                      }
+                      className={`px-3.5 py-2.5 text-xs font-mono font-bold border-2 whitespace-nowrap shrink-0 inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${
+                        maintenanceModeActive
+                          ? 'bg-[#DC2626] text-white border-[#0A0A0A] shadow-[3px_3px_0px_#7F1D1D]'
+                          : 'bg-[#FFFFFF] dark:bg-[#12151B] text-[#0A0A0A] dark:text-[#E6E9EF] border-[#0A0A0A] dark:border-[#2E3646] shadow-[2px_2px_0px_#0A0A0A] dark:shadow-[2px_2px_0px_#05070A] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1519]'
+                      }`}
+                    >
+                      <Wrench
+                        className={`w-4 h-4 shrink-0 ${
+                          maintenanceModeActive
+                            ? 'text-white animate-pulse'
+                            : 'text-[#DC2626] dark:text-[#FCA5A5]'
+                        }`}
+                      />
+                      <span>Maintenance</span>
+                      <span aria-hidden="true" className={maintenanceModeActive ? 'text-white/60' : 'text-[#52504A]/50 dark:text-[#8B95A7]/50'}>
                         ·
                       </span>
                       <span
-                        className={`tabular-nums text-[11px] ${
-                          item.metaHighlight
-                            ? isActive
-                              ? 'text-[#38BDF8]'
-                              : 'text-[#0077FF] dark:text-[#38BDF8]'
-                            : isActive
-                              ? 'text-[#FAF8F3]/85 dark:text-[#C2C8D4]'
-                              : 'text-[#52504A] dark:text-[#8B95A7]'
+                        className={`text-[11px] font-bold ${
+                          maintenanceModeActive ? 'text-[#FEF08A]' : 'text-[#52504A] dark:text-[#8B95A7]'
                         }`}
                       >
-                        {item.meta}
+                        {maintenanceModeActive ? 'ON' : 'OFF'}
                       </span>
-                    </>
+                    </button>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -1448,18 +1552,20 @@ export function AdminDashboardView({
               </div>
               <div className="font-display text-xl sm:text-2xl text-[#0A0A0A] dark:text-[#E6E9EF]">
                 {adminOnline
-                  ? 'Admin Online · Assistant Siaga'
-                  : 'Admin Offline · Assistant Auto-Reply Aktif'}
+                  ? 'Admin Online · Assistant AI OFF'
+                  : 'Admin Offline · Assistant AI Auto-Reply ON'}
               </div>
               <p className="text-xs text-[#52504A] dark:text-[#8B95A7] font-medium max-w-2xl leading-relaxed">
                 {adminOnline
-                  ? 'Admin sedang aktif di Live Chat — user tetap bisa mengobrol langsung dengan Assistant WahyuDev Tools lewat tombol Tanya Assistant. Matikan ke OFF agar Assistant otomatis membalas semua pesan user.'
-                  : 'Admin sedang offline — Assistant WahyuDev Tools otomatis menemani dan membalas obrolan user secara real-time 24 jam.'}
+                  ? 'Di tampilan user tetap tertulis "Admin Online 24 Jam" dan Assistant AI otomatis OFF sehingga semua chat ditunggu/dibalas manual oleh Admin.'
+                  : 'Di tampilan user tetap tertulis "Admin Online 24 Jam" dan Assistant AI otomatis ON untuk membalas seluruh pesan user secara real-time.'}
               </p>
               <div className="font-mono text-xs font-semibold text-[#52504A] dark:text-[#8B95A7]">
-                Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>{adminOnline ? 'Online' : 'Offline'}</strong>
+                Mode Admin: <strong className={adminOnline ? 'text-[#0F7B53] dark:text-[#34D399]' : 'text-[#0077FF] dark:text-[#38BDF8]'}>{adminOnline ? 'Online (Manual)' : 'Offline (AI Jalan)'}</strong>
                 <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#8B95A7]/60">·</span>
-                Assistant: <strong className="text-[#0F7B53] dark:text-[#34D399]">{aiAutoReply ? 'Auto-Reply Aktif' : 'Mode Siaga'}</strong>
+                Tampilan User: <strong className="text-[#0F7B53] dark:text-[#34D399]">Admin Online 24 Jam</strong>
+                <span aria-hidden="true" className="mx-2 text-[#52504A] dark:text-[#8B95A7]/60">·</span>
+                AI: <strong className={aiAutoReply ? 'text-[#38BDF8]' : 'text-[#52504A] dark:text-[#8B95A7]'}>{aiAutoReply ? 'ON' : 'OFF'}</strong>
               </div>
             </div>
 
@@ -2970,6 +3076,91 @@ export function AdminDashboardView({
                 />
               </div>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Maintenance Mode Confirmation Modal */}
+      <AnimatePresence>
+        {confirmMaintenanceOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => {
+              if (!togglingMaintenance) setConfirmMaintenanceOpen(false);
+            }}
+            className="fixed inset-0 z-[70] bg-black/80 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi Mode Maintenance"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 10 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md bg-[#FFFFFF] dark:bg-[#12151B] border-[3px] border-[#0A0A0A] dark:border-[#2E3646] p-5 space-y-4 text-[#0A0A0A] dark:text-[#E6E9EF] ${
+                maintenanceModeActive
+                  ? 'shadow-[8px_8px_0px_#0F7B53]'
+                  : 'shadow-[8px_8px_0px_#DC2626]'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 border-2 border-[#0A0A0A] text-white flex items-center justify-center shrink-0 ${
+                    maintenanceModeActive ? 'bg-[#0F7B53]' : 'bg-[#DC2626]'
+                  }`}
+                >
+                  <Wrench className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <h3 className="font-display text-base sm:text-lg leading-tight">
+                    {maintenanceModeActive
+                      ? 'Matikan Mode Maintenance?'
+                      : 'Aktifkan Mode Maintenance?'}
+                  </h3>
+                  <p className="text-xs text-[#52504A] dark:text-[#8B95A7] leading-relaxed font-medium">
+                    {maintenanceModeActive
+                      ? 'Website akan langsung dibuka kembali untuk semua pengunjung dan user biasa.'
+                      : 'Seluruh pengunjung dan user biasa tidak akan bisa membuka website. Mereka akan melihat pemberitahuan Maintenance beserta tombol Gabung Saluran WhatsApp resmi. Akun Admin/Pemilik tetap bisa membuka website dan Panel Admin.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={togglingMaintenance}
+                  onClick={() => setConfirmMaintenanceOpen(false)}
+                  className="manga-btn-paper px-4 py-2 text-xs cursor-pointer disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={togglingMaintenance}
+                  onClick={() => void handleToggleMaintenance(!maintenanceModeActive)}
+                  className={`px-4 py-2 text-white font-bold text-xs border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                    maintenanceModeActive
+                      ? 'bg-[#0F7B53] hover:bg-[#0B6342]'
+                      : 'bg-[#DC2626] hover:bg-[#B91C1C]'
+                  }`}
+                >
+                  {togglingMaintenance ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Wrench className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {togglingMaintenance
+                      ? 'Menyimpan...'
+                      : maintenanceModeActive
+                        ? 'Buka Website'
+                        : 'Aktifkan Maintenance'}
+                  </span>
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

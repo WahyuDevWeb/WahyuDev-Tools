@@ -92,6 +92,7 @@ interface GlobalConfig {
   maxRegisteredUsers: number;
   adminOnline24h: boolean;
   aiAutoReplyEnabled: boolean;
+  maintenanceMode: boolean;
   updatedAt: string;
 }
 
@@ -489,6 +490,7 @@ const globalConfig: GlobalConfig = {
   maxRegisteredUsers: 0,
   adminOnline24h: true,
   aiAutoReplyEnabled: false,
+  maintenanceMode: false,
   updatedAt: new Date().toISOString(),
 };
 const chatMessages: ChatMessage[] = [];
@@ -1394,6 +1396,7 @@ async function persistAdminLiveConfigToDb(): Promise<void> {
       JSON.stringify({
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+        maintenanceMode: Boolean(globalConfig.maintenanceMode),
         maxRegisteredUsers: Math.max(0, Math.floor(Number(globalConfig.maxRegisteredUsers || 0))),
       })
     );
@@ -1548,6 +1551,9 @@ function loadStoreFromDisk(): void {
       }
       if (typeof gc.adminOnline24h === 'boolean') {
         globalConfig.adminOnline24h = gc.adminOnline24h;
+      }
+      if (typeof gc.maintenanceMode === 'boolean') {
+        globalConfig.maintenanceMode = gc.maintenanceMode;
       }
       globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
       if (typeof gc.updatedAt === 'string') {
@@ -1712,10 +1718,14 @@ async function ensureDbHydrated(): Promise<void> {
           const parsed = JSON.parse(dbLiveCfgRaw) as {
             adminOnline24h?: boolean;
             aiAutoReplyEnabled?: boolean;
+            maintenanceMode?: boolean;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
             globalConfig.adminOnline24h = parsed.adminOnline24h;
+          }
+          if (typeof parsed.maintenanceMode === 'boolean') {
+            globalConfig.maintenanceMode = parsed.maintenanceMode;
           }
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
             globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
@@ -1969,11 +1979,15 @@ async function refreshSharedServerConfigIfStale(force = false): Promise<void> {
         try {
           const parsed = JSON.parse(dbLiveCfgRaw) as {
             adminOnline24h?: boolean;
+            maintenanceMode?: boolean;
             maxRegisteredUsers?: number;
           };
           if (typeof parsed.adminOnline24h === 'boolean') {
             globalConfig.adminOnline24h = parsed.adminOnline24h;
             globalConfig.aiAutoReplyEnabled = !parsed.adminOnline24h;
+          }
+          if (typeof parsed.maintenanceMode === 'boolean') {
+            globalConfig.maintenanceMode = parsed.maintenanceMode;
           }
           if (typeof parsed.maxRegisteredUsers === 'number' && Number.isFinite(parsed.maxRegisteredUsers)) {
             globalConfig.maxRegisteredUsers = Math.max(0, Math.floor(parsed.maxRegisteredUsers));
@@ -2998,6 +3012,7 @@ export function createApp() {
       firebaseEnabled: Boolean(getFirebaseWebApiKey()),
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+      maintenanceMode: Boolean(globalConfig.maintenanceMode),
       adminEmail: getAdminEmail(),
       adminPasswordConfigured: envAdminSet || Boolean(claimedAdminPasswordHash),
       databaseConnected: isSqlConfigured(),
@@ -3006,7 +3021,7 @@ export function createApp() {
     });
   });
 
-  // Real-time Admin Online 24H & AI Auto-Reply readiness
+  // Real-time Admin Online 24H, AI Auto-Reply & Maintenance Mode readiness
   app.get('/api/status/admin-live', async (_req, res) => {
     await refreshSharedServerConfigIfStale();
     setNoStoreHeaders(res);
@@ -3014,6 +3029,7 @@ export function createApp() {
       ok: true,
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+      maintenanceMode: Boolean(globalConfig.maintenanceMode),
     });
   });
 
@@ -5601,12 +5617,15 @@ export function createApp() {
     res.json({ ok: true, deletedCount });
   });
 
-  // Admin-only: Single unified toggle (Admin ON => AI OFF, Admin OFF => AI ON)
+  // Admin-only: Single unified toggle (Admin ON => AI OFF, Admin OFF => AI ON) + Maintenance Mode
   app.post('/api/admin/live-status', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
     if (typeof req.body?.adminOnline24h === 'boolean') {
       globalConfig.adminOnline24h = req.body.adminOnline24h;
     } else if (typeof req.body?.aiAutoReplyEnabled === 'boolean') {
       globalConfig.adminOnline24h = !req.body.aiAutoReplyEnabled;
+    }
+    if (typeof req.body?.maintenanceMode === 'boolean') {
+      globalConfig.maintenanceMode = req.body.maintenanceMode;
     }
     globalConfig.aiAutoReplyEnabled = !globalConfig.adminOnline24h;
     globalConfig.updatedAt = new Date().toISOString();
@@ -5617,6 +5636,7 @@ export function createApp() {
       ok: true,
       adminOnline24h: globalConfig.adminOnline24h,
       aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+      maintenanceMode: Boolean(globalConfig.maintenanceMode),
     });
   });
 
@@ -5727,6 +5747,7 @@ export function createApp() {
         registrationLimitReached: registrationCap.limitReached,
         adminOnline24h: globalConfig.adminOnline24h,
         aiAutoReplyEnabled: globalConfig.aiAutoReplyEnabled,
+        maintenanceMode: Boolean(globalConfig.maintenanceMode),
         databaseConnected: isSqlConfigured(),
         totalUserLimitsDistributed,
         totalUserLimitsUsed,
